@@ -34,6 +34,7 @@ import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
+import { UndoToast } from "@/components/ui/undo-toast"
 import { EmptyTryout } from "@/components/illustrations/empty-tryout"
 
 const SUBTES_NAMES = SUBTES.map((subtes) => subtes.nama)
@@ -111,6 +112,7 @@ export function TryoutTracker() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [announcement, setAnnouncement] = useState("")
   const [announcementFailed, setAnnouncementFailed] = useState(false)
+  const [lastDeleted, setLastDeleted] = useState<TryoutEntry | null>(null)
   const platformRef = useRef<HTMLInputElement>(null)
 
   const entries = useMemo(() => state.entries ?? [], [state.entries])
@@ -207,6 +209,7 @@ export function TryoutTracker() {
 
   const removeEntry = useCallback(
     (id: string) => {
+      const target = entries.find((entry) => entry.id === id) ?? null
       const nextState: TryoutState = {
         entries: entries.filter((entry) => entry.id !== id),
       }
@@ -219,11 +222,45 @@ export function TryoutTracker() {
         return
       }
 
+      setLastDeleted(target)
       setAnnouncementFailed(false)
       setAnnouncement("Catatan skor dihapus.")
     },
     [entries, persist]
   )
+
+  const undoDelete = useCallback(() => {
+    if (!lastDeleted) return
+    const restored = lastDeleted
+    const nextState: TryoutState = { entries: [...entries, restored] }
+
+    if (!persist(nextState)) {
+      setAnnouncementFailed(true)
+      setAnnouncement(
+        "Skor belum dikembalikan. Periksa ruang penyimpanan browser."
+      )
+      return
+    }
+
+    setSelected(restored.subtes)
+    setLastDeleted(null)
+    setAnnouncementFailed(false)
+    setAnnouncement(`Skor ${restored.subtes} dikembalikan.`)
+    requestAnimationFrame(() => {
+      const rows = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-tryout-id]")
+      )
+      const row = rows.find(
+        (node) =>
+          node.dataset.tryoutId === restored.id &&
+          node.getClientRects().length > 0
+      )
+      const target = row?.querySelector<HTMLElement>("button")
+      if (!target) return
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: "center" })
+    })
+  }, [entries, lastDeleted, persist])
 
   const selectedEntries = useMemo(
     () =>
@@ -552,6 +589,7 @@ export function TryoutTracker() {
                   {history.map((entry) => (
                     <tr
                       key={entry.id}
+                      data-tryout-id={entry.id}
                       className="border-b border-border last:border-b-0 hover:bg-background"
                     >
                       <td className="whitespace-nowrap px-5 py-3 text-sm text-foreground sm:px-6">
@@ -587,6 +625,7 @@ export function TryoutTracker() {
               {history.map((entry) => (
                 <li
                   key={entry.id}
+                  data-tryout-id={entry.id}
                   className="rounded-md border border-border bg-card p-4 shadow-card"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -624,6 +663,16 @@ export function TryoutTracker() {
         Skor tersimpan otomatis di perangkat ini. Skala 0–1000 dipakai supaya
         nilai dari berbagai platform bisa dibandingkan apa adanya.
       </p>
+
+      {lastDeleted && (
+        <UndoToast
+          key={lastDeleted.id}
+          title="Skor tryout dihapus."
+          description="Hanya 1 skor terakhir yang bisa diurungkan."
+          onUndo={undoDelete}
+          onDismiss={() => setLastDeleted(null)}
+        />
+      )}
     </div>
   )
 }
