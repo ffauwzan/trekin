@@ -1,0 +1,88 @@
+
+> snbk-dashboard@0.1.0 dev
+> next dev --port 3001
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.100.99:3001
+✓ Ready in 1377ms
+✓ Running next.config.ts took 343ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+- Cache Components enabled
+- Partial Prefetching enabled
+
+○ Compiling / ...
+ GET / 500 in 3.1s (next.js: 2.9s, application-code: 241ms)
+✓ Compiled in 428ms
+ GET / 200 in 546ms (next.js: 153ms, application-code: 393ms)
+✓ Compiled in 146ms
+ GET / 200 in 299ms (next.js: 1.9ms, application-code: 297ms)
+✓ Compiled in 45ms
+ GET / 200 in 95ms (next.js: 5ms, application-code: 91ms)
+ GET / 200 in 42ms (next.js: 6ms, application-code: 36ms)
+✓ Compiled in 59ms
+ GET / 200 in 291ms (next.js: 3ms, application-code: 288ms)
+ GET / 200 in 43ms (next.js: 1.5ms, application-code: 41ms)
+✓ Compiled in 137ms
+✓ Compiled in 123ms
+✓ Compiled in 114ms
+✓ Compiled in 71ms
+✓ Compiled in 85ms
+✓ Compiled in 77ms
+✓ Compiled in 465ms
+✓ Compiled in 194ms
+✓ Compiled in 39ms
+ GET / 200 in 135ms (next.js: 3ms, application-code: 132ms)
+ GET / 200 in 246ms (next.js: 2ms, application-code: 244ms)
+ GET / 200 in 50ms (next.js: 1.8ms, application-code: 48ms)
+ GET / 200 in 79ms (next.js: 1.2ms, application-code: 78ms)
+ GET / 200 in 60ms (next.js: 1.9ms, application-code: 58ms)
+✓ Compiled in 174ms
+ GET / 200 in 98ms (next.js: 3ms, application-code: 95ms)
+✓ Compiled in 64ms
+ GET / 200 in 54ms (next.js: 1.9ms, application-code: 52ms)
+ GET / 200 in 100ms (next.js: 1.1ms, application-code: 99ms)
+ GET / 200 in 47ms (next.js: 1.9ms, application-code: 46ms)
+✓ Compiled in 50ms
+ GET / 200 in 40ms (next.js: 1.9ms, application-code: 38ms)
+ GET / 200 in 135ms (next.js: 2ms, application-code: 133ms)
+ GET / 200 in 37ms (next.js: 1.0ms, application-code: 36ms)
+ GET / 200 in 34ms (next.js: 0.8ms, application-code: 34ms)
+ GET / 200 in 175ms (next.js: 2ms, application-code: 173ms)
+✓ Compiled in 80ms
+ GET / 200 in 191ms (next.js: 2ms, application-code: 188ms)
+ GET / 200 in 179ms (next.js: 1.6ms, application-code: 177ms)
+ GET /robots.txt 404 in 601ms (next.js: 550ms, application-code: 51ms)
+ GET / 200 in 32ms (next.js: 1.0ms, application-code: 31ms)
+ GET / 200 in 117ms (next.js: 2.0ms, application-code: 115ms)
+ GET / 200 in 51ms (next.js: 1.3ms, application-code: 49ms)
+ GET / 200 in 45ms (next.js: 1.1ms, application-code: 44ms)
+ GET / 200 in 59ms (next.js: 1.6ms, application-code: 57ms)
+ GET / 200 in 39ms (next.js: 1.4ms, application-code: 38ms)
+ GET / 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+ GET / 200 in 36ms (next.js: 1.1ms, application-code: 35ms)
+ GET / 200 in 46ms (next.js: 2ms, application-code: 44ms)
+ GET / 200 in 35ms (next.js: 0.9ms, application-code: 34ms)
+ GET / 200 in 33ms (next.js: 1.9ms, application-code: 31ms)
+ GET / 200 in 45ms (next.js: 1.5ms, application-code: 43ms)
+ GET / 200 in 30ms (next.js: 1.5ms, application-code: 29ms)
+ GET / 200 in 35ms (next.js: 1.1ms, application-code: 33ms)
+ GET / 200 in 33ms (next.js: 0.9ms, application-code: 32ms)
+ GET / 200 in 30ms (next.js: 0.9ms, application-code: 29ms)
+ GET / 200 in 31ms (next.js: 0.9ms, application-code: 30ms)
+ GET / 200 in 37ms (next.js: 0.9ms, application-code: 36ms)
+ GET / 200 in 38ms (next.js: 0.9ms, application-code: 37ms)
+ GET / 200 in 195ms (next.js: 3ms, application-code: 192ms)
+ GET / 200 in 173ms (next.js: 2ms, application-code: 171ms)
+ GET / 200 in 138ms (next.js: 1.4ms, application-code: 137ms)
+ GET / 200 in 101ms (next.js: 1.3ms, application-code: 100ms)
+ GET / 200 in 194ms (next.js: 1.5ms, application-code: 192ms)
+ GET / 200 in 145ms (next.js: 0.9ms, application-code: 144ms)
+ GET / 200 in 84ms (next.js: 1.0ms, application-code: 83ms)
+ GET / 200 in 51ms (next.js: 1.0ms, application-code: 50ms)
+
+C:\Users\mfauw\TRAINING\snbk-dashboard>

@@ -1,0 +1,42 @@
+import type { ReactNode } from "react"
+import { cn } from "@/lib/utils"
+
+type EmptyStateProps = {
+  title: string
+  description: string
+  icon?: ReactNode
+  illustration?: ReactNode
+  action?: ReactNode
+  className?: string
+}
+
+export function EmptyState({
+  title,
+  description,
+  icon,
+  illustration,
+  action,
+  className,
+}: EmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center rounded-lg border border-dashed border-border-strong bg-background px-6 py-10 text-center",
+        className
+      )}
+    >
+      {illustration ? (
+        <div className="mb-4" aria-hidden="true">
+          {illustration}
+        </div>
+      ) : icon ? (
+        <span className="mb-4 flex size-12 items-center justify-center rounded-sm bg-primary-soft text-primary">
+          {icon}
+        </span>
+      ) : null}
+      <h3 className="text-base font-bold text-foreground">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
+    </div>
+  )
+}

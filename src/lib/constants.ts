@@ -1,0 +1,177 @@
+export type Status = "belum" | "sedang" | "paham"
+
+export type Subtes = {
+  id: string
+  nama: string
+  singkat: string
+  grup: "Tes Potensi Skolastik" | "Tes Literasi"
+  items: readonly string[]
+}
+
+export const STATUS_LABEL: Record<Status, string> = {
+  belum: "Belum",
+  sedang: "Sedang dipelajari",
+  paham: "Paham",
+}
+
+export const STATUS_ORDER: Status[] = ["belum", "sedang", "paham"]
+
+export const SUBTES: readonly Subtes[] = [
+  {
+    id: "pu",
+    nama: "Kemampuan Penalaran Umum",
+    singkat: "PU",
+    grup: "Tes Potensi Skolastik",
+    items: [
+      "Logika dasar dan proposisi.",
+      "Penalaran deduktif: silogisme, modus ponens, dan modus tollens.",
+      "Penalaran induktif: generalisasi, analogi, dan hubungan kausal.",
+      "Kesesuaian pernyataan dan simpulan logis.",
+      "Evaluasi argumen: memperlemah dan memperkuat pernyataan.",
+      "Penalaran kuantitatif: pola bilangan dan deret angka atau huruf.",
+      "Penalaran kuantitatif: operasi hitung praktis serta analisis grafik atau tabel.",
+    ],
+  },
+  {
+    id: "ppu",
+    nama: "Pengetahuan dan Pemahaman Umum",
+    singkat: "PPU",
+    grup: "Tes Potensi Skolastik",
+    items: [
+      "Ide pokok, topik, dan inti bacaan.",
+      "Makna kata denotasi, konotasi, dan kontekstual.",
+      "Sinonim, antonim, dan hubungan semantik antarkata.",
+      "Imbuhan atau afiksasi dan perubahan makna kata.",
+      "Frasa, klausa, dan pola kalimat dasar.",
+      "Kalimat efektif dan kepaduan wacana.",
+      "Tujuan penulis, sikap penulis, dan keberpihakan teks.",
+      "Bahasa Panda: kriptografi dan pola bahasa buatan.",
+    ],
+  },
+  {
+    id: "pbm",
+    nama: "Kemampuan Memahami Bacaan dan Menulis",
+    singkat: "PBM",
+    grup: "Tes Potensi Skolastik",
+    items: [
+      "EYD V: huruf kapital, huruf miring, dan penulisan kata.",
+      "EYD V: penggunaan tanda baca koma, titik, dan hubung.",
+      "Kata baku dan tidak baku sesuai KBBI.",
+      "Konjungsi intrakalimat dan antarkalimat.",
+      "Kalimat inti, perluasan kalimat, dan kalimat rumpang.",
+      "Kohesi dan koherensi paragraf serta kalimat sumbang.",
+      "Menentukan judul dan simpulan bacaan.",
+    ],
+  },
+  {
+    id: "pk",
+    nama: "Pengetahuan Kuantitatif",
+    singkat: "PK",
+    grup: "Tes Potensi Skolastik",
+    items: [
+      "Operasi hitung bilangan bulat, pecahan, dan desimal.",
+      "Sifat bilangan, faktor, kelipatan, dan keterbagian.",
+      "Operasi bentuk aljabar dan pemfaktoran.",
+      "Persamaan dan pertidaksamaan linear satu variabel.",
+      "Pertidaksamaan kuadrat, pecahan, dan nilai mutlak.",
+      "Sifat eksponen dan persamaan eksponen.",
+      "Operasi bentuk akar dan merasionalkan penyebut.",
+      "Sifat dasar dan persamaan logaritma.",
+      "Relasi, fungsi, domain, dan range.",
+      "Komposisi fungsi dan fungsi invers.",
+      "Akar-akar dan diskriminan persamaan kuadrat.",
+      "Grafik dan titik puncak fungsi kuadrat.",
+      "Sistem persamaan linear dua dan tiga variabel.",
+      "Barisan dan deret aritmetika.",
+      "Barisan dan deret geometri serta deret tak hingga.",
+      "Sudut, garis sejajar, dan kesebangunan.",
+      "Luas dan keliling segitiga, segi empat, dan lingkaran.",
+      "Volume dan luas permukaan bangun ruang sisi datar.",
+      "Volume dan luas permukaan bangun ruang sisi lengkung.",
+      "Ukuran pemusatan dan penyebaran data tunggal.",
+      "Aturan pengisian tempat, permutasi, dan kombinasi.",
+      "Peluang kejadian tunggal dan kejadian majemuk.",
+      "Operasi himpunan dan diagram Venn.",
+      "Analisis kecukupan data dan perbandingan kuantitas P vs Q.",
+    ],
+  },
+  {
+    id: "lbi",
+    nama: "Literasi dalam Bahasa Indonesia",
+    singkat: "LBI",
+    grup: "Tes Literasi",
+    items: [
+      "Menemukan informasi tersurat dan tersirat dalam teks panjang.",
+      "Analisis teks eksplanasi dan teks ilmiah populer.",
+      "Analisis teks argumentatif: fakta vs opini, klaim, dan bukti.",
+      "Membandingkan dua teks dan sintesis informasi.",
+      "Interpretasi data infografis, bagan, dan tabel dalam teks.",
+      "Pemahaman dan refleksi teks sastra: cerpen, novel, puisi, dan unsur intrinsik.",
+      "Evaluasi kualitas, keakuratan, dan relevansi isi bacaan.",
+    ],
+  },
+  {
+    id: "lbe",
+    nama: "Literasi dalam Bahasa Inggris",
+    singkat: "LBE",
+    grup: "Tes Literasi",
+    items: [
+      "Main idea, topic, and purpose of the text.",
+      "Explicit and implicit information or detail questions.",
+      "Inference and conclusion.",
+      "Vocabulary in context and pronoun reference.",
+      "Author's tone, attitude, and bias.",
+      "Text organization, preceding and following paragraph.",
+      "Comparing paired texts and thread or forum discussion texts.",
+      "Restatement and summary of the passage.",
+    ],
+  },
+  {
+    id: "pm",
+    nama: "Penalaran Matematika",
+    singkat: "PM",
+    grup: "Tes Literasi",
+    items: [
+      "Aritmetika sosial: diskon bertingkat, pajak, dan bunga tunggal.",
+      "Aritmetika sosial: bunga majemuk, angsuran, dan untung rugi.",
+      "Perbandingan senilai dan perbandingan berbalik nilai.",
+      "Perbandingan bertingkat, skala peta, dan denah.",
+      "Pemodelan masalah cerita ke sistem persamaan linear.",
+      "Pemodelan masalah optimasi dan pertidaksamaan linear.",
+      "Pemodelan fungsi linear dan kuadrat dalam kasus nyata.",
+      "Hubungan kecepatan, jarak, waktu, dan waktu berpapasan atau menyusul.",
+      "Debit air, volume pengisian, dan laju pekerjaan bersama.",
+      "Aplikasi barisan dan deret pada pertumbuhan dan peluruhan.",
+      "Pengukuran luas, keliling, dan jarak pada objek sehari-hari.",
+      "Aplikasi volume bangun ruang pada wadah dan kemasan.",
+      "Trigonometri dasar pada pengukuran tinggi dan jarak.",
+      "Membaca dan menafsirkan data tabel, diagram batang, garis, dan lingkaran.",
+      "Analisis rata-rata gabungan dan perubahan data statistik.",
+      "Peluang, frekuensi harapan, dan kombinatorika dalam kasus nyata.",
+    ],
+  },
+]
+
+export const TOTAL_MATERI = SUBTES.reduce((sum, subtes) => sum + subtes.items.length, 0)
+
+export const ALASAN_OPTIONS = [
+  "Kurang teliti",
+  "Lupa rumus",
+  "Kehabisan waktu",
+] as const
+
+export type Alasan = (typeof ALASAN_OPTIONS)[number]
+
+export const STORAGE_KEYS = {
+  checklist: "trekin-checklist-v2",
+  tryout: "trekin-tryout-v2",
+  timer: "trekin-timer",
+  timerSession: "trekin-timer-session",
+  timerSettings: "trekin-timer-settings",
+  target: "trekin-target",
+  errors: "trekin-error-log",
+  theme: "trekin-theme",
+} as const
+
+export const DATA_EVENT = "trekin:data-changed"
+export const STORAGE_ERROR_EVENT = "trekin:storage-error"

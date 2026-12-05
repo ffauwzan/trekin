@@ -1,0 +1,259 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-VariableFont_wght.ttf") format("truetype-variations");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-VariableFont_wght.ttf") format("truetype-variations");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Italic-VariableFont_wght.ttf") format("truetype-variations");
+  font-weight: 100 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@theme {
+  --color-background: #faf8f5;
+  --color-surface: #ffffff;
+  --color-foreground: #1c1917;
+  --color-card: #ffffff;
+  --color-card-foreground: #1c1917;
+
+  --color-muted: #d5cec2;
+  --color-muted-foreground: #57534e;
+
+  --color-border: #e7e2da;
+  --color-border-strong: #d5cec2;
+  --color-input: #d5cec2;
+  --color-ring: #047857;
+
+  --color-primary: #047857;
+  --color-primary-hover: #065f46;
+  --color-primary-active: #064e3b;
+  --color-primary-strong: #047857;
+  --color-primary-soft: #ecfdf5;
+  --color-primary-soft-hover: #d1fae5;
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #1c1917;
+  --color-tertiary: #0284c7;
+  --color-tertiary-strong: #075985;
+  --color-tertiary-soft: #e0f2fe;
+
+  --color-success: #059669;
+  --color-success-strong: #047857;
+  --color-success-soft: #ecfdf5;
+
+  --color-warning: #d97706;
+  --color-warning-strong: #92400e;
+  --color-warning-soft: #fef3c7;
+
+  --color-destructive: #dc2626;
+  --color-destructive-strong: #b91c1c;
+  --color-destructive-soft: #fee2e2;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --shadow-card: 0 2px 0 0 var(--color-border);
+  --shadow-press: 0 3px 0 0 var(--color-primary-active);
+  --shadow-press-sm: 0 1px 0 0 var(--color-primary-active);
+
+  --color-progress-track: #ede9e2;
+
+  /* Warna seri grafik: dipisah dari token status agar tetap terbaca di dua mode. */
+  --color-chart-pu: #047857;
+  --color-chart-ppu: #0284c7;
+  --color-chart-pbm: #0e7490;
+  --color-chart-pk: #4d7c0f;
+  --color-chart-lbi: #9a3412;
+  --color-chart-lbe: #be123c;
+  --color-chart-pm: #6d28d9;
+  --color-chart-teliti: #b45309;
+  --color-chart-rumus: #0284c7;
+  --color-chart-waktu: #dc2626;
+}
+
+/* Dark mode hangat: charcoal kecokelatan, kontras tetap AA. */
+html.dark {
+  color-scheme: dark;
+
+  --color-background: #17130f;
+  --color-surface: #211c17;
+  --color-foreground: #f5f1ea;
+  --color-card: #211c17;
+  --color-card-foreground: #f5f1ea;
+
+  --color-muted: #4a423a;
+  --color-muted-foreground: #c9c1b4;
+
+  --color-border: #3a332c;
+  --color-border-strong: #4a423a;
+  --color-input: #4a423a;
+  --color-ring: #34d399;
+
+  --color-primary: #34d399;
+  --color-primary-hover: #065f46;
+  --color-primary-active: #064e3b;
+  --color-primary-strong: #047857;
+  --color-primary-soft: #052e23;
+  --color-primary-soft-hover: #064e3b;
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #f5f1ea;
+  --color-tertiary: #38bdf8;
+  --color-tertiary-strong: #7dd3fc;
+  --color-tertiary-soft: #0b3b52;
+
+  --color-success: #34d399;
+  --color-success-strong: #6ee7b7;
+  --color-success-soft: #052e23;
+
+  --color-warning: #fbbf24;
+  --color-warning-strong: #fcd34d;
+  --color-warning-soft: #3f2a08;
+
+  --color-destructive: #f87171;
+  --color-destructive-strong: #fca5a5;
+  --color-destructive-soft: #451a1a;
+
+  --color-progress-track: #332c25;
+
+  --color-chart-pu: #34d399;
+  --color-chart-ppu: #38bdf8;
+  --color-chart-pbm: #22d3ee;
+  --color-chart-pk: #a3e635;
+  --color-chart-lbi: #fb923c;
+  --color-chart-lbe: #fb7185;
+  --color-chart-pm: #a78bfa;
+  --color-chart-teliti: #fbbf24;
+  --color-chart-rumus: #38bdf8;
+  --color-chart-waktu: #f87171;
+
+  --shadow-card: 0 2px 0 0 #332c25;
+  --shadow-press: 0 3px 0 0 #022c1c;
+  --shadow-press-sm: 0 1px 0 0 #022c1c;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  /*
+   * Tema Astryx menyetel gaya heading dan paragraf mentah. Trekin sudah
+   * mewarnai teks lewat utility dan mengandalkan inheritance (misalnya teks
+   * putih di kartu biru), jadi warisan itu dikembalikan di sini.
+   */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  small {
+    color: inherit;
+    font-size: 80%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-foreground);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Centang status belajar: pop singkat 120ms, bukan animasi berulang. */
+@keyframes check-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
