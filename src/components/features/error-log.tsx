@@ -37,6 +37,7 @@ import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Textarea } from "@/components/ui/textarea"
+import { UndoToast } from "@/components/ui/undo-toast"
 
 const REASON_VARIANT: Record<
   Alasan,
@@ -107,12 +108,6 @@ export function ErrorLog() {
     const t = setTimeout(() => setFeedback(null), 4000)
     return () => clearTimeout(t)
   }, [feedback])
-
-  useEffect(() => {
-    if (!lastDeleted) return
-    const t = setTimeout(() => setLastDeleted(null), 5000)
-    return () => clearTimeout(t)
-  }, [lastDeleted])
 
   const focusForm = useCallback(() => {
     if (!formOpen) {
@@ -665,22 +660,13 @@ export function ErrorLog() {
       </p>
 
       {lastDeleted && (
-        <>
-          <div role="status" aria-live="polite" className="sr-only">
-            Catatan dihapus. Ada 5 detik untuk mengurungkan.
-          </div>
-          <Card className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-between gap-3 p-4 shadow-lg sm:left-auto sm:w-80">
-            <div className="min-w-0">
-              <p className="text-sm font-medium">Catatan dihapus.</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Hanya 1 catatan terakhir yang bisa diurungkan.
-              </p>
-            </div>
-            <Button variant="soft" onClick={undoDelete} className="shrink-0">
-              Urungkan
-            </Button>
-          </Card>
-        </>
+        <UndoToast
+          key={lastDeleted.id}
+          title="Catatan dihapus."
+          description="Hanya 1 catatan terakhir yang bisa diurungkan."
+          onUndo={undoDelete}
+          onDismiss={() => setLastDeleted(null)}
+        />
       )}
     </div>
   )
