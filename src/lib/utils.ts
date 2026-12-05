@@ -47,6 +47,17 @@ export function parseDateKey(key: string): Date | null {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
 }
 
+export const TARGET_SCORE_MIN = 0
+export const TARGET_SCORE_MAX = 1000
+
+export function parseTargetScore(value: string): number | null {
+  if (!value.trim()) return null
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return null
+  if (parsed < TARGET_SCORE_MIN || parsed > TARGET_SCORE_MAX) return null
+  return parsed
+}
+
 export function formatDateId(key: string): string {
   const date = parseDateKey(key)
   if (!date) return key

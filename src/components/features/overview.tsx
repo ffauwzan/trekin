@@ -27,7 +27,12 @@ import {
   type TryoutEntry,
   type TryoutState,
 } from "@/lib/types"
-import { formatDateId, localDateKey, parseDateKey } from "@/lib/utils"
+import {
+  formatDateId,
+  localDateKey,
+  parseDateKey,
+  parseTargetScore,
+} from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { activeStreak } from "@/lib/streak"
 import {
@@ -117,11 +122,10 @@ export function Overview() {
   )
   const lastTryout = sortedTryouts[0] ?? null
 
-  const targetScoreNum = useMemo(() => {
-    if (!target.skorAman) return null
-    const n = Number(target.skorAman)
-    return Number.isFinite(n) ? n : null
-  }, [target.skorAman])
+  const targetScoreNum = useMemo(
+    () => parseTargetScore(target.skorAman),
+    [target.skorAman]
+  )
 
   const daysRemaining = useMemo(() => {
     if (nowMs === null || !target.targetDate) return null

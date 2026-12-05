@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react"
 import { CalendarDays, Target } from "lucide-react"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { DEFAULT_TARGET, type TargetState } from "@/lib/types"
-import { formatLongDateId, parseDateKey } from "@/lib/utils"
+import {
+  formatLongDateId,
+  parseDateKey,
+  parseTargetScore,
+  TARGET_SCORE_MAX,
+  TARGET_SCORE_MIN,
+} from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { normalizeTargetState } from "@/lib/normalize"
 import { Card } from "@/components/ui/card"
@@ -37,6 +43,7 @@ export function CountdownPTN() {
     normalizeTargetState
   )
   const [now, setNow] = useState<number | null>(null)
+  const [scoreDraft, setScoreDraft] = useState<string | null>(null)
   const dateInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -53,6 +60,13 @@ export function CountdownPTN() {
 
   const update = (key: keyof TargetState, value: string) => {
     setTarget((previous) => ({ ...previous, [key]: value }))
+  }
+
+  const updateScore = (value: string) => {
+    setScoreDraft(value)
+    if (value === "" || parseTargetScore(value) !== null) {
+      update("skorAman", value)
+    }
   }
 
   const focusForm = () => {
@@ -94,6 +108,10 @@ export function CountdownPTN() {
   const seconds = Math.floor((diff % (1000 * 60)) / 1000)
 
   const hasTarget = Boolean(target.targetDate)
+  const targetScore = parseTargetScore(target.skorAman)
+  const scoreValue = scoreDraft ?? target.skorAman
+  const scoreInvalid =
+    scoreValue.trim() !== "" && parseTargetScore(scoreValue) === null
   const campusMajorLabel = [target.kampus, target.jurusan]
     .filter(Boolean)
     .join(" — ")
@@ -191,9 +209,9 @@ export function CountdownPTN() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {target.skorAman ? (
+            {targetScore !== null ? (
               <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-bold text-primary-strong">
-                Target skor {target.skorAman}
+                Target skor {targetScore}
               </span>
             ) : null}
             {hasTarget && daysLeft !== null && daysLeft > 0 ? (
@@ -262,15 +280,21 @@ export function CountdownPTN() {
               label="Skor aman"
               htmlFor="target-score"
               hint="Sesuaikan dengan skala skor tryout yang kamu gunakan."
+              error={
+                scoreInvalid
+                  ? "Skor aman harus berada di rentang 0 sampai 1000."
+                  : undefined
+              }
             >
               <Input
                 id="target-score"
                 type="number"
                 inputMode="decimal"
-                min={400}
-                max={1000}
-                value={target.skorAman}
-                onChange={(event) => update("skorAman", event.target.value)}
+                min={TARGET_SCORE_MIN}
+                max={TARGET_SCORE_MAX}
+                value={scoreValue}
+                onChange={(event) => updateScore(event.target.value)}
+                onBlur={() => setScoreDraft(null)}
                 placeholder="Contoh: 720"
               />
             </Field>
@@ -283,9 +307,9 @@ export function CountdownPTN() {
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               {campusMajorLabel || "Kampus dan jurusan belum kamu isi."}
             </p>
-            {target.skorAman ? (
+            {targetScore !== null ? (
               <p className="mt-1 text-xs font-semibold text-primary">
-                Target skor aman: {target.skorAman}
+                Target skor aman: {targetScore}
               </p>
             ) : null}
           </div>
