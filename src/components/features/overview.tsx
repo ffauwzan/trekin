@@ -288,7 +288,7 @@ export function Overview() {
         <h2 className="mb-3 text-lg font-bold text-foreground">
           Progres per subtes
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {perSubtest.map((s) => (
             <SubtestCard key={s.subtes.id} data={s} />
           ))}
@@ -404,7 +404,7 @@ function SubtestCard({
     <button
       type="button"
       onClick={() => go("materi")}
-      className="w-full text-left"
+      className="w-full min-w-0 text-left"
       aria-label={`Buka progres materi ${data.subtes.nama}: ${data.paham} paham, ${data.sedang} sedang, ${data.belum} belum`}
     >
       <Card className="p-4 transition hover:border-primary">
