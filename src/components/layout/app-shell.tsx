@@ -187,6 +187,13 @@ export function AppShell({
 
       <a
         href="#konten"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.getElementById("konten")
+          if (!main) return
+          main.focus({ preventScroll: true })
+          main.scrollIntoView({ block: "start" })
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary-strong focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"
       >
         Langsung ke konten utama

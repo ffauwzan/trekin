@@ -31,7 +31,13 @@ export default function Dashboard() {
     if ("scrollRestoration" in history) {
       history.scrollRestoration = "manual"
     }
-    const applyHash = () => setRoute(routeFromHash(window.location.hash))
+    const applyHash = () => {
+      if (window.location.hash === "#konten") {
+        document.getElementById("konten")?.focus({ preventScroll: true })
+        return
+      }
+      setRoute(routeFromHash(window.location.hash))
+    }
     applyHash()
     window.addEventListener("hashchange", applyHash)
     return () => window.removeEventListener("hashchange", applyHash)
