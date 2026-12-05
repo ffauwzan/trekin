@@ -29,6 +29,7 @@ import {
 } from "@/lib/types"
 import { formatDateId, localDateKey, parseDateKey } from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
+import { activeStreak } from "@/lib/streak"
 import {
   normalizeChecklistProgress,
   normalizeErrorState,
@@ -108,6 +109,7 @@ export function Overview() {
   const totalProgressPct = TOTAL_MATERI > 0 ? (totalPaham / TOTAL_MATERI) * 100 : 0
   const studiedToday =
     todayKey !== null && (timer.dailyMinutes?.[todayKey] ?? 0) > 0
+  const streak = activeStreak(timer, todayKey)
 
   const sortedTryouts = useMemo(
     () => [...(tryout.entries ?? [])].sort((a, b) => b.date.localeCompare(a.date)),
@@ -243,7 +245,7 @@ export function Overview() {
         <MetricCard
           icon={<Flame className="size-4" />}
           label="Streak belajar"
-          value={`${timer.streak ?? 0} hari`}
+          value={`${streak} hari`}
           hint={studiedToday ? "Sudah belajar hari ini" : "Belum belajar hari ini"}
         />
         <MetricCard

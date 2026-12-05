@@ -8,8 +8,9 @@ import {
   type TimerSettings,
   type TimerStats,
 } from "@/lib/types"
-import { lastNDays, localDateKey, parseDateKey } from "@/lib/utils"
+import { lastNDays, localDateKey } from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
+import { activeStreak } from "@/lib/streak"
 import {
   normalizeTimerSettings,
   normalizeTimerStats,
@@ -87,24 +88,6 @@ function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
-}
-
-function activeStreak(stats: TimerStats, todayKey: string | null): number {
-  if (!stats.lastStudyDate || !todayKey) return 0
-  const today = parseDateKey(todayKey)
-  if (!today) return 0
-  const yesterday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - 1
-  )
-  if (
-    stats.lastStudyDate === todayKey ||
-    stats.lastStudyDate === localDateKey(yesterday)
-  ) {
-    return stats.streak ?? 0
-  }
-  return 0
 }
 
 export function StudyTimer() {
