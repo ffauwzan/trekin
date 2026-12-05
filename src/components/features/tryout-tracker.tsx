@@ -147,6 +147,19 @@ export function TryoutTracker() {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       setAnnouncement("")
+      const firstInvalid = nextErrors.platform
+        ? "tryout-platform"
+        : nextErrors.subtes
+          ? "tryout-subtes"
+          : nextErrors.score
+            ? "tryout-score"
+            : "tryout-date"
+
+      requestAnimationFrame(() => {
+        const el = document.getElementById(firstInvalid)
+        el?.scrollIntoView({ block: "center" })
+        el?.focus({ preventScroll: true })
+      })
       return
     }
 
@@ -267,7 +280,11 @@ export function TryoutTracker() {
           </div>
         </div>
 
-        <form onSubmit={addEntry} className="mt-5 grid gap-4 md:grid-cols-2">
+        <form
+          onSubmit={addEntry}
+          noValidate
+          className="mt-5 grid gap-4 md:grid-cols-2"
+        >
           <Field
             label="Platform tryout"
             htmlFor="tryout-platform"
