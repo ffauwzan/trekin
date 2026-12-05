@@ -223,10 +223,17 @@ export function ErrorLog() {
     setLastDeleted(null)
     announce("Catatan dikembalikan.")
     requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(
-        `[data-entry-id="${restored.id}"]`
+      const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-entry-id]")
       )
-      el?.focus({ preventScroll: false })
+      const target = candidates.find(
+        (node) =>
+          node.dataset.entryId === restored.id &&
+          node.getClientRects().length > 0
+      )
+      if (!target) return
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: "center" })
     })
   }, [entries, lastDeleted, persist, announce])
 
@@ -582,7 +589,7 @@ export function ErrorLog() {
                       key={entry.id}
                       data-entry-id={entry.id}
                       tabIndex={-1}
-                      className="border-b border-border outline-none last:border-b-0 hover:bg-background focus:bg-background"
+                      className="border-b border-border outline-none last:border-b-0 hover:bg-background focus:bg-primary-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <td className="whitespace-nowrap px-5 py-3 text-sm text-foreground sm:px-6">
                         {formatDateId(entry.date)}
@@ -622,7 +629,7 @@ export function ErrorLog() {
                   key={entry.id}
                   data-entry-id={entry.id}
                   tabIndex={-1}
-                  className="p-5 outline-none focus:bg-background"
+                  className="p-5 outline-none focus:bg-primary-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
