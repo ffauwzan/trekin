@@ -20,7 +20,12 @@ import {
   type ErrorEntry,
   type ErrorState,
 } from "@/lib/types"
-import { formatDateId, localDateKey } from "@/lib/utils"
+import {
+  DATE_KEY_MIN,
+  formatDateId,
+  isRealDateKey,
+  localDateKey,
+} from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { createId } from "@/lib/id"
 import { normalizeErrorState } from "@/lib/normalize"
@@ -124,7 +129,15 @@ export function ErrorLog() {
     const nextErrors: Record<string, string> = {}
     if (!soal.trim()) nextErrors.soal = "Isi soal atau nomor soalnya dulu."
     if (!topik.trim()) nextErrors.topik = "Topik materinya belum diisi."
-    if (!date) nextErrors.date = "Tanggal tryout belum dipilih."
+    if (!date) {
+      nextErrors.date = "Tanggal tryout belum dipilih."
+    } else if (!isRealDateKey(date)) {
+      nextErrors.date = "Tanggal catatan tidak valid."
+    } else if (date < DATE_KEY_MIN) {
+      nextErrors.date = "Tanggal catatan terlalu lama."
+    } else if (date > localDateKey()) {
+      nextErrors.date = "Tanggal catatan tidak boleh di masa depan."
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
@@ -365,6 +378,7 @@ export function ErrorLog() {
                   <Input
                     id="error-date"
                     type="date"
+                    min={DATE_KEY_MIN}
                     value={date}
                     onChange={(event) => setDate(event.target.value)}
                   />

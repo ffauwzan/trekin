@@ -47,6 +47,22 @@ export function parseDateKey(key: string): Date | null {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
 }
 
+export const DATE_KEY_MIN = "2000-01-01"
+export const DATE_KEY_MAX = "2100-12-31"
+
+export function isRealDateKey(key: string): boolean {
+  const date = parseDateKey(key)
+  return date !== null && localDateKey(date) === key
+}
+
+export function isDateWithin(
+  key: string,
+  min: string,
+  max: string
+): boolean {
+  return isRealDateKey(key) && key >= min && key <= max
+}
+
 export const TARGET_SCORE_MIN = 0
 export const TARGET_SCORE_MAX = 1000
 

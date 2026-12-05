@@ -19,7 +19,13 @@ import {
   type TryoutEntry,
   type TryoutState,
 } from "@/lib/types"
-import { formatDateId, localDateKey, cn } from "@/lib/utils"
+import {
+  DATE_KEY_MIN,
+  formatDateId,
+  isRealDateKey,
+  localDateKey,
+  cn,
+} from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -142,6 +148,12 @@ export function TryoutTracker() {
     }
     if (!date) {
       nextErrors.date = "Pilih tanggal tryout-nya dulu."
+    } else if (!isRealDateKey(date)) {
+      nextErrors.date = "Tanggal tryout tidak valid."
+    } else if (date < DATE_KEY_MIN) {
+      nextErrors.date = "Tanggal tryout terlalu lama."
+    } else if (date > localDateKey()) {
+      nextErrors.date = "Tanggal tryout tidak boleh di masa depan."
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -344,6 +356,7 @@ export function TryoutTracker() {
             <Input
               id="tryout-date"
               type="date"
+              min={DATE_KEY_MIN}
               value={date}
               onChange={(event) => setDate(event.target.value)}
               aria-invalid={Boolean(errors.date)}

@@ -5,7 +5,10 @@ import { CalendarDays, Target } from "lucide-react"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { DEFAULT_TARGET, type TargetState } from "@/lib/types"
 import {
+  DATE_KEY_MAX,
+  DATE_KEY_MIN,
   formatLongDateId,
+  isDateWithin,
   parseDateKey,
   parseTargetScore,
   TARGET_SCORE_MAX,
@@ -44,6 +47,7 @@ export function CountdownPTN() {
   )
   const [now, setNow] = useState<number | null>(null)
   const [scoreDraft, setScoreDraft] = useState<string | null>(null)
+  const [dateDraft, setDateDraft] = useState<string | null>(null)
   const dateInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -69,6 +73,13 @@ export function CountdownPTN() {
     }
   }
 
+  const updateDate = (value: string) => {
+    setDateDraft(value)
+    if (value === "" || isDateWithin(value, DATE_KEY_MIN, DATE_KEY_MAX)) {
+      update("targetDate", value)
+    }
+  }
+
   const focusForm = () => {
     dateInputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
     dateInputRef.current?.focus({ preventScroll: true })
@@ -87,7 +98,11 @@ export function CountdownPTN() {
     )
   }
 
-  const targetDay = target.targetDate ? parseDateKey(target.targetDate) : null
+  const targetDay =
+    target.targetDate &&
+    isDateWithin(target.targetDate, DATE_KEY_MIN, DATE_KEY_MAX)
+      ? parseDateKey(target.targetDate)
+      : null
   const current = new Date(now)
   const todayStart = new Date(
     current.getFullYear(),
@@ -107,11 +122,14 @@ export function CountdownPTN() {
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
   const seconds = Math.floor((diff % (1000 * 60)) / 1000)
 
-  const hasTarget = Boolean(target.targetDate)
+  const hasTarget = targetDay !== null
   const targetScore = parseTargetScore(target.skorAman)
   const scoreValue = scoreDraft ?? target.skorAman
   const scoreInvalid =
     scoreValue.trim() !== "" && parseTargetScore(scoreValue) === null
+  const dateValue = dateDraft ?? target.targetDate
+  const dateInvalid =
+    dateValue !== "" && !isDateWithin(dateValue, DATE_KEY_MIN, DATE_KEY_MAX)
   const campusMajorLabel = [target.kampus, target.jurusan]
     .filter(Boolean)
     .join(" — ")
@@ -246,13 +264,21 @@ export function CountdownPTN() {
               label="Tanggal UTBK SNBT"
               htmlFor="target-date"
               hint="Pastikan tanggal sesuai jadwal resmi SNPMB."
+              error={
+                dateInvalid
+                  ? "Tanggal target harus antara tahun 2000 dan 2100."
+                  : undefined
+              }
             >
               <Input
                 ref={dateInputRef}
                 id="target-date"
                 type="date"
-                value={target.targetDate}
-                onChange={(event) => update("targetDate", event.target.value)}
+                min={DATE_KEY_MIN}
+                max={DATE_KEY_MAX}
+                value={dateValue}
+                onChange={(event) => updateDate(event.target.value)}
+                onBlur={() => setDateDraft(null)}
               />
             </Field>
 

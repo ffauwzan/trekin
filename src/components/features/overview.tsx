@@ -28,7 +28,10 @@ import {
   type TryoutState,
 } from "@/lib/types"
 import {
+  DATE_KEY_MAX,
+  DATE_KEY_MIN,
   formatDateId,
+  isDateWithin,
   localDateKey,
   parseDateKey,
   parseTargetScore,
@@ -128,7 +131,12 @@ export function Overview() {
   )
 
   const daysRemaining = useMemo(() => {
-    if (nowMs === null || !target.targetDate) return null
+    if (
+      nowMs === null ||
+      !isDateWithin(target.targetDate, DATE_KEY_MIN, DATE_KEY_MAX)
+    ) {
+      return null
+    }
     const targetDate = parseDateKey(target.targetDate)
     if (!targetDate) return null
     const now = new Date(nowMs)
@@ -140,7 +148,13 @@ export function Overview() {
   }, [target.targetDate, nowMs])
 
   const lastTryoutDaysAgo = useMemo(() => {
-    if (!lastTryout || nowMs === null) return null
+    if (
+      !lastTryout ||
+      nowMs === null ||
+      !isDateWithin(lastTryout.date, DATE_KEY_MIN, DATE_KEY_MAX)
+    ) {
+      return null
+    }
     const tryoutDate = parseDateKey(lastTryout.date)
     if (!tryoutDate) return null
     const now = new Date(nowMs)
