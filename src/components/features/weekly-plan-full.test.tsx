@@ -83,6 +83,43 @@ describe("WeeklyPlanFull", () => {
     ).toBeDefined()
   })
 
+  it("opens the mission form and saves to a date selected from the calendar", () => {
+    render(<WeeklyPlanFull />)
+
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const tomorrowKey = localDateKey(tomorrow)
+    const tomorrowLabel = new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(tomorrow)
+
+    fireEvent.click(screen.getByRole("button", { name: tomorrowLabel }))
+
+    expect(
+      screen.getByRole("form", { name: "Buat misi belajar" })
+    ).toBeDefined()
+
+    fireEvent.change(screen.getByLabelText("Judul kegiatan"), {
+      target: { value: "Belajar PU besok" },
+    })
+    fireEvent.submit(
+      screen.getByRole("form", { name: "Buat misi belajar" })
+    )
+
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.weeklyPlan) ?? "{}"
+    )
+    expect(saved[tomorrowKey]).toMatchObject([
+      {
+        title: "Belajar PU besok",
+        date: tomorrowKey,
+      },
+    ])
+  })
+
   it("rejects a mission whose end time is not after its start time", () => {
     render(<WeeklyPlanFull />)
 

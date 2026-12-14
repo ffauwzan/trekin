@@ -85,12 +85,35 @@ describe("ChecklistMateri (mobile refactor)", () => {
     // Aksesible name chip = "Semua" + count tanpa spasi (contoh "Semua77").
     within(container).getByRole("button", { name: /^Semua\d+$/ })
 
+    within(container).getByRole("button", { name: /^Review\d+$/ })
+    within(container).getByRole("button", { name: /^Yakin\d+$/ })
+
     const belumChip = within(container).getByRole("button", {
       name: /^Belum\d+$/,
     })
     fireEvent.click(belumChip)
 
     expect(belumChip.classList.contains("bg-primary/15")).toBe(true)
+  })
+
+  it("shows clear names and guidance for the three checklist statuses", () => {
+    const { container } = render(<ChecklistMateri />)
+
+    expect(container.textContent).toContain(
+      "Klik Review jika masih perlu latihan soal, dan ubah ke Yakin jika sudah lancar mengerjakan tipe soal HOTS."
+    )
+
+    fireEvent.click(
+      within(container).getByRole("button", {
+        name: /Buka materi Kemampuan Penalaran Umum/,
+      })
+    )
+    const [statusGroup] = within(container).getAllByRole("group", {
+      name: "Status materi",
+    })
+    within(statusGroup).getByRole("button", { name: "Belum" })
+    within(statusGroup).getByRole("button", { name: "Review" })
+    within(statusGroup).getByRole("button", { name: "Yakin" })
   })
 
   it("mengarahkan review jatuh tempo ke Deep Learning tanpa menambah hitungan dulu", async () => {

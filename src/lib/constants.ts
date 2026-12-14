@@ -10,8 +10,8 @@ export type Subtes = {
 
 export const STATUS_LABEL: Record<Status, string> = {
   belum: "Belum",
-  dipelajari: "Sedang dipelajari",
-  paham: "Paham",
+  dipelajari: "Review",
+  paham: "Yakin",
 }
 
 export const STATUS_ORDER: Status[] = ["belum", "dipelajari", "paham"]

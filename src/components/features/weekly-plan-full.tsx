@@ -272,7 +272,11 @@ export function WeeklyPlanFull() {
               type="button"
               aria-label={day.accessibleLabel}
               aria-pressed={activeDay === day.key}
-              onClick={() => setActiveDay(day.key)}
+              onClick={() => {
+                setActiveDay(day.key)
+                setTaskError(null)
+                setIsAdding(true)
+              }}
               className={`flex min-h-14 min-w-14 shrink-0 snap-start flex-col items-center justify-center rounded-lg border px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-0 ${
                 activeDay === day.key
                   ? "border-primary bg-primary text-primary-foreground"

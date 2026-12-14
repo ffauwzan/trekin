@@ -102,7 +102,7 @@ function StatusControl({
                 className="size-3.5 motion-safe:animate-[check-pop_120ms_ease-out]"
               />
             ) : null}
-            {status === "dipelajari" ? "Dipelajari" : STATUS_LABEL[status]}
+            {STATUS_LABEL[status]}
           </button>
         )
       })}
@@ -136,7 +136,7 @@ function ReviewMeta({
     return (
       <p className="flex items-center gap-1.5 text-xs font-medium text-success-strong">
         <CheckCircle2 aria-hidden="true" className="size-3.5" />
-        Paham (3/3) · 3 pendalaman selesai
+        Yakin (3/3) · 3 pendalaman selesai
       </p>
     )
   }
@@ -396,8 +396,8 @@ export function ChecklistMateri({
     { value: "all", label: "Semua", count: TOTAL_MATERI },
     { value: "due", label: "Jatuh tempo", count: counts.due },
     { value: "belum", label: "Belum", count: counts.belum },
-    { value: "dipelajari", label: "Dipelajari", count: counts.dipelajari },
-    { value: "paham", label: "Paham", count: counts.paham },
+    { value: "dipelajari", label: STATUS_LABEL.dipelajari, count: counts.dipelajari },
+    { value: "paham", label: STATUS_LABEL.paham, count: counts.paham },
   ]
 
   const term = search.trim().toLowerCase()
@@ -509,6 +509,9 @@ export function ChecklistMateri({
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
               {SUBTES.length} subtes · {counts.paham} dari {TOTAL_MATERI} materi dikuasai
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Klik Review jika masih perlu latihan soal, dan ubah ke Yakin jika sudah lancar mengerjakan tipe soal HOTS.
             </p>
           </div>
           <span className="shrink-0 font-mono text-2xl font-bold leading-none tabular-nums text-foreground sm:text-3xl">
