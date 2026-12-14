@@ -204,7 +204,7 @@ export function CampusMarquee({ campuses }: { campuses: CampusLogo[] }) {
             "linear-gradient(to right, transparent 0, black 6%, black 94%, transparent 100%)",
         }}
       >
-        <ul className="flex w-max items-center gap-8 sm:gap-12">
+        <ul className="flex w-max items-center gap-3 sm:gap-4">
           {campuses.map((campus) => (
             <li key={campus.abbr} className="shrink-0">
               <CampusMark campus={campus} alt={campus.name} />

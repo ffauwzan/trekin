@@ -1,6 +1,13 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
+export {
+  calculateReviewStatus,
+  getChecklistItemStatus,
+  getMasteryLabel,
+  type ReviewStatus,
+} from "@/lib/spaced-repetition"
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
@@ -100,7 +107,7 @@ export function lastNDays(count: number): { key: string; label: string }[] {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset)
     days.push({
       key: localDateKey(date),
-      label: new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(date),
+      label: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date),
     })
   }
   return days

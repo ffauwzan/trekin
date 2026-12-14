@@ -1,12 +1,17 @@
 import { ALASAN_OPTIONS, STORAGE_KEYS, SUBTES, TOTAL_MATERI, type Alasan } from "@/lib/constants"
-import { normalizeChecklistProgress, normalizeTryoutState } from "@/lib/normalize"
+import {
+  normalizeChecklistProgress,
+  normalizeTimerStats,
+  normalizeTryoutState,
+} from "@/lib/normalize"
+import { getChecklistItemStatus } from "@/lib/spaced-repetition"
 import { lastNDays, loadFromStorage, localDateKey, parseDateKey } from "@/lib/utils"
 import {
   DEFAULT_ERRORS,
   DEFAULT_TARGET,
   DEFAULT_TIMER,
   DEFAULT_TRYOUT,
-  type ChecklistProgress,
+  type ChecklistState,
   type ErrorEntry,
   type ErrorState,
   type TargetState,
@@ -54,7 +59,7 @@ export type DailySubtesStudyPoint = {
 }
 
 export type DashboardData = {
-  checklist: ChecklistProgress
+  checklist: ChecklistState
   tryout: TryoutEntry[]
   timer: TimerStats
   target: TargetState
@@ -78,25 +83,14 @@ export type DashboardData = {
   errorCount: number
 }
 
-export function readDashboardData(): DashboardData {
-  const checklist = normalizeChecklistProgress(
-    loadFromStorage<ChecklistProgress>(STORAGE_KEYS.checklist, {})
-  )
-  const tryoutState = normalizeTryoutState(
-    loadFromStorage<TryoutState>(STORAGE_KEYS.tryout, DEFAULT_TRYOUT)
-  )
-  const timer = loadFromStorage<TimerStats>(STORAGE_KEYS.timer, DEFAULT_TIMER)
-  const target = loadFromStorage<TargetState>(STORAGE_KEYS.target, DEFAULT_TARGET)
-  const errorState = loadFromStorage<ErrorState>(
-    STORAGE_KEYS.errors,
-    DEFAULT_ERRORS
-  )
-
-  const subtesProgress: SubtesProgress[] = SUBTES.map((subtes) => {
+export function buildSubtesProgress(checklist: ChecklistState): SubtesProgress[] {
+  return SUBTES.map((subtes) => {
     const statuses = checklist[subtes.id] ?? {}
-    const paham = subtes.items.filter((_, index) => statuses[index] === "paham").length
+    const paham = subtes.items.filter(
+      (_, index) => getChecklistItemStatus(statuses[index]) === "paham"
+    ).length
     const sedang = subtes.items.filter(
-      (_, index) => statuses[index] === "sedang"
+      (_, index) => getChecklistItemStatus(statuses[index]) === "dipelajari"
     ).length
     return {
       id: subtes.id,
@@ -108,6 +102,78 @@ export function readDashboardData(): DashboardData {
       pct: Math.round((paham / subtes.items.length) * 100),
     }
   })
+}
+
+export function buildSubtesScores(entries: TryoutEntry[]): SubtesScorePoint[] {
+  return SUBTES.map((subtes) => {
+    const matching = entries.filter((entry) => entry.subtes === subtes.nama)
+    const avgScore =
+      matching.length > 0
+        ? Math.round(
+            (matching.reduce((sum, entry) => sum + entry.score, 0) /
+              matching.length) *
+              10
+          ) / 10
+        : null
+    return {
+      id: subtes.id,
+      singkat: subtes.singkat,
+      nama: subtes.nama,
+      avgScore,
+      count: matching.length,
+    }
+  })
+}
+
+export function buildStudyDays(
+  timer: TimerStats,
+  days: { key: string; label: string }[]
+): DailySubtesStudyPoint[] {
+  return days.map((day) => {
+    const total = timer.dailyMinutes?.[day.key] ?? 0
+    const bySubtes = timer.dailySubtesMinutes?.[day.key] ?? {}
+    const pu = bySubtes.pu ?? 0
+    const ppu = bySubtes.ppu ?? 0
+    const pbm = bySubtes.pbm ?? 0
+    const pk = bySubtes.pk ?? 0
+    const lbi = bySubtes.lbi ?? 0
+    const lbe = bySubtes.lbe ?? 0
+    const pm = bySubtes.pm ?? 0
+    const categorized = pu + ppu + pbm + pk + lbi + lbe + pm
+    const umum = Math.max(0, total - categorized)
+    return {
+      key: day.key,
+      label: day.label,
+      total: Math.max(total, categorized),
+      pu,
+      ppu,
+      pbm,
+      pk,
+      lbi,
+      lbe,
+      pm,
+      umum,
+    }
+  })
+}
+
+export function readDashboardData(): DashboardData {
+  const checklist = normalizeChecklistProgress(
+    loadFromStorage<ChecklistState>(STORAGE_KEYS.checklist, {})
+  )
+  const tryoutState = normalizeTryoutState(
+    loadFromStorage<TryoutState>(STORAGE_KEYS.tryout, DEFAULT_TRYOUT)
+  )
+  const timer = normalizeTimerStats(
+    loadFromStorage<TimerStats>(STORAGE_KEYS.timer, DEFAULT_TIMER)
+  )
+  const target = loadFromStorage<TargetState>(STORAGE_KEYS.target, DEFAULT_TARGET)
+  const errorState = loadFromStorage<ErrorState>(
+    STORAGE_KEYS.errors,
+    DEFAULT_ERRORS
+  )
+
+  const subtesProgress: SubtesProgress[] = buildSubtesProgress(checklist)
 
   const paham = subtesProgress.reduce((sum, subtes) => sum + subtes.paham, 0)
   const sedang = subtesProgress.reduce((sum, subtes) => sum + subtes.sedang, 0)
@@ -135,24 +201,7 @@ export function readDashboardData(): DashboardData {
         ) / 10
       : null
 
-  const subtesScores: SubtesScorePoint[] = SUBTES.map((subtes) => {
-    const matching = entries.filter((entry) => entry.subtes === subtes.nama)
-    const avgScore =
-      matching.length > 0
-        ? Math.round(
-            (matching.reduce((sum, entry) => sum + entry.score, 0) /
-              matching.length) *
-              10
-          ) / 10
-        : null
-    return {
-      id: subtes.id,
-      singkat: subtes.singkat,
-      nama: subtes.nama,
-      avgScore,
-      count: matching.length,
-    }
-  })
+  const subtesScores: SubtesScorePoint[] = buildSubtesScores(entries)
 
   const totalErrors = errorState.entries.length
   const errorBreakdown: ErrorCategoryStat[] = ALASAN_OPTIONS.map((alasan) => {
@@ -165,32 +214,7 @@ export function readDashboardData(): DashboardData {
   })
 
   const days = lastNDays(7)
-  const study7Days: DailySubtesStudyPoint[] = days.map((day) => {
-    const total = timer.dailyMinutes[day.key] ?? 0
-    const bySubtes = timer.dailySubtesMinutes?.[day.key] ?? {}
-    const pu = bySubtes.pu ?? 0
-    const ppu = bySubtes.ppu ?? 0
-    const pbm = bySubtes.pbm ?? 0
-    const pk = bySubtes.pk ?? 0
-    const lbi = bySubtes.lbi ?? 0
-    const lbe = bySubtes.lbe ?? 0
-    const pm = bySubtes.pm ?? 0
-    const categorized = pu + ppu + pbm + pk + lbi + lbe + pm
-    const umum = Math.max(0, total - categorized)
-    return {
-      key: day.key,
-      label: day.label,
-      total: Math.max(total, categorized),
-      pu,
-      ppu,
-      pbm,
-      pk,
-      lbi,
-      lbe,
-      pm,
-      umum,
-    }
-  })
+  const study7Days: DailySubtesStudyPoint[] = buildStudyDays(timer, days)
 
   const parsedTarget = Number(target.skorAman)
   const targetScoreRaw =
@@ -208,12 +232,12 @@ export function readDashboardData(): DashboardData {
   const todayMinutes = timer.dailyMinutes[todayKey] ?? 0
 
   let activeStreak = 0
-  if (timer.lastStudyDate) {
+  if (timer.lastActiveDate) {
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
     if (
-      timer.lastStudyDate === todayKey ||
-      timer.lastStudyDate === localDateKey(yesterday)
+      timer.lastActiveDate === todayKey ||
+      timer.lastActiveDate === localDateKey(yesterday)
     ) {
       activeStreak = timer.streak
     }

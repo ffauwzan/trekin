@@ -1,6 +1,39 @@
 import type { Alasan, Status } from "@/lib/constants"
 
-export type ChecklistProgress = Record<string, Record<number, Status>>
+export const MAX_REVIEW_COUNT = 3
+
+/** Progres satu butir materi di checklist. */
+export type ChecklistProgress = {
+  status: Status
+  tanggalMulai: string | null
+  lastReviewDate: string | null
+  reviewCount: number
+}
+
+/**
+ * Peta progres per ID materi:
+ * subtesId -> indeks butir materi -> progres.
+ */
+export type ChecklistState = Record<string, Record<number, ChecklistProgress>>
+
+export type StudyMaterialSelection = {
+  subtesId: string
+  itemIndex: number
+}
+
+/** Ringkasan streak harian yang dipakai lintas halaman. */
+export type UserStreak = {
+  count: number
+  lastActiveDate: string | null
+}
+
+export type TryoutSession = {
+  id: string
+  label: string
+  platform: string
+  date: string
+  overallScore: number | null
+}
 
 export type TryoutEntry = {
   id: string
@@ -8,10 +41,12 @@ export type TryoutEntry = {
   subtes: string
   score: number
   date: string
+  sessionId?: string
 }
 
 export type TryoutState = {
   entries: TryoutEntry[]
+  sessions: TryoutSession[]
 }
 
 export type TimerStats = {
@@ -20,7 +55,7 @@ export type TimerStats = {
   dailySubtesMinutes?: Record<string, Record<string, number>>
   lastSubtes?: string
   streak: number
-  lastStudyDate: string | null
+  lastActiveDate: string | null
 }
 
 export type TimerSettings = {
@@ -47,17 +82,22 @@ export type ErrorState = {
   entries: ErrorEntry[]
 }
 
-export const DEFAULT_TRYOUT: TryoutState = { entries: [] }
+export const DEFAULT_TRYOUT: TryoutState = { entries: [], sessions: [] }
 export const DEFAULT_TIMER: TimerStats = {
   dailyMinutes: {},
   dailySessions: {},
   streak: 0,
-  lastStudyDate: null,
+  lastActiveDate: null,
 }
+export const DEFAULT_TARGET_DATE = "2027-04-21"
 export const DEFAULT_TARGET: TargetState = {
-  targetDate: "",
+  targetDate: DEFAULT_TARGET_DATE,
   jurusan: "",
   kampus: "",
   skorAman: "",
 }
+export type PinnedIds = string[]
+
+export const DEFAULT_PINNED_IDS: PinnedIds = []
+
 export const DEFAULT_ERRORS: ErrorState = { entries: [] }

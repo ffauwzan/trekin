@@ -1,0 +1,689 @@
+[1mdiff --git a/src/components/features/jurnal-pribadi.tsx b/src/components/features/jurnal-pribadi.tsx[m
+[1mnew file mode 100644[m
+[1mindex 0000000..a5bc028[m
+[1m--- /dev/null[m
+[1m+++ b/src/components/features/jurnal-pribadi.tsx[m
+[36m@@ -0,0 +1,682 @@[m
+[32m+[m[32m"use client"[m
+[32m+[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  useCallback,[m
+[32m+[m[32m  useEffect,[m
+[32m+[m[32m  useMemo,[m
+[32m+[m[32m  useRef,[m
+[32m+[m[32m  useState,[m
+[32m+[m[32m  type FormEvent,[m
+[32m+[m[32m  type KeyboardEvent,[m
+[32m+[m[32m} from "react"[m
+[32m+[m[32mimport { NotebookPen, Search, Trash2, X } from "lucide-react"[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  ALASAN_OPTIONS,[m
+[32m+[m[32m  STORAGE_KEYS,[m
+[32m+[m[32m  type Alasan,[m
+[32m+[m[32m} from "@/lib/constants"[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  DEFAULT_ERRORS,[m
+[32m+[m[32m  type ErrorEntry,[m
+[32m+[m[32m  type ErrorState,[m
+[32m+[m[32m} from "@/lib/types"[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  DATE_KEY_MIN,[m
+[32m+[m[32m  formatDateId,[m
+[32m+[m[32m  isRealDateKey,[m
+[32m+[m[32m  localDateKey,[m
+[32m+[m[32m} from "@/lib/utils"[m
+[32m+[m[32mimport { useLocalStorageState } from "@/lib/use-local-storage"[m
+[32m+[m[32mimport { createId } from "@/lib/id"[m
+[32m+[m[32mimport { normalizeErrorState } from "@/lib/normalize"[m
+[32m+[m[32mimport { Badge } from "@/components/ui/badge"[m
+[32m+[m[32mimport { Button } from "@/components/ui/button"[m
+[32m+[m[32mimport { Card } from "@/components/ui/card"[m
+[32m+[m[32mimport { EmptyState } from "@/components/ui/empty-state"[m
+[32m+[m[32mimport { Field } from "@/components/ui/field"[m
+[32m+[m[32mimport { Input } from "@/components/ui/input"[m
+[32m+[m[32mimport { PageHeader } from "@/components/ui/page-header"[m
+[32m+[m[32mimport { Textarea } from "@/components/ui/textarea"[m
+[32m+[m[32mimport { UndoToast } from "@/components/ui/undo-toast"[m
+[32m+[m
+[32m+[m[32mconst REASON_VARIANT: Record<[m
+[32m+[m[32m  Alasan,[m
+[32m+[m[32m  "warning" | "tertiary" | "danger"[m
+[32m+[m[32m> = {[m
+[32m+[m[32m  "Kurang teliti": "warning",[m
+[32m+[m[32m  "Lupa rumus": "tertiary",[m
+[32m+[m[32m  "Kehabisan waktu": "danger",[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mconst REASON_HELP: Record<Alasan, string> = {[m
+[32m+[m[32m  "Kurang teliti": "Periksa satuan, tanda, dan opsi jawaban sebelum pindah soal.",[m
+[32m+[m[32m  "Lupa rumus": "Tulis ulang rumusnya di ringkasan, lalu ulang 3 soal sejenis.",[m
+[32m+[m[32m  "Kehabisan waktu": "Pasang target waktu per soal; lewati dulu yang macet.",[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mtype Feedback = {[m
+[32m+[m[32m  id: number[m
+[32m+[m[32m  text: string[m
+[32m+[m[32m  tone: "success" | "error"[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mexport function JurnalPribadi() {[m
+[32m+[m[32m  const [state, , ready, persist] = useLocalStorageState<ErrorState>([m
+[32m+[m[32m    STORAGE_KEYS.errors,[m
+[32m+[m[32m    DEFAULT_ERRORS,[m
+[32m+[m[32m    normalizeErrorState[m
+[32m+[m[32m  )[m
+[32m+[m[32m  const [soal, setSoal] = useState("")[m
+[32m+[m[32m  const [topik, setTopik] = useState("")[m
+[32m+[m[32m  const [alasan, setAlasan] = useState<Alasan>("Kurang teliti")[m
+[32m+[m[32m  const [date, setDate] = useState("")[m
+[32m+[m[32m  const [errors, setErrors] = useState<Record<string, string>>({})[m
+[32m+[m[32m  const [feedback, setFeedback] = useState<Feedback | null>(null)[m
+[32m+[m[32m  const [formOpen, setFormOpen] = useState(true)[m
+[32m+[m[32m  const [activeReason, setActiveReason] = useState<Alasan | "Semua">("Semua")[m
+[32m+[m[32m  const [query, setQuery] = useState("")[m
+[32m+[m[32m  const [lastDeleted, setLastDeleted] = useState<ErrorEntry | null>(null)[m
+[32m+[m
+[32m+[m[32m  const soalRef = useRef<HTMLTextAreaElement>(null)[m
+[32m+[m[32m  const pendingFocusForm = useRef(false)[m
+[32m+[m
+[32m+[m[32m  const entries = useMemo(() => state.entries ?? [], [state.entries])[m
+[32m+[m
+[32m+[m[32m  const announce = useCallback([m
+[32m+[m[32m    (text: string, tone: "success" | "error" = "success") => {[m
+[32m+[m[32m      setFeedback({ id: Date.now(), text, tone })[m
+[32m+[m[32m    },[m
+[32m+[m[32m    [][m
+[32m+[m[32m  )[m
+[32m+[m
+[32m+[m[32m  useEffect(() => {[m
+[32m+[m[32m    // Tanggal hari ini hanya tersedia di klien, jadi diisi setelah hidrasi.[m
+[32m+[m[32m    // eslint-disable-next-line react-hooks/set-state-in-effect[m
+[32m+[m[32m    setDate(localDateKey())[m
+[32m+[m[32m  }, [])[m
+[32m+[m
+[32m+[m[32m  useEffect(() => {[m
+[32m+[m[32m    if (formOpen && pendingFocusForm.current) {[m
+[32m+[m[32m      pendingFocusForm.current = false[m
+[32m+[m[32m      soalRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })[m
+[32m+[m[32m      soalRef.current?.focus({ preventScroll: true })[m
+[32m+[m[32m    }[m
+[32m+[m[32m  }, [formOpen])[m
+[32m+[m
+[32m+[m[32m  useEffect(() => {[m
+[32m+[m[32m    if (!feedback) return[m
+[32m+[m[32m    const t = setTimeout(() => setFeedback(null), 4000)[m
+[32m+[m[32m    return () => clearTimeout(t)[m
+[32m+[m[32m  }, [feedback])[m
+[32m+[m
+[32m+[m[32m  const focusForm = useCallback(() => {[m
+[32m+[m[32m    if (!formOpen) {[m
+[32m+[m[32m      pendingFocusForm.current = true[m
+[32m+[m[32m      setFormOpen(true)[m
+[32m+[m[32m      return[m
+[32m+[m[32m    }[m
+[32m+[m[32m    soalRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })[m
+[32m+[m[32m    soalRef.current?.focus({ preventScroll: true })[m
+[32m+[m[32m  }, [formOpen])[m
+[32m+[m
+[32m+[m[32m  const addEntry = (event: FormEvent<HTMLFormElement>) => {[m
+[32m+[m[32m    event.preventDefault()[m
+[32m+[m[32m    const nextErrors: Record<string, string> = {}[m
+[32m+[m[32m    if (!soal.trim()) nextErrors.soal = "Isi soal atau nomor soalnya dulu."[m
+[32m+[m[32m    if (!topik.trim()) nextErrors.topik = "Topik materinya belum diisi."[m
+[32m+[m[32m    if (!date) {[m
+[32m+[m[32m      nextErrors.date = "Tanggal tryout belum dipilih."[m
+[32m+[m[32m    } else if (!isRealDateKey(date)) {[m
+[32m+[m[32m      nextErrors.date = "Tanggal catatan tidak valid."[m
+[32m+[m[32m    } else if (date < DATE_KEY_MIN) {[m
+[32m+[m[32m      nextErrors.date = "Tanggal catatan terlalu lama."[m
+[32m+[m[32m    } else if (date > localDateKey()) {[m
+[32m+[m[32m      nextErrors.date = "Tanggal catatan tidak boleh di masa depan."[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    if (Object.keys(nextErrors).length > 0) {[m
+[32m+[m[32m      setErrors(nextErrors)[m
+[32m+[m[32m      setFeedback(null)[m
+[32m+[m
+[32m+[m[32m      const firstInvalid = nextErrors.soal[m
+[32m+[m[32m        ? { wrapper: "field-question", input: "error-question" }[m
+[32m+[m[32m        : nextErrors.topik[m
+[32m+[m[32m          ? { wrapper: "field-topic", input: "error-topic" }[m
+[32m+[m[32m          : { wrapper: "field-date", input: "error-date" }[m
+[32m+[m
+[32m+[m[32m      document[m
+[32m+[m[32m        .getElementById(firstInvalid.wrapper)[m
+[32m+[m[32m        ?.scrollIntoView({ block: "center", behavior: "smooth" })[m
+[32m+[m
+[32m+[m[32m      requestAnimationFrame(() => {[m
+[32m+[m[32m        document[m
+[32m+[m[32m          .getElementById(firstInvalid.input)[m
+[32m+[m[32m          ?.focus({ preventScroll: true })[m
+[32m+[m[32m      })[m
+[32m+[m[32m      return[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    const entry: ErrorEntry = {[m
+[32m+[m[32m      id: createId("err"),[m
+[32m+[m[32m      soal: soal.trim(),[m
+[32m+[m[32m      topik: topik.trim(),[m
+[32m+[m[32m      alasan,[m
+[32m+[m[32m      date,[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    const nextState: ErrorState = { entries: [entry, ...entries] }[m
+[32m+[m
+[32m+[m[32m    if (!persist(nextState)) {[m
+[32m+[m[32m      setErrors({})[m
+[32m+[m[32m      announce([m
+[32m+[m[32m        "Catatan belum tersimpan. Periksa ruang penyimpanan browser.",[m
+[32m+[m[32m        "error"[m
+[32m+[m[32m      )[m
+[32m+[m[32m      return[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    setSoal("")[m
+[32m+[m[32m    setTopik("")[m
+[32m+[m[32m    setErrors({})[m
+[32m+[m[32m    announce("Catatan tersimpan. Lihat di riwayat bawah.")[m
+[32m+[m[32m    soalRef.current?.focus()[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  const removeEntry = useCallback([m
+[32m+[m[32m    (id: string) => {[m
+[32m+[m[32m      const target = entries.find((entry) => entry.id === id) ?? null[m
+[32m+[m[32m      const nextState: ErrorState = {[m
+[32m+[m[32m        entries: entries.filter((entry) => entry.id !== id),[m
+[32m+[m[32m      }[m
+[32m+[m
+[32m+[m[32m      if (!persist(nextState)) {[m
+[32m+[m[32m        announce([m
+[32m+[m[32m          "Catatan belum dihapus. Periksa ruang penyimpanan browser.",[m
+[32m+[m[32m          "error"[m
+[32m+[m[32m        )[m
+[32m+[m[32m        return[m
+[32m+[m[32m      }[m
+[32m+[m
+[32m+[m[32m      setLastDeleted(target)[m
+[32m+[m[32m      if (target && target.topik) {[m
+[32m+[m[32m        announce(`Catatan "${target.topik}" dihapus.`)[m
+[32m+[m[32m      } else {[m
+[32m+[m[32m        announce("Catatan dihapus.")[m
+[32m+[m[32m      }[m
+[32m+[m[32m    },[m
+[32m+[m[32m    [entries, persist, announce][m
+[32m+[m[32m  )[m
+[32m+[m
+[32m+[m[32m  const undoDelete = useCallback(() => {[m
+[32m+[m[32m    if (!lastDeleted) return[m
+[32m+[m[32m    const restored = lastDeleted[m
+[32m+[m[32m    const nextState: ErrorState = { entries: [restored, ...entries] }[m
+[32m+[m
+[32m+[m[32m    if (!persist(nextState)) {[m
+[32m+[m[32m      announce([m
+[32m+[m[32m        "Catatan belum dikembalikan. Periksa ruang penyimpanan browser.",[m
+[32m+[m[32m        "error"[m
+[32m+[m[32m      )[m
+[32m+[m[32m      return[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    setLastDeleted(null)[m
+[32m+[m[32m    announce("Catatan dikembalikan.")[m
+[32m+[m[32m    requestAnimationFrame(() => {[m
+[32m+[m[32m      const candidates = Array.from([m
+[32m+[m[32m        document.querySelectorAll<HTMLElement>("[data-entry-id]")[m
+[32m+[m[32m      )[m
+[32m+[m[32m      const target = candidates.find([m
+[32m+[m[32m        (node) =>[m
+[32m+[m[32m          node.dataset.entryId === restored.id &&[m
+[32m+[m[32m          node.getClientRects().length > 0[m
+[32m+[m[32m      )[m
+[32m+[m[32m      if (!target) return[m
+[32m+[m[32m      target.focus({ preventScroll: true })[m
+[32m+[m[32m      target.scrollIntoView({ block: "center" })[m
+[32m+[m[32m    })[m
+[32m+[m[32m  }, [entries, lastDeleted, persist, announce])[m
+[32m+[m
+[32m+[m[32m  const sorted = useMemo([m
+[32m+[m[32m    () => [...entries].sort((a, b) => b.date.localeCompare(a.date)),[m
+[32m+[m[32m    [entries][m
+[32m+[m[32m  )[m
+[32m+[m
+[32m+[m[32m  const reasonCounts = useMemo(() => {[m
+[32m+[m[32m    const counts: Record<Alasan, number> = {[m
+[32m+[m[32m      "Kurang teliti": 0,[m
+[32m+[m[32m      "Lupa rumus": 0,[m
+[32m+[m[32m      "Kehabisan waktu": 0,[m
+[32m+[m[32m    }[m
+[32m+[m[32m    entries.forEach((entry) => {[m
+[32m+[m[32m      counts[entry.alasan] += 1[m
+[32m+[m[32m    })[m
+[32m+[m[32m    return counts[m
+[32m+[m[32m  }, [entries])[m
+[32m+[m
+[32m+[m[32m  const filtered = useMemo([m
+[32m+[m[32m    () =>[m
+[32m+[m[32m      activeReason === "Semua"[m
+[32m+[m[32m        ? sorted[m
+[32m+[m[32m        : sorted.filter((entry) => entry.alasan === activeReason),[m
+[32m+[m[32m    [sorted, activeReason][m
+[32m+[m[32m  )[m
+[32m+[m
+[32m+[m[32m  const visible = useMemo(() => {[m
+[32m+[m[32m    const q = query.trim().toLowerCase()[m
+[32m+[m[32m    if (!q) return filtered[m
+[32m+[m[32m    return filtered.filter((entry) =>[m
+[32m+[m[32m      `${entry.soal} ${entry.topik}`.toLowerCase().includes(q)[m
+[32m+[m[32m    )[m
+[32m+[m[32m  }, [filtered, query])[m
+[32m+[m
+[32m+[m[32m  const isFiltering = activeReason !== "Semua" || query.trim().length > 0[m
+[32m+[m[32m  const resetFilters = () => {[m
+[32m+[m[32m    setActiveReason("Semua")[m
+[32m+[m[32m    setQuery("")[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  const activeCheckedIndex = ALASAN_OPTIONS.indexOf(alasan)[m
+[32m+[m
+[32m+[m[32m  const handleReasonKeyDown = ([m
+[32m+[m[32m    event: KeyboardEvent<HTMLButtonElement>,[m
+[32m+[m[32m    index: number[m
+[32m+[m[32m  ) => {[m
+[32m+[m[32m    const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"][m
+[32m+[m[32m    if (!keys.includes(event.key)) return[m
+[32m+[m[32m    event.preventDefault()[m
+[32m+[m[32m    const dir =[m
+[32m+[m[32m      event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1[m
+[32m+[m[32m    const nextIndex =[m
+[32m+[m[32m      (index + dir + ALASAN_OPTIONS.length) % ALASAN_OPTIONS.length[m
+[32m+[m[32m    const next = ALASAN_OPTIONS[nextIndex][m
+[32m+[m[32m    setAlasan(next)[m
+[32m+[m[32m    document.getElementById(`reason-${nextIndex}`)?.focus()[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  return ([m
+[32m+[m[32m    <div className="space-y-8">[m
+[32m+[m[32m      <div[m
+[32m+[m[32m        role="status"[m
+[32m+[m[32m        aria-live="polite"[m
+[32m+[m[32m        aria-atomic="true"[m
+[32m+[m[32m        className="sr-only"[m
+[32m+[m[32m        key={feedback?.id ?? "empty"}[m
+[32m+[m[32m      >[m
+[32m+[m[32m        {feedback?.text ?? ""}[m
+[32m+[m[32m      </div>[m
+[32m+[m
+[32m+[m[32m      <PageHeader[m
+[32m+[m[32m        title="Jurnal Pribadi"[m
+[32m+[m[32m        description="Catatan perjalanan belajar: log soal salah, target PTN, dan catatan lainnya. Supaya cekmu makin terarah."[m
+[32m+[m[32m        actions={[m
+[32m+[m[32m          <Button[m
+[32m+[m[32m            variant="soft"[m
+[32m+[m[32m            onClick={() => (formOpen ? setFormOpen(false) : focusForm())}[m
+[32m+[m[32m            aria-expanded={formOpen}[m
+[32m+[m[32m            aria-controls="error-form"[m
+[32m+[m[32m          >[m
+[32m+[m[32m            {formOpen ? "Tutup form" : "Catat jurnal baru"}[m
+[32m+[m[32m          </Button>[m
+[32m+[m[32m        }[m
+[32m+[m[32m      />[m
+[32m+[m
+[32m+[m[32m      {formOpen && ([m
+[32m+[m[32m        <Card id="error-form" className="border-border p-5 shadow-none sm:p-6">[m
+[32m+[m[32m          <div className="flex items-center gap-3 border-b border-border/70 pb-4">[m
+[32m+[m[32m            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">[m
+[32m+[m[32m              <NotebookPen aria-hidden="true" className="size-5" />[m
+[32m+[m[32m            </span>[m
+[32m+[m[32m            <div>[m
+[32m+[m[32m              <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">[m
+[32m+[m[32m                Evaluasi Diri[m
+[32m+[m[32m              </h2>[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m          </div>[m
+[32m+[m
+[32m+[m[32m          <form onSubmit={addEntry} className="mt-5">[m
+[32m+[m[32m            <fieldset disabled={!ready} className="disabled:opacity-60">[m
+[32m+[m[32m              <div className="grid gap-5 md:grid-cols-2">[m
+[32m+[m[32m                <Field[m
+[32m+[m[32m                  id="field-question"[m
+[32m+[m[32m                  label="Detail"[m
+[32m+[m[32m                  htmlFor="error-question"[m
+[32m+[m[32m                  error={errors.soal}[m
+[32m+[m[32m                  className="md:col-span-2"[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  <Textarea[m
+[32m+[m[32m                    ref={soalRef}[m
+[32m+[m[32m                    id="error-question"[m
+[32m+[m[32m                    value={soal}[m
+[32m+[m[32m                    onChange={(event) => setSoal(event.target.value)}[m
+[32m+[m[32m                    placeholder="Nomor 12, fungsi kuadrat, salah tanda saat memfaktorkan"[m
+[32m+[m[32m                  />[m
+[32m+[m[32m                </Field>[m
+[32m+[m
+[32m+[m[32m                <Field[m
+[32m+[m[32m                  id="field-topic"[m
+[32m+[m[32m                  label="Topik materi"[m
+[32m+[m[32m                  htmlFor="error-topic"[m
+[32m+[m[32m                  error={errors.topik}[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  <Input[m
+[32m+[m[32m                    id="error-topic"[m
+[32m+[m[32m                    value={topik}[m
+[32m+[m[32m                    onChange={(event) => setTopik(event.target.value)}[m
+[32m+[m[32m                    placeholder="Contoh: Fungsi kuadrat"[m
+[32m+[m[32m                    autoComplete="off"[m
+[32m+[m[32m                  />[m
+[32m+[m[32m                </Field>[m
+[32m+[m
+[32m+[m[32m                <Field[m
+[32m+[m[32m                  id="field-date"[m
+[32m+[m[32m                  label="Tanggal tryout"[m
+[32m+[m[32m                  htmlFor="error-date"[m
+[32m+[m[32m                  error={errors.date}[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  <Input[m
+[32m+[m[32m                    id="error-date"[m
+[32m+[m[32m                    type="date"[m
+[32m+[m[32m                    min={DATE_KEY_MIN}[m
+[32m+[m[32m                    value={date}[m
+[32m+[m[32m                    onChange={(event) => setDate(event.target.value)}[m
+[32m+[m[32m                  />[m
+[32m+[m[32m                </Field>[m
+[32m+[m
+[32m+[m[32m                <div className="md:col-span-2">[m
+[32m+[m[32m                  <p[m
+[32m+[m[32m                    id="error-reason-label"[m
+[32m+[m[32m                    className="text-sm font-semibold text-foreground"[m
+[32m+[m[32m                  >[m
+[32m+[m[32m                    Kenapa salah?[m
+[32m+[m[32m                  </p>[m
+[32m+[m[32m                  <div[m
+[32m+[m[32m                    role="radiogroup"[m
+[32m+[m[32m                    aria-labelledby="error-reason-label"[m
+[32m+[m[32m                    className="mt-2.5 flex flex-wrap gap-2"[m
+[32m+[m[32m                  >[m
+[32m+[m[32m                    {ALASAN_OPTIONS.map((option, index) => {[m
+[32m+[m[32m                      const checked = alasan === option[m
+[32m+[m[32m                      const tabIndex = checked[m
+[32m+[m[32m                        ? 0[m
+[32m+[m[32m                        : activeCheckedIndex === -1 && index === 0[m
+[32m+[m[32m                          ? 0[m
+[32m+[m[32m                          : -1[m
+[32m+[m[32m                      return ([m
+[32m+[m[32m                        <button[m
+[32m+[m[32m                          key={option}[m
+[32m+[m[32m                          id={`reason-${index}`}[m
+[32m+[m[32m                          type="button"[m
+[32m+[m[32m                          role="radio"[m
+[32m+[m[32m                          aria-checked={checked}[m
+[32m+[m[32m                          tabIndex={tabIndex}[m
+[32m+[m[32m                          onClick={() => setAlasan(option)}[m
+[32m+[m[32m                          onKeyDown={(event) =>[m
+[32m+[m[32m                            handleReasonKeyDown(event, index)[m
+[32m+[m[32m                          }[m
+[32m+[m[32m                          className={[m
+[32m+[m[32m                            checked[m
+[32m+[m[32m                              ? "rounded-full border border-primary bg-primary-soft px-3.5 py-1.5 text-sm font-semibold text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"[m
+[32m+[m[32m                              : "rounded-full border border-border bg-background/60 px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"[m
+[32m+[m[32m                          }[m
+[32m+[m[32m                        >[m
+[32m+[m[32m                          {option}[m
+[32m+[m[32m                        </button>[m
+[32m+[m[32m                      )[m
+[32m+[m[32m                    })}[m
+[32m+[m[32m                  </div>[m
+[32m+[m[32m                  <p className="mt-2.5 text-xs leading-5 text-muted-foreground">[m
+[32m+[m[32m                    {REASON_HELP[alasan]}[m
+[32m+[m[32m                  </p>[m
+[32m+[m[32m                </div>[m
+[32m+[m
+[32m+[m[32m                <div className="flex flex-col gap-3 border-t border-border/70 pt-4 md:col-span-2 sm:flex-row sm:items-center">[m
+[32m+[m[32m                  <Button type="submit" variant="primary">[m
+[32m+[m[32m                    Simpan catatan[m
+[32m+[m[32m                  </Button>[m
+[32m+[m[32m                  <p[m
+[32m+[m[32m                    aria-hidden="true"[m
+[32m+[m[32m                    className={[m
+[32m+[m[32m                      feedback?.tone === "error"[m
+[32m+[m[32m                        ? "min-h-6 text-sm font-medium text-destructive-strong"[m
+[32m+[m[32m                        : "min-h-6 text-sm font-medium text-success-strong"[m
+[32m+[m[32m                    }[m
+[32m+[m[32m                  >[m
+[32m+[m[32m                    {feedback?.text ?? ""}[m
+[32m+[m[32m                  </p>[m
+[32m+[m[32m                </div>[m
+[32m+[m[32m              </div>[m
+[32m+[m[32m            </fieldset>[m
+[32m+[m[32m          </form>[m
+[32m+[m[32m        </Card>[m
+[32m+[m[32m      )}[m
+[32m+[m
+[32m+[m[32m      <div className="grid gap-3 sm:grid-cols-3">[m
+[32m+[m[32m        {ALASAN_OPTIONS.map((reason) => {[m
+[32m+[m[32m          const isActive = activeReason === reason[m
+[32m+[m[32m          return ([m
+[32m+[m[32m            <button[m
+[32m+[m[32m              key={reason}[m
+[32m+[m[32m              type="button"[m
+[32m+[m[32m              onClick={() => setActiveReason(isActive ? "Semua" : reason)}[m
+[32m+[m[32m              aria-pressed={isActive}[m
+[32m+[m[32m              className="group w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"[m
+[32m+[m[32m            >[m
+[32m+[m[32m              <Card[m
+[32m+[m[32m                className={`h-full p-4 shadow-none transition-colors sm:p-5 ${[m
+[32m+[m[32m                  isActive[m
+[32m+[m[32m                    ? "border-primary bg-primary-soft/40 ring-1 ring-primary"[m
+[32m+[m[32m                    : "border-border hover:border-foreground/25 hover:bg-background/60"[m
+[32m+[m[32m                }`}[m
+[32m+[m[32m              >[m
+[32m+[m[32m                <div className="flex items-start justify-between gap-3">[m
+[32m+[m[32m                  <div className="min-w-0">[m
+[32m+[m[32m                    <p className="text-sm font-semibold text-foreground">[m
+[32m+[m[32m                      {reason}[m
+[32m+[m[32m                    </p>[m
+[32m+[m[32m                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">[m
+[32m+[m[32m                      {REASON_HELP[reason]}[m
+[32m+[m[32m                    </p>[m
+[32m+[m[32m                  </div>[m
+[32m+[m[32m                  <Badge variant={REASON_VARIANT[reason]} className="shrink-0 tabular-nums">[m
+[32m+[m[32m                    {reasonCounts[reason]} catatan[m
+[32m+[m[32m                  </Badge>[m
+[32m+[m[32m                </div>[m
+[32m+[m[32m              </Card>[m
+[32m+[m[32m            </button>[m
+[32m+[m[32m          )[m
+[32m+[m[32m        })}[m
+[32m+[m[32m      </div>[m
+[32m+[m
+[32m+[m[32m      <Card className="overflow-hidden border-border shadow-none">[m
+[32m+[m[32m        <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">[m
+[32m+[m[32m          <div>[m
+[32m+[m[32m            <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">[m
+[32m+[m[32m              Let&apos;s Grow![m
+[32m+[m[32m            </h2>[m
+[32m+[m[32m            <p className="mt-1 text-sm text-muted-foreground">[m
+[32m+[m[32m              {isFiltering[m
+[32m+[m[32m                ? `${visible.length} dari ${entries.length} soal tercatat.`[m
+[32m+[m[32m                : `${entries.length} soal tercatat.`}[m
+[32m+[m[32m            </p>[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">[m
+[32m+[m[32m            <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">[m
+[32m+[m[32m              <Search[m
+[32m+[m[32m                aria-hidden="true"[m
+[32m+[m[32m                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"[m
+[32m+[m[32m              />[m
+[32m+[m[32m              <Input[m
+[32m+[m[32m                value={query}[m
+[32m+[m[32m                onChange={(event) => setQuery(event.target.value)}[m
+[32m+[m[32m                placeholder="Cari soal atau topik…"[m
+[32m+[m[32m                aria-label="Cari soal atau topik"[m
+[32m+[m[32m                className="pl-9 pr-10"[m
+[32m+[m[32m              />[m
+[32m+[m[32m              {query && ([m
+[32m+[m[32m                <button[m
+[32m+[m[32m                  type="button"[m
+[32m+[m[32m                  onClick={() => setQuery("")}[m
+[32m+[m[32m                  aria-label="Hapus kata kunci"[m
+[32m+[m[32m                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  <X aria-hidden="true" className="size-4" />[m
+[32m+[m[32m                </button>[m
+[32m+[m[32m              )}[m
+[32m+[m[32m            </div>[m
+[32m+[m[32m            {isFiltering && ([m
+[32m+[m[32m              <Button[m
+[32m+[m[32m                variant="soft"[m
+[32m+[m[32m                onClick={resetFilters}[m
+[32m+[m[32m                className="sm:ml-auto"[m
+[32m+[m[32m              >[m
+[32m+[m[32m                Reset[m
+[32m+[m[32m              </Button>[m
+[32m+[m[32m            )}[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        </div>[m
+[32m+[m
+[32m+[m[32m        {!ready ? ([m
+[32m+[m[32m          <p className="p-6 text-sm text-muted-foreground" role="status">[m
+[32m+[m[32m            Memuat catatan…[m
+[32m+[m[32m          </p>[m
+[32m+[m[32m        ) : entries.length === 0 ? ([m
+[32m+[m[32m          <div className="p-5 sm:p-6">[m
+[32m+[m[32m            <EmptyState[m
+[32m+[m[32m              icon={<NotebookPen aria-hidden="true" className="size-5" />}[m
+[32m+[m[32m              title="Belum ada soal yang dicatat"[m
+[32m+[m[32m              description="Mulai dari satu soal yang paling sering bikin kehilangan poin. Cek catatan ini sebelum tryout berikutnya."[m
+[32m+[m[32m              action={[m
+[32m+[m[32m                <Button variant="primary" onClick={focusForm}>[m
+[32m+[m[32m                  Catat soal pertama[m
+[32m+[m[32m                </Button>[m
+[32m+[m[32m              }[m
+[32m+[m[32m            />[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        ) : visible.length === 0 ? ([m
+[32m+[m[32m          <div className="p-5 sm:p-6">[m
+[32m+[m[32m            <EmptyState[m
+[32m+[m[32m              icon={<Search aria-hidden="true" className="size-5" />}[m
+[32m+[m[32m              title="Tidak ada catatan yang cocok"[m
+[32m+[m[32m              description="Coba kata kunci lain atau hapus filter yang sedang aktif."[m
+[32m+[m[32m              action={[m
+[32m+[m[32m                <Button variant="soft" onClick={resetFilters}>[m
+[32m+[m[32m                  Reset filter[m
+[32m+[m[32m                </Button>[m
+[32m+[m[32m              }[m
+[32m+[m[32m            />[m
+[32m+[m[32m          </div>[m
+[32m+[m[32m        ) : ([m
+[32m+[m[32m          <>[m
+[32m+[m[32m            <div className="hidden overflow-x-auto md:block">[m
+[32m+[m[32m              <table className="w-full border-collapse text-left">[m
+[32m+[m[32m                <caption className="sr-only">Riwayat soal salah</caption>[m
+[32m+[m[32m                <thead>[m
+[32m+[m[32m                  <tr className="border-b border-border bg-background/70 text-xs uppercase tracking-wider text-muted-foreground">[m
+[32m+[m[32m                    <th className="px-5 py-3 font-semibold sm:px-6">Tanggal</th>[m
+[32m+[m[32m                    <th className="px-5 py-3 font-semibold sm:px-6">Soal</th>[m
+[32m+[m[32m                    <th className="px-5 py-3 font-semibold sm:px-6">Topik</th>[m
+[32m+[m[32m                    <th className="px-5 py-3 font-semibold sm:px-6">Alasan</th>[m
+[32m+[m[32m                    <th className="px-5 py-3 text-right font-semibold sm:px-6">[m
+[32m+[m[32m                      Aksi[m
+[32m+[m[32m                    </th>[m
+[32m+[m[32m                  </tr>[m
+[32m+[m[32m                </thead>[m
+[32m+[m[32m                <tbody>[m
+[32m+[m[32m                  {visible.map((entry) => ([m
+[32m+[m[32m                    <tr[m
+[32m+[m[32m                      key={entry.id}[m
+[32m+[m[32m                      data-entry-id={entry.id}[m
+[32m+[m[32m                      tabIndex={-1}[m
+[32m+[m[32m                      className="border-b border-border outline-none transition-colors last:border-b-0 hover:bg-background/70 focus:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"[m
+[32m+[m[32m                    >[m
+[32m+[m[32m                      <td className="whitespace-nowrap px-5 py-3.5 text-sm tabular-nums text-muted-foreground sm:px-6">[m
+[32m+[m[32m                        {formatDateId(entry.date)}[m
+[32m+[m[32m                      </td>[m
+[32m+[m[32m                      <td className="max-w-sm px-5 py-3.5 text-sm leading-6 text-foreground sm:px-6">[m
+[32m+[m[32m                        <p className="line-clamp-2" title={entry.soal}>[m
+[32m+[m[32m                          {entry.soal}[m
+[32m+[m[32m                        </p>[m
+[32m+[m[32m                      </td>[m
+[32m+[m[32m                      <td className="px-5 py-3.5 text-sm font-medium text-foreground sm:px-6">[m
+[32m+[m[32m                        {entry.topik}[m
+[32m+[m[32m                      </td>[m
+[32m+[m[32m                      <td className="px-5 py-3.5 sm:px-6">[m
+[32m+[m[32m                        <Badge variant={REASON_VARIANT[entry.alasan]}>[m
+[32m+[m[32m                          {entry.alasan}[m
+[32m+[m[32m                        </Badge>[m
+[32m+[m[32m                      </td>[m
+[32m+[m[32m                      <td className="px-5 py-3.5 text-right sm:px-6">[m
+[32m+[m[32m                        <Button[m
+[32m+[m[32m                          variant="ghost"[m
+[32m+[m[32m                          onClick={() => removeEntry(entry.id)}[m
+[32m+[m[32m                          aria-label={`Hapus catatan ${entry.topik} tanggal ${formatDateId(entry.date)}`}[m
+[32m+[m[32m                          className="size-11 p-0 text-destructive-strong hover:bg-destructive-soft"[m
+[32m+[m[32m                        >[m
+[32m+[m[32m                          <Trash2 aria-hidden="true" className="size-4" />[m
+[32m+[m[32m                        </Button>[m
+[32m+[m[32m                      </td>[m
+[32m+[m[32m                    </tr>[m
+[32m+[m[32m                  ))}[m
+[32m+[m[32m                </tbody>[m
+[32m+[m[32m              </table>[m
+[32m+[m[32m            </div>[m
+[32m+[m
+[32m+[m[32m            <ul className="divide-y divide-border md:hidden">[m
+[32m+[m[32m              {visible.map((entry) => ([m
+[32m+[m[32m                <li[m
+[32m+[m[32m                  key={entry.id}[m
+[32m+[m[32m                  data-entry-id={entry.id}[m
+[32m+[m[32m                  tabIndex={-1}[m
+[32m+[m[32m                  className="p-4 outline-none transition-colors focus:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5"[m
+[32m+[m[32m                >[m
+[32m+[m[32m                  <div className="flex items-start justify-between gap-3">[m
+[32m+[m[32m                    <div className="min-w-0">[m
+[32m+[m[32m                      <p className="text-sm font-semibold leading-6 text-foreground">[m
+[32m+[m[32m                        {entry.soal}[m
+[32m+[m[32m                      </p>[m
+[32m+[m[32m                      <p className="mt-1 text-xs text-muted-foreground">[m
+[32m+[m[32m                        <span className="font-medium text-foreground/80">[m
+[32m+[m[32m                          {entry.topik}[m
+[32m+[m[32m                        </span>{" "}[m
+[32m+[m[32m                        • <span className="tabular-nums">{formatDateId(entry.date)}</span>[m
+[32m+[m[32m                      </p>[m
+[32m+[m[32m                    </div>[m
+[32m+[m[32m                    <Button[m
+[32m+[m[32m                      variant="ghost"[m
+[32m+[m[32m                      onClick={() => removeEntry(entry.id)}[m
+[32m+[m[32m                      aria-label={`Hapus catatan ${entry.topik} tanggal ${formatDateId(entry.date)}`}[m
+[32m+[m[32m                      className="size-11 shrink-0 p-0 text-destructive-strong hover:bg-destructive-soft"[m
+[32m+[m[32m                    >[m
+[32m+[m[32m                      <Trash2 aria-hidden="true" className="size-4" />[m
+[32m+[m[32m                    </Button>[m
+[32m+[m[32m                  </div>[m
+[32m+[m[32m                  <div className="mt-3">[m
+[32m+[m[32m                    <Badge variant={REASON_VARIANT[entry.alasan]}>[m
+[32m+[m[32m                      {entry.alasan}[m
+[32m+[m[32m                    </Badge>[m
+[32m+[m[32m                  </div>[m
+[32m+[m[32m                </li>[m
+[32m+[m[32m              ))}[m
+[32m+[m[32m            </ul>[m
+[32m+[m[32m          </>[m
+[32m+[m[32m        )}[m
+[32m+[m[32m      </Card>[m
+[32m+[m
+[32m+[m[32m      <p className="text-xs leading-5 text-muted-foreground">[m
+[32m+[m[32m        Catatan tersimpan otomatis di perangkat ini. Hapus soal yang sudah kamu[m
+[32m+[m[32m        kuasai supaya daftar tetap ringkas.[m
+[32m+[m[32m      </p>[m
+[32m+[m
+[32m+[m[32m      {lastDeleted && ([m
+[32m+[m[32m        <UndoToast[m
+[32m+[m[32m          key={lastDeleted.id}[m
+[32m+[m[32m          title="Catatan dihapus."[m
+[32m+[m[32m          description="Hanya 1 catatan terakhir yang bisa diurungkan."[m
+[32m+[m[32m          onUndo={undoDelete}[m
+[32m+[m[32m          onDismiss={() => setLastDeleted(null)}[m
+[32m+[m[32m        />[m
+[32m+[m[32m      )}[m
+[32m+[m[32m    </div>[m
+[32m+[m[32m  )[m
+[32m+[m[32m}[m
+\ No newline at end of file[m

@@ -6,70 +6,56 @@ import { Button } from "@/components/ui/button"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { applyThemeClass, resolveTheme, setStoredTheme } from "@/lib/theme"
 
-type Theme = "light" | "dark" | "system"
+type Mode = "light" | "dark"
 
-function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "system"
+function getInitialTheme(): Mode {
+  if (typeof window === "undefined") return "light"
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.theme)
-    if (stored === "light" || stored === "dark" || stored === "system") {
-      return stored
-    }
+    if (stored === "light") return "light"
+    if (stored === "dark") return "dark"
+    // Nilai lama "system" masih dibaca sekali, lalu dikunci ke mode nyata.
+    if (stored === "system") return resolveTheme("system")
   } catch {
-    // localStorage tidak tersedia — gunakan default.
+    // localStorage tidak tersedia, gunakan default terang.
   }
-  return "system"
+  return "light"
 }
 
-export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+export function ThemeToggle({ className }: { className?: string } = {}) {
+  const [mode, setMode] = useState<Mode>(getInitialTheme)
 
-  // isDarkMode dimulai false di server dan klien awal (mode "system" dianggap
-  // terang saat hidrasi) agar tidak ada ketidakcocokan hidrasi. Nilai benar
-  // ditetapkan oleh useEffect setelah React hydrasi selesai.
+  // Server dan klien sama-sama mulai dari terang supaya tidak ada
+  // ketidakcocokan hidrasi; nilai sebenarnya ditetapkan setelah hidrasi.
   const [isDarkMode, setIsDarkMode] = useState(false)
 
-  // Setelah hydrasi, koreksi isDarkMode berdasarkan tema dan sistem.
   useEffect(() => {
-    const dark = resolveTheme(theme) === "dark"
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- tema sistem hanya bisa dibaca setelah hidrasi
+    const dark = mode === "dark"
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tema tersimpan hanya bisa dibaca setelah hidrasi
     setIsDarkMode(dark)
     applyThemeClass(dark)
-  }, [theme])
+  }, [mode])
 
   const toggle = useCallback(() => {
-    const next: Theme =
-      theme === "light" ? "dark" : theme === "dark" ? "system" : "light"
+    setMode((previous) => {
+      const next: Mode = previous === "dark" ? "light" : "dark"
+      setStoredTheme(next)
+      return next
+    })
+  }, [])
 
-    const nextDark = resolveTheme(next) === "dark"
-    setTheme(next)
-    setIsDarkMode(nextDark)
-    setStoredTheme(next)
-    applyThemeClass(nextDark)
-  }, [theme])
-
-  // Ikuti perubahan prefers-color-scheme sistem saat mode "system".
-  useEffect(() => {
-    if (theme !== "system") return
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)")
-    const handler = () => {
-      const dark = resolveTheme("system") === "dark"
-      setIsDarkMode(dark)
-      applyThemeClass(dark)
-    }
-
-    media.addEventListener("change", handler)
-    return () => media.removeEventListener("change", handler)
-  }, [theme])
+  function cn(arg0: string, className: string | undefined): string | undefined {
+    return [arg0, className].filter(Boolean).join(" ") || undefined
+  }
 
   return (
     <Button
       variant="ghost"
       size="icon"
+      className={cn("size-11 shrink-0", className)}
       onClick={toggle}
       aria-label={isDarkMode ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
-      title={isDarkMode ? "Mode Terang" : "Mode Gelap"}
+      title={isDarkMode ? "Mode terang" : "Mode gelap"}
       suppressHydrationWarning
     >
       {isDarkMode ? (

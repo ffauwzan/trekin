@@ -1,0 +1,80 @@
+/*
+ * Jembatan Web Awesome ke token design.md.
+ *
+ * Alasan (R-31):
+ * - Reset global `native.css` sengaja tidak diimpor. File itu mengatur `html`,
+ *   `body`, dan `h1`-`h6` untuk seluruh dokumen, sedangkan Trekin sudah punya
+ *   reset sendiri di globals.css.
+ * - Urutan layer `wa-*` didaftarkan di globals.css sebelum layer Tailwind,
+ *   supaya utility Tailwind tetap menang atas aturan elemen Web Awesome.
+ * - Semua nilai `--wa-*` di bawah memakai token semantik project, jadi mode
+ *   gelap ikut otomatis lewat `html.dark` tanpa blok `.wa-dark` terpisah.
+ */
+@layer wa-theme-overrides {
+  :where(:root) {
+    /* Tipografi: Plus Jakarta Sans untuk UI, JetBrains Mono hanya untuk angka. */
+    --wa-font-family-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --wa-font-family-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --wa-font-family-longform: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --wa-font-family-code: "JetBrains Mono", ui-monospace, monospace;
+
+    /* Permukaan dan teks */
+    --wa-color-surface-default: var(--color-surface);
+    --wa-color-surface-raised: var(--color-card);
+    --wa-color-surface-lowered: var(--color-background);
+    --wa-color-surface-border: var(--color-border);
+    --wa-color-text-normal: var(--color-foreground);
+    --wa-color-text-quiet: var(--color-muted-foreground);
+    --wa-color-text-link: var(--color-primary);
+    --wa-color-focus: var(--color-ring);
+    --wa-color-overlay-modal: rgb(21 24 26 / 0.5);
+
+    /* Satu aksen emerald, sama seperti CTA utama project */
+    --wa-color-brand-fill-quiet: var(--color-primary-soft);
+    --wa-color-brand-fill-normal: var(--color-primary-soft);
+    --wa-color-brand-fill-loud: var(--color-primary);
+    --wa-color-brand-border-quiet: var(--color-primary-soft);
+    --wa-color-brand-border-normal: var(--color-primary);
+    --wa-color-brand-border-loud: var(--color-primary);
+    --wa-color-brand-on-quiet: var(--color-primary);
+    --wa-color-brand-on-normal: var(--color-primary);
+    --wa-color-brand-on-loud: var(--color-primary-foreground);
+
+    /* Status memakai token status project, bukan palet bawaan WA */
+    --wa-color-success-fill-loud: var(--color-success);
+    --wa-color-success-border-loud: var(--color-success);
+    --wa-color-warning-fill-loud: var(--color-warning);
+    --wa-color-warning-border-loud: var(--color-warning);
+    --wa-color-danger-fill-loud: var(--color-destructive);
+    --wa-color-danger-border-loud: var(--color-destructive);
+    --wa-color-danger-on-loud: #ffffff;
+
+    /* Netral untuk garis dan latar tenang */
+    --wa-color-neutral-fill-quiet: var(--color-muted);
+    --wa-color-neutral-fill-normal: var(--color-muted);
+    --wa-color-neutral-border-quiet: var(--color-border);
+    --wa-color-neutral-border-normal: var(--color-border-strong);
+    --wa-color-neutral-border-loud: var(--color-input);
+    --wa-color-neutral-on-quiet: var(--color-muted-foreground);
+
+    /* design.md: 8px / 12px / 16px, menggantikan 3px / 6px / 12px bawaan WA */
+    --wa-border-radius-s: 8px;
+    --wa-border-radius-m: 12px;
+    --wa-border-radius-l: 16px;
+
+    /* design.md: kedalaman taktil, kartu memakai bayangan 1px yang tenang */
+    --wa-shadow-s: 0 1px 2px 0 rgb(21 24 26 / 0.05);
+    --wa-shadow-m: 0 1px 2px 0 rgb(21 24 26 / 0.05);
+    --wa-shadow-l: 0 2px 0 0 var(--color-primary-active);
+
+    /* design.md: target sentuh minimum 48px untuk kontrol form */
+    --wa-form-control-height: 48px;
+    --wa-form-control-background-color: var(--color-surface);
+    --wa-form-control-border-color: var(--color-input);
+    --wa-form-control-border-radius: 12px;
+    --wa-form-control-value-color: var(--color-foreground);
+    --wa-form-control-label-color: var(--color-foreground);
+    --wa-form-control-hint-color: var(--color-muted-foreground);
+    --wa-form-control-placeholder-color: var(--color-muted-foreground);
+  }
+}

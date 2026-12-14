@@ -8,25 +8,28 @@ import { useLocalStorageState } from "@/lib/use-local-storage"
 /**
  * Menyimpan daftar ID yang dipin/diprioritaskan di localStorage.
  */
-export function usePinnedIds(storageKey: string) {
+export function usePinnedIds(storageKey: string, options?: { max?: number }) {
   const [pinnedIds, setPinnedIds, ready] = useLocalStorageState<PinnedIds>(
     storageKey,
     DEFAULT_PINNED_IDS,
     normalizePinnedIds
   )
 
+  const max = options?.max ?? Infinity
   const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds])
 
   const isPinned = useCallback((id: string) => pinnedSet.has(id), [pinnedSet])
 
   const togglePin = useCallback(
     (id: string) => {
-      setPinnedIds((prev) =>
-        prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-      )
+      setPinnedIds((prev) => {
+        if (prev.includes(id)) return prev.filter((item) => item !== id)
+        if (prev.length >= max) return [...prev.slice(1), id]
+        return [...prev, id]
+      })
     },
-    [setPinnedIds]
+    [setPinnedIds, max]
   )
 
-  return { pinnedIds, pinnedSet, isPinned, togglePin, ready }
+  return { pinnedIds, setPinnedIds, pinnedSet, isPinned, togglePin, ready }
 }

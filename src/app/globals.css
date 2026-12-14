@@ -1,8 +1,15 @@
-@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+/*
+ * Layer Web Awesome didaftarkan lebih dulu dari layer Tailwind, supaya reset
+ * elemen di layer `wa-native` tidak pernah mengalahkan utility Tailwind.
+ */
+@layer wa-native, wa-base, wa-utilities, wa-color-palette, wa-color-variant,
+  wa-theme, wa-theme-dimension, wa-theme-overrides, theme, base, components,
+  utilities;
 
 @import "tailwindcss";
-@import "@astryxdesign/core/reset.css";
-@import "@astryxdesign/core/astryx.css";
+@import "./wa-theme.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -20,53 +27,50 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/JetBrainsMono-Italic-VariableFont_wght.ttf") format("truetype-variations");
-  font-weight: 100 800;
-  font-style: italic;
-  font-display: swap;
-}
-
+/*
+ * Light mode: kanvas abu netral, kartu putih bersih, garis tipis satu tingkat.
+ * Tidak ada tint cokelat supaya warna hijau tetap jadi satu-satunya aksen.
+ */
 @theme {
-  --color-background: #faf8f5;
+  --color-background: #f7f8f7;
+  --color-landing: #faf6e9;
   --color-surface: #ffffff;
-  --color-foreground: #1c1917;
+  --color-foreground: #15181a;
   --color-card: #ffffff;
-  --color-card-foreground: #1c1917;
+  --color-card-foreground: #15181a;
 
-  --color-muted: #d5cec2;
-  --color-muted-foreground: #57534e;
+  --color-muted: #e9ecea;
+  --color-muted-foreground: #5b6166;
 
-  --color-border: #e7e2da;
-  --color-border-strong: #d5cec2;
-  --color-input: #d5cec2;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d3d7dc;
+  --color-input: #d3d7dc;
   --color-ring: #047857;
 
   --color-primary: #047857;
-  --color-primary-hover: #065f46;
-  --color-primary-active: #064e3b;
+  --color-primary-hover: #036c4e;
+  --color-primary-active: #03543d;
   --color-primary-strong: #047857;
-  --color-primary-soft: #ecfdf5;
-  --color-primary-soft-hover: #d1fae5;
+  --color-primary-soft: #e8f4ef;
+  --color-primary-soft-hover: #d9ece3;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #1c1917;
-  --color-tertiary: #0284c7;
+  --color-secondary: #15181a;
+  --color-tertiary: #0369a1;
   --color-tertiary-strong: #075985;
-  --color-tertiary-soft: #e0f2fe;
+  --color-tertiary-soft: #f1f3f5;
 
-  --color-success: #059669;
-  --color-success-strong: #047857;
-  --color-success-soft: #ecfdf5;
+  --color-success: #047857;
+  --color-success-strong: #036c4e;
+  --color-success-soft: #e8f4ef;
 
-  --color-warning: #d97706;
+  --color-warning: #b45309;
   --color-warning-strong: #92400e;
-  --color-warning-soft: #fef3c7;
+  --color-warning-soft: #fbf3e6;
 
   --color-destructive: #dc2626;
   --color-destructive-strong: #b91c1c;
-  --color-destructive-soft: #fee2e2;
+  --color-destructive-soft: #fbecec;
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
@@ -77,83 +81,87 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
 
-  --shadow-card: 0 2px 0 0 var(--color-border);
-  --shadow-press: 0 3px 0 0 var(--color-primary-active);
+  --shadow-card: 0 1px 2px 0 rgb(21 24 26 / 0.05);
+  --shadow-press: 0 2px 0 0 var(--color-primary-active);
   --shadow-press-sm: 0 1px 0 0 var(--color-primary-active);
 
-  --color-progress-track: #ede9e2;
+  --color-progress-track: #eceeed;
 
-  /* Warna seri grafik: dipisah dari token status agar tetap terbaca di dua mode. */
-  --color-chart-pu: #047857;
-  --color-chart-ppu: #0284c7;
-  --color-chart-pbm: #0e7490;
-  --color-chart-pk: #4d7c0f;
-  --color-chart-lbi: #9a3412;
-  --color-chart-lbe: #be123c;
-  --color-chart-pm: #6d28d9;
+  /* Warna seri grafik: enkoding kategorikal, semua di tingkat tone yang sama
+     supaya tidak ada satu subtes yang terlihat lebih penting dari yang lain. */
+  --color-chart-pu: #0f766e;
+  --color-chart-ppu: #0369a1;
+  --color-chart-pbm: #4d7c0f;
+  --color-chart-pk: #b45309;
+  --color-chart-lbi: #be123c;
+  --color-chart-lbe: #6d28d9;
+  --color-chart-pm: #475569;
+  --color-chart-lain: #94a3b8;
   --color-chart-teliti: #b45309;
-  --color-chart-rumus: #0284c7;
-  --color-chart-waktu: #dc2626;
+  --color-chart-rumus: #0369a1;
+  --color-chart-waktu: #be123c;
 }
 
-/* Dark mode hangat: charcoal kecokelatan, kontras tetap AA. */
+/* Dark mode netral: charcoal tanpa tint, hijau tetap jadi aksen utama. */
 html.dark {
   color-scheme: dark;
 
-  --color-background: #17130f;
-  --color-surface: #211c17;
-  --color-foreground: #f5f1ea;
-  --color-card: #211c17;
-  --color-card-foreground: #f5f1ea;
+  --color-background: #111315;
+  --color-landing: #111315;
+  --color-surface: #181a1d;
+  --color-foreground: #ecedef;
+  --color-card: #181a1d;
+  --color-card-foreground: #ecedef;
 
-  --color-muted: #4a423a;
-  --color-muted-foreground: #c9c1b4;
+  --color-muted: #24272b;
+  --color-muted-foreground: #a3a9b0;
 
-  --color-border: #3a332c;
-  --color-border-strong: #4a423a;
-  --color-input: #4a423a;
-  --color-ring: #34d399;
+  --color-border: #26292e;
+  --color-border-strong: #33373d;
+  --color-input: #33373d;
+  --color-ring: #4ade80;
 
-  --color-primary: #34d399;
-  --color-primary-hover: #065f46;
-  --color-primary-active: #064e3b;
+  --color-primary: #4ade80;
+  --color-primary-hover: #036c4e;
+  --color-primary-active: #03543d;
   --color-primary-strong: #047857;
-  --color-primary-soft: #052e23;
-  --color-primary-soft-hover: #064e3b;
+  --color-primary-soft: #14261f;
+  --color-primary-soft-hover: #1a3a2d;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #f5f1ea;
+  --color-secondary: #ecedef;
   --color-tertiary: #38bdf8;
   --color-tertiary-strong: #7dd3fc;
-  --color-tertiary-soft: #0b3b52;
+  --color-tertiary-soft: #1f2429;
 
   --color-success: #34d399;
   --color-success-strong: #6ee7b7;
-  --color-success-soft: #052e23;
+  --color-success-soft: #12241d;
 
   --color-warning: #fbbf24;
   --color-warning-strong: #fcd34d;
-  --color-warning-soft: #3f2a08;
+  --color-warning-soft: #2a2113;
 
   --color-destructive: #f87171;
   --color-destructive-strong: #fca5a5;
-  --color-destructive-soft: #451a1a;
+  --color-destructive-soft: #2a1717;
 
-  --color-progress-track: #332c25;
+  --color-progress-track: #24272b;
 
-  --color-chart-pu: #34d399;
+  --color-chart-pu: #2dd4bf;
   --color-chart-ppu: #38bdf8;
-  --color-chart-pbm: #22d3ee;
-  --color-chart-pk: #a3e635;
-  --color-chart-lbi: #fb923c;
-  --color-chart-lbe: #fb7185;
-  --color-chart-pm: #a78bfa;
+  --color-chart-pbm: #a3e635;
+  --color-chart-pk: #fbbf24;
+  --color-chart-lbi: #fb7185;
+  --color-chart-lbe: #a78bfa;
+  --color-chart-pm: #94a3b8;
+  --color-chart-lain: #7c8794;
   --color-chart-teliti: #fbbf24;
   --color-chart-rumus: #38bdf8;
-  --color-chart-waktu: #f87171;
+  --color-chart-waktu: #fb7185;
 
-  --shadow-card: 0 2px 0 0 #332c25;
-  --shadow-press: 0 3px 0 0 #022c1c;
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.45);
+  --shadow-press: 0 2px 0 0 #022c1c;
   --shadow-press-sm: 0 1px 0 0 #022c1c;
 }
 
@@ -162,24 +170,6 @@ html.dark {
   ::before,
   ::after {
     border-color: var(--color-border);
-  }
-
-  /*
-   * Tema Astryx menyetel gaya heading dan paragraf mentah. Trekin sudah
-   * mewarnai teks lewat utility dan mengandalkan inheritance (misalnya teks
-   * putih di kartu biru), jadi warisan itu dikembalikan di sini.
-   */
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  p {
-    color: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
   }
 
   small {
@@ -242,6 +232,47 @@ html.dark {
   100% {
     transform: scale(1);
   }
+}
+
+/* Panel masuk 220ms sesuai design.md; durasi dipangkas oleh blok reduced-motion. */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.dialog-enter[open] {
+  animation: dialog-in 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Logo kampus di landing: monokrom saat diam, warna asli saat hover. */
+.campus-logo-rest {
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition: opacity 180ms ease;
+}
+
+/* Versi tema gelap: sedikit dinaikkan supaya emblem gelap tetap terbaca. */
+.dark .campus-logo-rest {
+  filter: grayscale(1) brightness(1.4);
+  opacity: 0.8;
+}
+
+.group:hover .campus-logo-rest {
+  opacity: 0;
+}
+
+.campus-track {
+  scrollbar-width: none;
+}
+
+.campus-track::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,69 +1,81 @@
-"use client"
+﻿"use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import {
-  BookOpen,
-  Clock,
-  Flame,
-  NotebookPen,
-  Target as TargetIcon,
-  TrendingUp,
-  Trophy,
-} from "lucide-react"
-import {
-  STORAGE_KEYS,
-  SUBTES,
-  TOTAL_MATERI,
-} from "@/lib/constants"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Flame, X } from "lucide-react"
+import { STORAGE_KEYS, SUBTES, TOTAL_MATERI } from "@/lib/constants"
 import {
   DEFAULT_ERRORS,
   DEFAULT_TARGET,
   DEFAULT_TIMER,
   DEFAULT_TRYOUT,
-  type ChecklistProgress,
+  type ChecklistState,
   type ErrorState,
+  type StudyMaterialSelection,
   type TargetState,
   type TimerStats,
-  type TryoutEntry,
   type TryoutState,
 } from "@/lib/types"
 import {
   DATE_KEY_MAX,
   DATE_KEY_MIN,
+  calculateReviewStatus,
+  cn,
   formatDateId,
+  getChecklistItemStatus,
   isDateWithin,
+  lastNDays,
   localDateKey,
   parseDateKey,
-  parseTargetScore,
 } from "@/lib/utils"
+import { dateRangeDays } from "./overview/TrendChart"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { activeStreak } from "@/lib/streak"
 import {
   normalizeChecklistProgress,
   normalizeErrorState,
+  normalizeStudyMaterialSelection,
   normalizeTargetState,
   normalizeTimerStats,
   normalizeTryoutState,
 } from "@/lib/normalize"
-import { Badge } from "@/components/ui/badge"
+import { buildStudyDays } from "@/lib/dashboard-data"
+import { buildRecommendations } from "@/lib/recommendation"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { EmptyState } from "@/components/ui/empty-state"
-import { PageHeader } from "@/components/ui/page-header"
+import { OverviewSparkSection } from "./overview-spark"
+import { HeaderSection } from "./overview/HeaderSection"
+import { ActionCenter } from "./overview/ActionCenter"
+import { SubtestGrid } from "./overview/SubtestGrid"
+import { TrendChart, type StudyDayPoint } from "./overview/TrendChart"
 
-const DEFAULT_CHECKLIST: ChecklistProgress = {}
+const DEFAULT_CHECKLIST: ChecklistState = {}
 
-function go(route: string) {
+function go(hash: string) {
   if (typeof window === "undefined") return
-  window.location.hash = `#${route}`
+  window.location.hash = hash
 }
 
 export function Overview() {
-  const [checklist] = useLocalStorageState<ChecklistProgress>(
+  const dateDialogRef = useRef<HTMLDialogElement>(null)
+  const [dateDialogOpen, setDateDialogOpen] = useState(false)
+  const [draftTargetDate, setDraftTargetDate] = useState("")
+  const [dateSaveError, setDateSaveError] = useState("")
+  const [selectedDay, setSelectedDay] = useState<StudyDayPoint | null>(null)
+  const [heatmapRange, setHeatmapRange] = useState(() => {
+    const days = lastNDays(14)
+    return { start: days[0].key, end: days[days.length - 1].key }
+  })
+
+  const [checklist] = useLocalStorageState<ChecklistState>(
     STORAGE_KEYS.checklist,
     DEFAULT_CHECKLIST,
     normalizeChecklistProgress
   )
+  const [, , , saveStudyMaterialSelection] =
+    useLocalStorageState<StudyMaterialSelection | null>(
+      STORAGE_KEYS.studyMaterial,
+      null,
+      normalizeStudyMaterialSelection
+    )
   const [tryout] = useLocalStorageState<TryoutState>(
     STORAGE_KEYS.tryout,
     DEFAULT_TRYOUT,
@@ -74,7 +86,7 @@ export function Overview() {
     DEFAULT_TIMER,
     normalizeTimerStats
   )
-  const [target] = useLocalStorageState<TargetState>(
+  const [target, , , persistTarget] = useLocalStorageState<TargetState>(
     STORAGE_KEYS.target,
     DEFAULT_TARGET,
     normalizeTargetState
@@ -84,7 +96,6 @@ export function Overview() {
     DEFAULT_ERRORS,
     normalizeErrorState
   )
-
   const [nowMs, setNowMs] = useState<number | null>(null)
 
   useEffect(() => {
@@ -99,527 +110,469 @@ export function Overview() {
 
   const todayKey = nowMs === null ? null : localDateKey(new Date(nowMs))
 
-  const perSubtest = useMemo(() => {
-    return SUBTES.map((subtes) => {
+  const utbkDaysLeft = useMemo(() => {
+    if (nowMs === null) return null
+    const targetDate = parseDateKey(target.targetDate)
+    if (!targetDate) return null
+    const today = new Date(nowMs)
+    today.setHours(0, 0, 0, 0)
+    targetDate.setHours(0, 0, 0, 0)
+    return Math.ceil(
+      (targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    )
+  }, [nowMs, target.targetDate])
+
+  useEffect(() => {
+    const dialog = dateDialogRef.current
+    if (!dialog) return
+    if (dateDialogOpen && !dialog.open) dialog.showModal()
+    else if (!dateDialogOpen && dialog.open) dialog.close()
+  }, [dateDialogOpen])
+
+  const openDateDialog = () => {
+    setDraftTargetDate(target.targetDate)
+    setDateSaveError("")
+    setDateDialogOpen(true)
+  }
+
+  const saveTargetDate = () => {
+    if (!isDateWithin(draftTargetDate, DATE_KEY_MIN, DATE_KEY_MAX)) {
+      setDateSaveError("Pilih tanggal UTBK yang valid.")
+      return
+    }
+
+    const nextTarget = { ...target, targetDate: draftTargetDate }
+    if (!persistTarget(nextTarget)) {
+      setDateSaveError("Tanggal belum bisa disimpan. Coba lagi.")
+      return
+    }
+
+    try {
+      const saved = localStorage.getItem("trekin_onboarding")
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed?.data) {
+          localStorage.setItem(
+            "trekin_onboarding",
+            JSON.stringify({
+              ...parsed,
+              data: { ...parsed.data, date: draftTargetDate },
+            })
+          )
+        }
+      }
+    } catch {}
+
+    setDateSaveError("")
+    setDateDialogOpen(false)
+  }
+
+  const [reviewLaunchError, setReviewLaunchError] = useState("")
+
+  const { totalPaham, totalProgressPct, weakest } = useMemo(() => {
+    let pahamCount = 0
+    let weakestSubtest: (typeof SUBTES)[number] | null = null
+    let lowestRatio = 1
+
+    for (const subtes of SUBTES) {
       const progress = checklist[subtes.id] ?? {}
       const total = subtes.items.length
       let paham = 0
-      let sedang = 0
       for (let i = 0; i < total; i++) {
-        if (progress[i] === "paham") paham++
-        else if (progress[i] === "sedang") sedang++
+        if (getChecklistItemStatus(progress[i]) === "paham") paham++
       }
-      return { subtes, paham, sedang, belum: total - paham - sedang, total }
+      pahamCount += paham
+      const ratio = total > 0 ? paham / total : 1
+      if (paham < total && ratio <= lowestRatio) {
+        lowestRatio = ratio
+        weakestSubtest = subtes
+      }
+    }
+
+    const pct = TOTAL_MATERI > 0 ? Math.round((pahamCount / TOTAL_MATERI) * 100) : 0
+    return {
+      totalPaham: pahamCount,
+      totalProgressPct: pct,
+      weakest: weakestSubtest,
+    }
+  }, [checklist])
+
+  const studiedMaterials = useMemo(() => {
+    const materials: {
+      subtesId: string
+      itemIndex: number
+      singkat: string
+      title: string
+      reviewCount: number
+      isPaham: boolean
+      isDue: boolean
+      nextReviewDays: number | null
+    }[] = []
+
+    SUBTES.forEach((subtes) => {
+      subtes.items.forEach((title, itemIndex) => {
+        const progress = checklist[subtes.id]?.[itemIndex]
+        const status = getChecklistItemStatus(progress)
+        if (status === "belum") return
+
+        const review =
+          status === "paham"
+            ? null
+            : calculateReviewStatus(
+                progress?.tanggalMulai ?? null,
+                progress?.reviewCount ?? 0
+              )
+        materials.push({
+          subtesId: subtes.id,
+          itemIndex,
+          singkat: subtes.singkat,
+          title,
+          reviewCount: progress?.reviewCount ?? 0,
+          isPaham: status === "paham",
+          isDue: review?.isDue ?? false,
+          nextReviewDays: review?.targetDays ?? null,
+        })
+      })
+    })
+
+    return materials.sort((left, right) => {
+      const priority = (item: (typeof materials)[number]) =>
+        item.isDue ? 0 : item.isPaham ? 2 : 1
+      return (
+        priority(left) - priority(right) ||
+        left.reviewCount - right.reviewCount ||
+        left.title.localeCompare(right.title)
+      )
     })
   }, [checklist])
 
-  const totalPaham = perSubtest.reduce((sum, s) => sum + s.paham, 0)
-  const totalProgressPct = TOTAL_MATERI > 0 ? (totalPaham / TOTAL_MATERI) * 100 : 0
+  const startDueReview = (material: (typeof studiedMaterials)[number]) => {
+    setReviewLaunchError("")
+    if (
+      !saveStudyMaterialSelection({
+        subtesId: material.subtesId,
+        itemIndex: material.itemIndex,
+      })
+    ) {
+      setReviewLaunchError(
+        "Target review belum tersimpan. Periksa penyimpanan browser lalu coba lagi."
+      )
+      return
+    }
+    go(`deep-learning/${material.subtesId}`)
+  }
+
   const studiedToday =
     todayKey !== null && (timer.dailyMinutes?.[todayKey] ?? 0) > 0
   const streak = activeStreak(timer, todayKey)
 
-  const sortedTryouts = useMemo(
-    () => [...(tryout.entries ?? [])].sort((a, b) => b.date.localeCompare(a.date)),
-    [tryout.entries]
+  const recommendations = useMemo(
+    () =>
+      buildRecommendations({
+        checklist,
+        tryout,
+        timer,
+        target,
+        errors,
+        todayKey,
+      }),
+    [checklist, tryout, timer, target, errors, todayKey]
   )
-  const lastTryout = sortedTryouts[0] ?? null
 
-  const targetScoreNum = useMemo(
-    () => parseTargetScore(target.skorAman),
-    [target.skorAman]
+  const heatmapDays = useMemo(
+    () =>
+      buildStudyDays(
+        timer,
+        dateRangeDays(heatmapRange.start, heatmapRange.end)
+      ) as StudyDayPoint[],
+    [timer, heatmapRange]
   )
 
-  const daysRemaining = useMemo(() => {
-    if (
-      nowMs === null ||
-      !isDateWithin(target.targetDate, DATE_KEY_MIN, DATE_KEY_MAX)
-    ) {
-      return null
-    }
-    const targetDate = parseDateKey(target.targetDate)
-    if (!targetDate) return null
-    const now = new Date(nowMs)
-    now.setHours(0, 0, 0, 0)
-    targetDate.setHours(0, 0, 0, 0)
-    return Math.round(
-      (targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-    )
-  }, [target.targetDate, nowMs])
-
-  const lastTryoutDaysAgo = useMemo(() => {
-    if (
-      !lastTryout ||
-      nowMs === null ||
-      !isDateWithin(lastTryout.date, DATE_KEY_MIN, DATE_KEY_MAX)
-    ) {
-      return null
-    }
-    const tryoutDate = parseDateKey(lastTryout.date)
-    if (!tryoutDate) return null
-    const now = new Date(nowMs)
-    now.setHours(0, 0, 0, 0)
-    tryoutDate.setHours(0, 0, 0, 0)
-    return Math.round(
-      (now.getTime() - tryoutDate.getTime()) / (1000 * 60 * 60 * 24)
-    )
-  }, [lastTryout, nowMs])
-
-  const weakest = useMemo(() => {
-    const sorted = [...perSubtest].sort(
-      (a, b) => a.paham / a.total - b.paham / b.total
-    )
-    const w = sorted[0]
-    return w && w.paham < w.total ? w : null
-  }, [perSubtest])
+  const heatmapStats = useMemo(() => {
+    const activeDays = heatmapDays.filter((d) => d.total > 0).length
+    const totalMinutes = heatmapDays.reduce((sum, d) => sum + d.total, 0)
+    return { activeDays, totalMinutes }
+  }, [heatmapDays])
 
   const headline = useMemo(() => {
-    if (daysRemaining == null) {
-      return "Atur target PTN dulu supaya hitungan mundur mulai jalan."
-    }
-    if (daysRemaining < 0) {
-      return "Tanggal targetmu sudah lewat. Perbarui target atau evaluasi kesiapanmu."
-    }
     if (!studiedToday) {
-      return "Mulai streak hari ini — satu sesi 25 menit sudah cukup."
+      return "Start altough its hard."
     }
     if (totalPaham === 0) {
-      return "Pilih satu subtes, tandai item pertamamu, dan mulai dari situ."
-    }
-    if (lastTryoutDaysAgo != null && lastTryoutDaysAgo > 7) {
-      return `Sudah ${lastTryoutDaysAgo} hari tanpa tryout. Jadwalkan satu sebelum akhir minggu.`
+      return "Buka halaman Progres materi, tandai materi pertamamu, lalu lanjutkan dengan sesi fokus."
     }
     if (weakest) {
-      return `${weakest.subtes.singkat} baru ${weakest.paham} dari ${weakest.total} item. Sisihkan 20 menit untuk ${weakest.subtes.nama.toLowerCase()}.`
+      return `Fokus berikutnya: sisihkan 20 menit untuk ${weakest.nama} (${weakest.singkat}) agar progresmu terus naik.`
     }
-    return "Progresmu jalan. Jaga ritme dengan satu sesi pendek hari ini."
-  }, [daysRemaining, studiedToday, totalPaham, lastTryoutDaysAgo, weakest])
+    return "Progresmu terus berjalan. Jaga konsistensi dengan satu sesi fokus hari ini."
+  }, [studiedToday, totalPaham, weakest])
 
-  const deltaText = useMemo(() => {
-    if (targetScoreNum == null || !lastTryout) return ""
-    const delta = lastTryout.score - targetScoreNum
-    return delta >= 0
-      ? `${delta} poin di atas target`
-      : `${Math.abs(delta)} poin di bawah target`
-  }, [targetScoreNum, lastTryout])
-
-  const recentActivity = useMemo(() => {
-    type Item = {
-      id: string
-      kind: "tryout" | "error"
-      title: string
-      meta: string
-      date: string
-      href: string
-    }
-    const items: Item[] = []
-    sortedTryouts.slice(0, 3).forEach((t) => {
-      items.push({
-        id: `tryout-${t.id}`,
-        kind: "tryout",
-        title: `${t.subtes} · ${t.platform}`,
-        meta: `Skor ${t.score}`,
-        date: t.date,
-        href: "#tryout",
-      })
-    })
-    const sortedErrors = [...(errors.entries ?? [])].sort((a, b) =>
-      b.date.localeCompare(a.date)
-    )
-    sortedErrors.slice(0, 2).forEach((e) => {
-      items.push({
-        id: `error-${e.id}`,
-        kind: "error",
-        title: e.topik,
-        meta: e.alasan,
-        date: e.date,
-        href: "#catatan",
-      })
-    })
-    return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  }, [sortedTryouts, errors.entries])
+  const focusSubtesId = weakest?.id
+  const focusLabel = weakest?.singkat ?? "Fokus"
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Ringkasan progres"
-        description={headline}
-        actions={
-          <Button variant="primary" onClick={() => go("timer")}>
-            <Flame aria-hidden="true" className="size-4" />
-            Start lock in!
-          </Button>
-        }
+    <div className="space-y-3 sm:space-y-4">
+      <HeaderSection
+        studiedToday={studiedToday}
+        headline={headline}
+        focusSubtesId={focusSubtesId}
+        focusLabel={focusLabel}
+        target={target}
+        utbkDaysLeft={utbkDaysLeft}
+        onOpenDateDialog={openDateDialog}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          icon={<BookOpen className="size-4" />}
-          label="Progres materi"
-          value={`${totalPaham}/${TOTAL_MATERI}`}
-          hint={`${Math.round(totalProgressPct)}% item berstatus paham`}
-          progress={totalProgressPct}
-        />
-        <MetricCard
-          icon={<Flame className="size-4" />}
-          label="Streak belajar"
-          value={`${streak} hari`}
-          hint={studiedToday ? "Sudah belajar hari ini" : "Belum belajar hari ini"}
-        />
-        <MetricCard
-          icon={<Trophy className="size-4" />}
-          label="Tryout terakhir"
-          value={lastTryout ? String(lastTryout.score) : "—"}
-          hint={
-            lastTryout
-              ? `${formatDateId(lastTryout.date)}${deltaText ? ` · ${deltaText}` : ""}`
-              : "Belum ada tryout"
-          }
-        />
-        <MetricCard
-          icon={<TargetIcon className="size-4" />}
-          label="Menuju SNBT"
-          value={daysRemaining != null ? `${Math.max(0, daysRemaining)} hari` : "—"}
-          hint={
-            target.jurusan && target.kampus
-              ? `${target.jurusan} · ${target.kampus}`
-              : "Atur target di halaman PTN"
-          }
-        />
-      </div>
+      <ActionCenter
+        totalPaham={totalPaham}
+        totalProgressPct={totalProgressPct}
+        streak={streak}
+        studiedToday={studiedToday}
+      />
 
-      <Card className="p-5 sm:p-6">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">Tren skor tryout</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {targetScoreNum != null
-              ? `Dibandingkan dengan target skor amanmu (${targetScoreNum}).`
-              : "Tetapkan target skor aman di halaman PTN supaya garis pembanding muncul."}
-          </p>
-        </div>
-        <div className="mt-4">
-          <TryoutChart entries={sortedTryouts} targetScore={targetScoreNum} />
-        </div>
-      </Card>
+      <SubtestGrid
+        studiedMaterials={studiedMaterials}
+        startDueReview={startDueReview}
+        reviewLaunchError={reviewLaunchError}
+      />
 
-      <div>
-        <h2 className="mb-3 text-lg font-bold text-foreground">
-          Progres per subtes
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {perSubtest.map((s) => (
-            <SubtestCard key={s.subtes.id} data={s} />
-          ))}
-        </div>
-      </div>
+      <TrendChart
+        heatmapDays={heatmapDays}
+        todayKey={todayKey}
+        heatmapRange={heatmapRange}
+        onRangeChange={setHeatmapRange}
+        onSelectDay={setSelectedDay}
+        heatmapStats={heatmapStats}
+      />
 
-      <Card className="overflow-hidden">
-        <div className="border-b border-border p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-foreground">Aktivitas terbaru</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Jejak belajar lima terakhir, dari tryout dan catatan soal salah.
-          </p>
-        </div>
-        {recentActivity.length === 0 ? (
-          <div className="p-5 sm:p-6">
-            <EmptyState
-              icon={<Clock aria-hidden="true" className="size-5" />}
-              title="Belum ada aktivitas"
-              description="Catat tryout atau soal salah pertamamu supaya riwayat mulai terisi."
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {recentActivity.map((item) => (
-              <li key={item.id}>
-                <a
-                  href={item.href}
-                  className="flex items-center gap-3 p-5 hover:bg-background sm:px-6"
-                >
-                  <span
-                    className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary"
-                    aria-hidden="true"
-                  >
-                    {item.kind === "tryout" ? (
-                      <Trophy className="size-4" />
-                    ) : (
-                      <NotebookPen className="size-4" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.meta} · {formatDateId(item.date)}
-                    </p>
-                  </div>
-                  <span className="text-xs font-medium text-primary">Lihat</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+      <OverviewSparkSection recommendations={recommendations} />
+
+      <DayDetailDialog
+        day={selectedDay}
+        todayKey={todayKey}
+        onClose={() => setSelectedDay(null)}
+      />
+
+      <dialog
+        ref={dateDialogRef}
+        aria-labelledby="ubah-tanggal-utbk-heading"
+        onClose={() => setDateDialogOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setDateDialogOpen(false)
+        }}
+        className={cn(
+          "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 backdrop:bg-secondary/40",
+          dateDialogOpen ? "flex" : "hidden"
         )}
-      </Card>
-    </div>
-  )
-}
-
-function MetricCard({
-  icon,
-  label,
-  value,
-  hint,
-  progress,
-}: {
-  icon: ReactNode
-  label: string
-  value: string
-  hint?: string
-  progress?: number
-}) {
-  return (
-    <Card className="p-5">
-      <div className="flex items-center gap-2">
-        <span
-          className="flex size-8 items-center justify-center rounded-sm bg-primary-soft text-primary"
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {label}
-        </p>
-      </div>
-      <p className="mt-3 text-2xl font-bold text-foreground">{value}</p>
-      {hint && <p className="mt-1 text-xs leading-5 text-muted-foreground">{hint}</p>}
-      {progress != null && (
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-          />
-        </div>
-      )}
-    </Card>
-  )
-}
-
-function SubtestCard({
-  data,
-}: {
-  data: {
-    subtes: (typeof SUBTES)[number]
-    paham: number
-    sedang: number
-    belum: number
-    total: number
-  }
-}) {
-  const pctPaham = (data.paham / data.total) * 100
-  const pctSedang = (data.sedang / data.total) * 100
-  return (
-    <button
-      type="button"
-      onClick={() => go("materi")}
-      className="w-full min-w-0 text-left"
-      aria-label={`Buka progres materi ${data.subtes.nama}: ${data.paham} paham, ${data.sedang} sedang, ${data.belum} belum`}
-    >
-      <Card className="p-4 transition hover:border-primary">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-foreground">{data.subtes.singkat}</p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {data.subtes.nama}
-            </p>
-          </div>
-          <Badge variant="tertiary">
-            {data.subtes.grup === "Tes Potensi Skolastik" ? "TPS" : "Literasi"}
-          </Badge>
-        </div>
-        <div
-          className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          role="img"
-          aria-label={`${data.paham} paham, ${data.sedang} sedang, ${data.belum} belum dari ${data.total} item`}
-        >
-          <div className="h-full bg-primary" style={{ width: `${pctPaham}%` }} />
-          <div className="h-full bg-primary/40" style={{ width: `${pctSedang}%` }} />
-        </div>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          <span className="font-semibold text-foreground">{data.paham}</span> paham
-          {" · "}
-          <span className="font-semibold text-foreground">{data.sedang}</span> sedang
-          {" · "}
-          <span className="font-semibold text-foreground">{data.belum}</span> belum
-        </p>
-      </Card>
-    </button>
-  )
-}
-
-function TryoutChart({
-  entries,
-  targetScore,
-}: {
-  entries: TryoutEntry[]
-  targetScore: number | null
-}) {
-  const byDate = useMemo(() => {
-    const map = new Map<string, number>()
-    entries.forEach((e) => {
-      map.set(e.date, (map.get(e.date) ?? 0) + e.score)
-    })
-    return [...map.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-12)
-  }, [entries])
-
-  if (byDate.length < 2) {
-    return (
-      <EmptyState
-        icon={<TrendingUp aria-hidden="true" className="size-5" />}
-        title={
-          entries.length === 0
-            ? "Belum ada skor tryout"
-            : "Butuh minimal 2 titik data"
-        }
-        description={
-          entries.length === 0
-            ? "Catat satu tryout pertamamu supaya grafik tren mulai terbentuk."
-            : "Catat satu tryout lagi supaya pergerakan skor bisa dilihat."
-        }
-        action={
-          <Button variant="primary" onClick={() => go("tryout")}>
-            Catat tryout
-          </Button>
-        }
-      />
-    )
-  }
-
-  const width = 640
-  const height = 220
-  const padding = { top: 20, right: 24, bottom: 32, left: 44 }
-  const innerW = width - padding.left - padding.right
-  const innerH = height - padding.top - padding.bottom
-
-  const values = byDate.map(([, v]) => v)
-  const allValues = targetScore != null ? [...values, targetScore] : values
-  const dataMax = Math.max(...allValues)
-  const dataMin = Math.min(...allValues)
-  const extraPad = Math.max((dataMax - dataMin) * 0.15, 20)
-  const yMax = Math.ceil(dataMax + extraPad)
-  const yMin = Math.max(0, Math.floor(dataMin - extraPad))
-
-  const points = byDate.map(([date, score], i) => ({
-    date,
-    score,
-    x: padding.left + (i / (byDate.length - 1)) * innerW,
-    y: padding.top + (1 - (score - yMin) / (yMax - yMin)) * innerH,
-  }))
-
-  const pathD = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(" ")
-
-  const targetY =
-    targetScore != null
-      ? padding.top + (1 - (targetScore - yMin) / (yMax - yMin)) * innerH
-      : null
-
-  const gridLevels = [0, 0.25, 0.5, 0.75, 1]
-  const yLabels = gridLevels.map((t) =>
-    Math.round(yMax - t * (yMax - yMin))
-  )
-
-  const labelIndices = Array.from(
-    new Set([0, Math.floor(points.length / 2), points.length - 1])
-  )
-
-  return (
-    <div className="space-y-2">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={`Grafik tren skor tryout dari ${formatDateId(points[0].date)} sampai ${formatDateId(points[points.length - 1].date)}`}
-        className="w-full text-primary"
       >
-        {gridLevels.map((t, i) => {
-          const y = padding.top + t * innerH
-          return (
-            <g key={i}>
-              <line
-                x1={padding.left}
-                x2={padding.left + innerW}
-                y1={y}
-                y2={y}
-                className="stroke-border"
-                strokeWidth={1}
-              />
-              <text
-                x={padding.left - 8}
-                y={y + 4}
-                textAnchor="end"
-                className="fill-muted-foreground text-[10px]"
+        {dateDialogOpen ? (
+          <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 shadow-card sm:p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="ubah-tanggal-utbk-heading"
+                  className="text-lg font-bold tracking-tight text-foreground"
+                >
+                  Ubah tanggal UTBK
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Pilih tanggal pelaksanaan UTBK.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDateDialogOpen(false)}
+                aria-label="Tutup kalender"
+                className="size-9 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {yLabels[i]}
-              </text>
-            </g>
-          )
-        })}
+                <X aria-hidden="true" className="mx-auto size-5" />
+              </button>
+            </div>
 
-        {targetY != null && (
-          <g>
-            <line
-              x1={padding.left}
-              x2={padding.left + innerW}
-              y1={targetY}
-              y2={targetY}
-              className="stroke-destructive-strong"
-              strokeDasharray="4 4"
-              strokeWidth={1.5}
-            />
-            <text
-              x={padding.left + innerW}
-              y={targetY - 6}
-              textAnchor="end"
-              className="fill-destructive-strong text-[10px] font-semibold"
+            <label
+              htmlFor="target-utbk-date"
+              className="mt-5 block text-xs font-semibold text-foreground/85"
             >
-              Target {targetScore}
-            </text>
-          </g>
-        )}
+              Tanggal UTBK
+            </label>
+            <input
+              id="target-utbk-date"
+              type="date"
+              min={DATE_KEY_MIN}
+              max={DATE_KEY_MAX}
+              value={draftTargetDate}
+              onChange={(event) => {
+                setDraftTargetDate(event.target.value)
+                setDateSaveError("")
+              }}
+              className="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+            />
+            {dateSaveError ? (
+              <p role="alert" className="mt-2 text-xs font-medium text-destructive-strong">
+                {dateSaveError}
+              </p>
+            ) : null}
 
-        <path
-          d={pathD}
-          fill="none"
-          className="stroke-primary"
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-
-        {points.map((p) => (
-          <circle key={p.date} cx={p.x} cy={p.y} r={4} className="fill-primary">
-            <title>{`${formatDateId(p.date)}: ${p.score}`}</title>
-          </circle>
-        ))}
-
-        {labelIndices.map((idx) => (
-          <text
-            key={idx}
-            x={points[idx].x}
-            y={height - 10}
-            textAnchor="middle"
-            className="fill-muted-foreground text-[10px]"
-          >
-            {formatDateId(points[idx].date)}
-          </text>
-        ))}
-      </svg>
-      <p className="text-xs leading-5 text-muted-foreground">
-        Skor total per tanggal tryout. Garis putus-putus = target skor aman.
-      </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setDateDialogOpen(false)}
+                className="cursor-pointer"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="primary"
+                onClick={saveTargetDate}
+                className="cursor-pointer"
+              >
+                Simpan
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
     </div>
+  )
+}
+
+function DayDetailDialog({
+  day,
+  todayKey,
+  onClose,
+}: {
+  day: StudyDayPoint | null
+  todayKey: string | null
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (day && !dialog.open) dialog.showModal()
+    else if (!day && dialog.open) dialog.close()
+  }, [day])
+
+  const breakdown = [
+    { label: "Penalaran Umum (PU)", value: day?.pu ?? 0 },
+    { label: "Pengetahuan & Pemahaman Umum (PPU)", value: day?.ppu ?? 0 },
+    { label: "Pemahaman Bacaan & Menulis (PBM)", value: day?.pbm ?? 0 },
+    { label: "Pengetahuan Kuantitatif (PK)", value: day?.pk ?? 0 },
+    { label: "Literasi Bahasa Indonesia (LBI)", value: day?.lbi ?? 0 },
+    { label: "Literasi Bahasa Inggris (LBE)", value: day?.lbe ?? 0 },
+    { label: "Penalaran Matematika (PM)", value: day?.pm ?? 0 },
+    { label: "Sesi fokus umum", value: day?.umum ?? 0 },
+  ].filter((r) => r.value > 0)
+
+  const isToday = day?.key === todayKey
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="detail-hari-heading"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      className={cn(
+        "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 backdrop:bg-secondary/40",
+        day ? "flex" : "hidden"
+      )}
+    >
+      {day ? (
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-4 shadow-card sm:p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Detail sesi fokus
+              </p>
+              <h2
+                id="detail-hari-heading"
+                className="mt-1 text-lg font-bold tracking-tight text-foreground"
+              >
+                {formatDateId(day.key)}
+                {isToday ? (
+                  <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 align-middle text-[11px] font-semibold text-primary">
+                    Hari ini
+                  </span>
+                ) : null}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup detail hari"
+              className="size-9 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X aria-hidden="true" className="mx-auto size-5" />
+            </button>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-border bg-background p-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              Total waktu belajar
+            </p>
+            <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-foreground">
+              {day.total} menit
+            </p>
+            {day.total > 0 ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {day.total} menit tercatat dari sesi fokus.
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Belum ada sesi fokus di hari ini. Satu sesi singkat pun cukup untuk menjaga ritme.
+              </p>
+            )}
+          </div>
+
+          {breakdown.length > 0 ? (
+            <div className="mt-5">
+              <p className="text-xs font-semibold text-foreground/85">
+                Materi yang dipelajari
+              </p>
+              <ul className="mt-3 space-y-2.5">
+                {breakdown.map((row) => {
+                  const pct = day.total > 0 ? Math.round((row.value / day.total) * 100) : 0
+                  return (
+                    <li key={row.label}>
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="font-medium text-foreground">{row.label}</span>
+                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                          {row.value} menit · {pct}%
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-progress-track">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={onClose} className="cursor-pointer">
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                onClose()
+                go("deep-learning")
+              }}
+              className="cursor-pointer"
+            >
+              <Flame aria-hidden="true" className="size-4" />
+              Mulai sesi fokus
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </dialog>
   )
 }

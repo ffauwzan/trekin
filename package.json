@@ -3,15 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "build:cf": "npx opennextjs-cloudflare build",
+    "deploy:cf": "npx opennextjs-cloudflare deploy"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.7.17",
-    "@stylexjs/stylex": "^0.19.2",
+    "@awesome.me/webawesome": "^3.16.0",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
     "lucide-react": "^1.86.0",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -20,14 +26,22 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "0.7.17",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

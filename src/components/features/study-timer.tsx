@@ -1,22 +1,48 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { Flame, Pause, Play, RotateCcw, Timer } from "lucide-react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react"
+import {
+  Flame,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  RotateCcw,
+  Timer,
+} from "lucide-react"
 import { STORAGE_KEYS, SUBTES } from "@/lib/constants"
 import {
   DEFAULT_TIMER,
+  MAX_REVIEW_COUNT,
+  type ChecklistState,
+  type StudyMaterialSelection,
   type TimerSettings,
   type TimerStats,
 } from "@/lib/types"
-import { lastNDays, localDateKey } from "@/lib/utils"
+import {
+  getChecklistItemStatus,
+  lastNDays,
+  localDateKey,
+} from "@/lib/utils"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { activeStreak } from "@/lib/streak"
 import {
+  normalizeChecklistProgress,
+  normalizeStudyMaterialSelection,
   normalizeTimerSettings,
   normalizeTimerStats,
 } from "@/lib/normalize"
+import { calculateReviewStatus } from "@/lib/spaced-repetition"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Dialog } from "@/components/ui/dialog"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
@@ -84,40 +110,153 @@ function writeTimerSession(session: TimerSession): void {
   }
 }
 
+/** Baca sesi timer dari localStorage sekali saat inisialisasi state. */
+function readStoredTimerSession(): TimerSession | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.timerSession)
+    if (!raw) return null
+    return parseTimerSession(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
 function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
-export function StudyTimer() {
-  const [stats, setStats, statsReady] = useLocalStorageState<TimerStats>(
-    STORAGE_KEYS.timer,
-    DEFAULT_TIMER,
-    normalizeTimerStats
-  )
+export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
+  const [stats, setStats, statsReady] =
+    useLocalStorageState<TimerStats>(
+      STORAGE_KEYS.timer,
+      DEFAULT_TIMER,
+      normalizeTimerStats
+    )
+  const [selectedMaterial, , selectedMaterialReady, saveSelectedMaterial] =
+    useLocalStorageState<StudyMaterialSelection | null>(
+      STORAGE_KEYS.studyMaterial,
+      null,
+      normalizeStudyMaterialSelection
+    )
+  const [checklist, , checklistReady, saveChecklist] =
+    useLocalStorageState<ChecklistState>(
+      STORAGE_KEYS.checklist,
+      {},
+      normalizeChecklistProgress
+    )
   const [settings, setSettings, settingsReady] =
     useLocalStorageState<TimerSettings>(
       STORAGE_KEYS.timerSettings,
       DEFAULT_TIMER_SETTINGS,
       normalizeTimerSettings
     )
-  const [weekDays, setWeekDays] = useState<{ key: string; label: string }[]>([])
-  const restoredRef = useRef(false)
+  const weekDays = lastNDays(7)
+  const [isZenMode, setIsZenMode] = useState(false) // STATE BARU: Zen Mode
+  const [selectionSubtesId, setSelectionSubtesId] = useState<string | null>(null)
+  const [selectionItemIndex, setSelectionItemIndex] = useState<number | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [autoPickerDismissed, setAutoPickerDismissed] = useState(false)
+  const [selectionError, setSelectionError] = useState<string | null>(null)
+  const [progressError, setProgressError] = useState<string | null>(null)
+  const [planDraftError, setPlanDraftError] = useState<string | null>(null)
+  const appliedSubtesRef = useRef<string | null>(null)
+  const endAtRef = useRef<number | null>(null)
 
   const workMin = Math.max(1, settings.workMin || 25)
   const breakMin = Math.max(1, settings.breakMin || 5)
-  const activeSubtes = SUBTES.some((item) => item.id === stats.lastSubtes)
-    ? (stats.lastSubtes as string)
-    : SUBTES[0].id
+  const requestedSubtes = SUBTES.find((item) => item.id === subtesId)?.id ?? null
+  const selectedSubtes = SUBTES.find(
+    (item) => item.id === selectedMaterial?.subtesId
+  )?.id
+  const activeSubtes =
+    requestedSubtes ??
+    selectedSubtes ??
+    (SUBTES.some((item) => item.id === stats.lastSubtes)
+      ? (stats.lastSubtes as string)
+      : SUBTES[0].id)
+  const activeSubtesData =
+    SUBTES.find((item) => item.id === activeSubtes) ?? SUBTES[0]
+  const activeMaterial =
+    selectedMaterial?.subtesId === activeSubtes ? selectedMaterial : null
+  const activeMaterialText = activeMaterial
+    ? activeSubtesData.items[activeMaterial.itemIndex]
+    : null
+  const activeMaterialProgress = activeMaterial
+    ? checklist[activeMaterial.subtesId]?.[activeMaterial.itemIndex]
+    : undefined
+  const activeMaterialStatus = getChecklistItemStatus(activeMaterialProgress)
+  const activeReviewCount = activeMaterialProgress?.reviewCount ?? 0
+  const dialogSubtes =
+    SUBTES.find((item) => item.id === selectionSubtesId) ?? activeSubtesData
+  const dialogItemIndex =
+    selectionItemIndex ??
+    (selectedMaterial?.subtesId === dialogSubtes.id
+      ? selectedMaterial.itemIndex
+      : 0)
+  const dialogOpen =
+    pickerOpen ||
+    (subtesId === "pilih-materi" && !autoPickerDismissed)
 
-  const [phase, setPhase] = useState<Phase>("work")
-  const [stage, setStage] = useState<Stage>("idle")
-  const [timeLeft, setTimeLeft] = useState(workMin * 60)
-  const [announcement, setAnnouncement] = useState(
-    "Timer siap. Tekan mulai belajar kalau kamu sudah siap."
+  const [phase, setPhase] = useState<Phase>(
+    () => readStoredTimerSession()?.phase ?? "work"
   )
-  const endAtRef = useRef<number | null>(null)
+  const [stage, setStage] = useState<Stage>(
+    () => readStoredTimerSession()?.stage ?? "idle"
+  )
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const session = readStoredTimerSession()
+    if (!session) return workMin * 60
+    if (session.stage === "active" && session.endAt !== null) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((session.endAt - Date.now()) / 1000)
+      )
+      if (remaining > 0) {
+        return remaining
+      }
+    }
+    if (session.stage === "paused") {
+      return Math.max(0, session.timeLeft)
+    }
+    return (session.phase === "work" ? workMin : breakMin) * 60
+  })
+
+  useLayoutEffect(() => {
+    const session = readStoredTimerSession()
+    if (session?.stage === "active" && session?.endAt !== null) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((session.endAt - Date.now()) / 1000)
+      )
+      if (remaining > 0) {
+        endAtRef.current = session.endAt
+      }
+    }
+  }, [])
+  const [announcement, setAnnouncement] = useState(() => {
+    const session = readStoredTimerSession()
+    const defaultMsg =
+      "Siap mulai? Pilih subtes, atur durasi, lalu tekan Mulai belajar."
+    if (!session) return defaultMsg
+    if (session.stage === "active" && session.endAt !== null) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((session.endAt - Date.now()) / 1000)
+      )
+      if (remaining > 0) {
+        return session.phase === "work"
+          ? "Sesi fokus dilanjutkan."
+          : "Istirahat dilanjutkan."
+      }
+    }
+    if (session.stage === "paused") {
+      return "Sesi dijeda. Lanjutkan kalau sudah siap."
+    }
+    return defaultMsg
+  })
 
   const running = stage === "active"
   const phaseSeconds = (phase === "work" ? workMin : breakMin) * 60
@@ -128,6 +267,33 @@ export function StudyTimer() {
           Math.max(0, ((phaseSeconds - timeLeft) / phaseSeconds) * 100)
         )
       : 0
+
+  const toggleZenMode = () => setIsZenMode((previous) => !previous)
+
+  useEffect(() => {
+    if (!isZenMode) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsZenMode(false)
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [isZenMode])
+
+  // ==========================================
+  // FITUR BARU 2: DYNAMIC TAB TITLE
+  // ==========================================
+  useEffect(() => {
+    if (stage === "active") {
+      document.title = `⏳ ${formatClock(timeLeft)} - ${phase === "work" ? "Fokus" : "Istirahat"} | Trekin`
+    } else {
+      document.title = "Deep Learning | Trekin"
+    }
+    
+    // Kembalikan title saat komponen di-unmount
+    return () => {
+      document.title = "Trekin"
+    }
+  }, [timeLeft, stage, phase])
 
   const logWorkSession = useCallback(() => {
     const today = localDateKey()
@@ -141,11 +307,11 @@ export function StudyTimer() {
       const nextSubtesMinutes = (todaySubtes[activeSubtes] ?? 0) + workMin
 
       let nextStreak = previous.streak ?? 0
-      if (previous.lastStudyDate !== today) {
+      if (previous.lastActiveDate !== today) {
         const yesterday = new Date()
         yesterday.setDate(yesterday.getDate() - 1)
         nextStreak =
-          previous.lastStudyDate === localDateKey(yesterday)
+          previous.lastActiveDate === localDateKey(yesterday)
             ? (previous.streak ?? 0) + 1
             : 1
       }
@@ -160,10 +326,75 @@ export function StudyTimer() {
         },
         lastSubtes: activeSubtes,
         streak: nextStreak,
-        lastStudyDate: today,
+        lastActiveDate: today,
       }
     })
   }, [activeSubtes, setStats, workMin])
+
+  const recordMaterialProgress = useCallback(() => {
+    if (!activeMaterial) return null
+
+    const existing =
+      checklist[activeMaterial.subtesId]?.[activeMaterial.itemIndex]
+    if (getChecklistItemStatus(existing) === "paham") {
+      return "Materi ini sudah Paham (3/3)."
+    }
+
+    const today = localDateKey()
+    let nextItem: NonNullable<typeof existing>
+    let message: string
+    if (
+      !existing ||
+      getChecklistItemStatus(existing) === "belum" ||
+      !existing.tanggalMulai
+    ) {
+      nextItem = {
+        status: "dipelajari",
+        tanggalMulai: existing?.tanggalMulai ?? today,
+        lastReviewDate: existing?.lastReviewDate ?? null,
+        reviewCount: existing?.reviewCount ?? 0,
+      }
+      message = "Materi dicatat sebagai Dipelajari. Review pertama dijadwalkan H+2."
+    } else {
+      const review = calculateReviewStatus(
+        existing.tanggalMulai,
+        existing.reviewCount
+      )
+      if (!review.isDue) return null
+
+      const reviewCount = Math.min(
+        MAX_REVIEW_COUNT,
+        existing.reviewCount + 1
+      )
+      nextItem = {
+        ...existing,
+        status: "dipelajari",
+        lastReviewDate: today,
+        reviewCount,
+      }
+      message =
+        reviewCount === MAX_REVIEW_COUNT
+          ? "Review 3/3 selesai. Materi kini berstatus Paham."
+          : `Review ${reviewCount}/3 selesai.`
+    }
+
+    const nextChecklist: ChecklistState = {
+      ...checklist,
+      [activeMaterial.subtesId]: {
+        ...(checklist[activeMaterial.subtesId] ?? {}),
+        [activeMaterial.itemIndex]: nextItem,
+      },
+    }
+    if (!saveChecklist(nextChecklist)) {
+      setProgressError(
+        "Sesi fokus selesai, tetapi progres materi belum tersimpan. Periksa penyimpanan browser lalu coba lagi."
+      )
+      return null
+    }
+
+    setProgressError(null)
+    return message
+  }, [activeMaterial, checklist, saveChecklist])
 
   const applyCompletion = useCallback(
     (session: TimerSession) => {
@@ -191,70 +422,32 @@ export function StudyTimer() {
         timeLeft: nextTime,
       })
 
-      if (session.phase === "work") logWorkSession()
+      const materialMessage =
+        session.phase === "work"
+          ? (logWorkSession(), recordMaterialProgress())
+          : null
 
       setAnnouncement(
         session.phase === "work"
-          ? `Sesi fokus ${workMin} menit beres. Waktunya istirahat ${breakMin} menit!`
+          ? `Sesi fokus ${workMin} menit beres. Waktunya istirahat ${breakMin} menit!${
+              materialMessage ? ` ${materialMessage}` : ""
+            }`
           : "Istirahat selesai. Lanjut ke sesi fokus berikutnya?"
       )
     },
-    [breakMin, logWorkSession, workMin]
+    [breakMin, logWorkSession, recordMaterialProgress, workMin]
   )
 
   useEffect(() => {
-    // Label 7 hari butuh jam perangkat, jadi dihitung setelah hidrasi.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWeekDays(lastNDays(7))
-  }, [])
-
-  /* eslint-disable react-hooks/set-state-in-effect -- sesi timer dipulihkan dari localStorage setelah hidrasi */
-  useEffect(() => {
-    if (!settingsReady || !statsReady || restoredRef.current) return
-    restoredRef.current = true
-
-    const stored = readTimerSession()
-    if (!stored) {
-      setTimeLeft(workMin * 60)
-      return
-    }
-
-    if (stored.stage === "active" && stored.endAt !== null) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((stored.endAt - Date.now()) / 1000)
-      )
-      if (remaining > 0) {
-        endAtRef.current = stored.endAt
-        setPhase(stored.phase)
-        setStage("active")
-        setTimeLeft(remaining)
-        setAnnouncement(
-          stored.phase === "work"
-            ? "Sesi fokus dilanjutkan."
-            : "Istirahat dilanjutkan."
-        )
-        return
-      }
-
-      applyCompletion(stored)
-      return
-    }
-
-    if (stored.stage === "paused") {
-      endAtRef.current = null
-      setPhase(stored.phase)
-      setStage("paused")
-      setTimeLeft(Math.max(0, stored.timeLeft))
-      setAnnouncement("Sesi dijeda. Lanjutkan kalau sudah siap.")
-      return
-    }
-
-    setPhase(stored.phase)
-    setStage("idle")
-    setTimeLeft((stored.phase === "work" ? workMin : breakMin) * 60)
-  }, [applyCompletion, breakMin, settingsReady, statsReady, workMin])
-  /* eslint-enable react-hooks/set-state-in-effect */
+    if (!statsReady || !requestedSubtes) return
+    if (appliedSubtesRef.current === requestedSubtes) return
+    appliedSubtesRef.current = requestedSubtes
+    setStats((previous) =>
+      previous.lastSubtes === requestedSubtes
+        ? previous
+        : { ...previous, lastSubtes: requestedSubtes }
+    )
+  }, [requestedSubtes, setStats, statsReady])
 
   const finishPhase = useCallback(() => {
     const endAt = endAtRef.current
@@ -328,6 +521,79 @@ export function StudyTimer() {
       timeLeft: workMin * 60,
     })
     setAnnouncement("Timer direset ke sesi fokus.")
+    setIsZenMode(false)
+  }
+
+  const openMaterialPicker = () => {
+    setSelectionSubtesId(activeSubtes)
+    setSelectionItemIndex(activeMaterial?.itemIndex ?? 0)
+    setSelectionError(null)
+    setPickerOpen(true)
+  }
+
+  const closeMaterialPicker = () => {
+    setPickerOpen(false)
+    setAutoPickerDismissed(true)
+    if (subtesId === "pilih-materi") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#deep-learning`
+      )
+    }
+  }
+
+  const scheduleActiveMaterial = () => {
+    if (!activeMaterialText) return
+    try {
+      window.sessionStorage.setItem(
+        STORAGE_KEYS.weeklyPlanDraft,
+        JSON.stringify({
+          title: activeMaterialText,
+          subtesId: activeSubtesData.singkat,
+        })
+      )
+    } catch (error) {
+      console.error("Gagal menyiapkan materi ke Rencana Belajar:", error)
+      setPlanDraftError(
+        "Materi belum bisa dibawa ke Rencana Belajar. Periksa penyimpanan browser lalu coba lagi."
+      )
+      return
+    }
+
+    setPlanDraftError(null)
+    window.location.hash = "#rencana"
+  }
+
+  const saveMaterialSelection = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (running) return
+
+    const itemIndex = dialogItemIndex
+    const text = dialogSubtes.items[itemIndex]
+    if (!text) {
+      setSelectionError("Pilih materi yang tersedia.")
+      return
+    }
+
+    const selection = { subtesId: dialogSubtes.id, itemIndex }
+    if (!saveSelectedMaterial(selection)) {
+      setSelectionError("Pilihan materi belum tersimpan. Periksa penyimpanan browser lalu coba lagi.")
+      return
+    }
+
+    setStats((previous) => ({ ...previous, lastSubtes: dialogSubtes.id }))
+    setSelectionError(null)
+    setPickerOpen(false)
+    setAutoPickerDismissed(true)
+    if (subtesId === "pilih-materi") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#deep-learning/${dialogSubtes.id}`
+      )
+    }
+    setAnnouncement(`Target belajar dipilih: ${text}`)
   }
 
   const updateSetting = (key: keyof TimerSettings, rawValue: string) => {
@@ -367,9 +633,14 @@ export function StudyTimer() {
         ? "Mulai belajar"
         : "Mulai istirahat"
 
-  if (!statsReady || !settingsReady) {
+  if (
+    !statsReady ||
+    !settingsReady ||
+    !selectedMaterialReady ||
+    !checklistReady
+  ) {
     return (
-      <Card className="p-6" role="status" aria-live="polite">
+      <Card className="p-4" role="status" aria-live="polite">
         <p className="text-sm font-semibold text-foreground">
           Menyiapkan timer belajar...
         </p>
@@ -381,49 +652,130 @@ export function StudyTimer() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Timer Fokus Belajar"
-        description="Atur ritme fokus dan istirahat. Tiap sesi selesai akan menambah menit belajar serta streak harianmu."
-      />
+    // Container Utama dengan penyesuaian untuk Zen Mode
+    <div className={`space-y-4 transition-all duration-500 ${isZenMode ? "fixed inset-0 z-50 flex flex-col justify-center overflow-y-auto bg-background p-4 sm:p-4" : ""}`}>
+      
+      {/* Sembunyikan Header jika Zen Mode aktif */}
+      {!isZenMode && (
+        <PageHeader
+          title=""
+          description=""
+        />
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="flex flex-col items-center p-6 text-center sm:p-8">
-          <div className="flex w-full items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground">
-              <Timer aria-hidden="true" className="size-4 text-primary" />
-              {phase === "work" ? "Mode Fokus" : "Mode Istirahat"}
-            </span>
-            <span className="text-xs font-semibold text-muted-foreground">
-              {workMin} menit / {breakMin} menit
-            </span>
-          </div>
+      <div className={`grid gap-4 ${isZenMode ? "grid-cols-1 max-w-2xl mx-auto w-full" : "lg:grid-cols-[1.15fr_0.85fr]"}`}>
+        
+        {/* KARTU UTAMA TIMER */}
+        <Card className={`flex flex-col items-center p-3 text-center sm:p-4 relative ${isZenMode ? "border-none shadow-none bg-transparent" : ""}`}>
+          
+          {/* Tombol Keluar Zen Mode (Hanya muncul saat Zen Mode) */}
+          {isZenMode && (
+            <button 
+              onClick={toggleZenMode}
+              aria-label="Keluar dari mode fokus"
+              className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Minimize className="size-6" />
+            </button>
+          )}
 
-          <div className="mt-4 w-full max-w-xs text-left">
-            <Field label="Subtes yang dipelajari" htmlFor="timer-subtes">
-              <Select
-                id="timer-subtes"
-                value={activeSubtes}
-                disabled={running}
-                onChange={(event) => {
-                  const next = event.target.value
-                  setStats((previous) => ({ ...previous, lastSubtes: next }))
-                }}
-              >
-                {SUBTES.map((subtes) => (
-                  <option key={subtes.id} value={subtes.id}>
-                    {subtes.singkat} - {subtes.nama}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
+          {/* Header dalam Kartu (Disembunyikan saat Zen Mode) */}
+          {!isZenMode && (
+            <>
+              <div className="flex w-full items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground">
+                  <Timer aria-hidden="true" className="size-4 text-primary" />
+                  {phase === "work" ? "Mode Fokus" : "Mode Istirahat"}
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {workMin}/ {breakMin}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleZenMode}
+                  aria-label="Buka mode fokus"
+                  title="Buka mode fokus"
+                >
+                  <Maximize aria-hidden="true" className="size-4" />
+                </Button>
+              </div>
 
-          <div className="relative mt-6 flex size-60 items-center justify-center sm:size-64">
+              <div className="mt-4 w-full max-w-xs text-left">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={openMaterialPicker}
+                  disabled={running}
+                  className="w-full"
+                >
+                  Apa yang akan dipelajari?
+                </Button>
+                {activeMaterialText ? (
+                  <div className="mt-3 space-y-2 rounded-md border border-border bg-background p-3 text-left">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      Target materi · {activeSubtesData.singkat}
+                    </p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {activeMaterialText}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {activeMaterialStatus === "paham"
+                        ? "Paham · 3/3"
+                        : activeMaterialStatus === "dipelajari"
+                          ? `Dipelajari · ${activeReviewCount}/3`
+                          : "Belum dipelajari · 0/3"}
+                    </p>
+                    <a
+                      href={`#materi/${activeSubtesData.id}`}
+                      className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                    >
+                      Lihat progres materi
+                    </a>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={scheduleActiveMaterial}
+                      className="min-h-11"
+                    >
+                      Tambahkan ke Rencana Belajar
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    Pilih subtes dan materi agar sesi fokusmu punya target yang jelas.
+                  </p>
+                )}
+                {selectionError ? (
+                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                    {selectionError}
+                  </p>
+                ) : null}
+                {progressError ? (
+                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                    {progressError}
+                  </p>
+                ) : null}
+                {planDraftError ? (
+                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                    {planDraftError}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
+
+          {/* Lingkaran Timer */}
+          <div className={`relative flex items-center justify-center transition-all duration-500 ${isZenMode ? "mt-0 size-56 min-[400px]:size-64 sm:size-96" : "mt-6 size-60 sm:size-64"}`}>
+            {/* Efek Glow di Zen Mode */}
+            {isZenMode && (
+               <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full z-0"></div>
+            )}
+
             <svg
               aria-hidden="true"
               viewBox="0 0 224 224"
-              className="absolute inset-0 size-full -rotate-90"
+              className="absolute inset-0 size-full -rotate-90 z-10"
             >
               <circle
                 cx="112"
@@ -431,7 +783,7 @@ export function StudyTimer() {
                 r={ringRadius}
                 fill="none"
                 stroke="var(--color-progress-track)"
-                strokeWidth="12"
+                strokeWidth={isZenMode ? "8" : "12"}
               />
               <circle
                 cx="112"
@@ -439,207 +791,271 @@ export function StudyTimer() {
                 r={ringRadius}
                 fill="none"
                 stroke={ringColor}
-                strokeWidth="12"
+                strokeWidth={isZenMode ? "8" : "12"}
                 strokeLinecap="round"
                 strokeDasharray={ringLength}
                 strokeDashoffset={ringOffset}
                 className="transition-[stroke-dashoffset] duration-500"
               />
             </svg>
+            
             <div
               role="timer"
               aria-label={`Sisa waktu ${formatClock(timeLeft)}`}
-              className="relative"
+              className="relative z-20"
             >
-              <p className="font-mono text-5xl font-bold leading-none tabular-nums text-foreground sm:text-6xl">
+              <p className={`font-mono font-bold leading-none tabular-nums text-foreground transition-all duration-500 ${isZenMode ? "text-7xl sm:text-9xl" : "text-4xl sm:text-6xl"}`}>
                 {formatClock(timeLeft)}
               </p>
-              <p className="mt-3 text-sm font-semibold text-muted-foreground">
-                {phase === "work" ? "Sedang fokus" : "Waktunya istirahat"}
+              <p className={`mt-3 font-semibold text-muted-foreground ${isZenMode ? "text-lg" : "text-sm"}`}>
+                {phase === "work" ? "Waktu Fokus" : "Waktu Istirahat"}
               </p>
             </div>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          {/* Tombol Kontrol */}
+          <div className={`flex flex-wrap items-center justify-center gap-3 ${isZenMode ? "mt-12" : "mt-7"}`}>
             {running ? (
-              <Button variant="primary" onClick={pause}>
-                <Pause aria-hidden="true" className="size-4" />
+              <Button variant="primary" onClick={pause} className={isZenMode ? "py-6 px-10 text-lg rounded-xl" : ""}>
+                <Pause aria-hidden="true" className={isZenMode ? "size-6 mr-2" : "size-4"} />
                 Jeda
               </Button>
             ) : (
-              <Button variant="primary" onClick={start}>
-                <Play aria-hidden="true" className="size-4" />
+              <Button variant="primary" onClick={start} className={isZenMode ? "py-6 px-10 text-lg rounded-xl" : ""}>
+                <Play aria-hidden="true" className={isZenMode ? "size-6 mr-2" : "size-4"} />
                 {startLabel}
               </Button>
             )}
-            <Button variant="secondary" onClick={reset}>
-              <RotateCcw aria-hidden="true" className="size-4" />
-              Reset sesi
-            </Button>
+            {!isZenMode && (
+              <Button variant="secondary" onClick={reset}>
+                <RotateCcw aria-hidden="true" className="size-4" />
+                Reset sesi
+              </Button>
+            )}
           </div>
 
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-5 flex min-h-12 max-w-md items-center justify-center text-sm leading-6 text-muted-foreground"
-          >
-            {announcement}
-          </p>
+          {!isZenMode && (
+            <>
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-5 flex min-h-12 max-w-md items-center justify-center text-sm leading-6 text-muted-foreground"
+              >
+                {announcement}
+              </p>
 
-          <div className="mt-4 w-full max-w-sm">
-            <Progress
-              value={progress}
-              label={`Progres ${phase === "work" ? "sesi belajar" : "istirahat"}`}
-              tone={phase === "work" ? "primary" : "success"}
-            />
-          </div>
+              <div className="mt-4 w-full max-w-sm">
+                <Progress
+                  value={progress}
+                  label={`Progres ${phase === "work" ? "sesi belajar" : "istirahat"}`}
+                  tone={phase === "work" ? "primary" : "success"}
+                />
+              </div>
+            </>
+          )}
         </Card>
 
-        <div className="space-y-6">
-          <Card className="p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-foreground">
-                  Konsistensi Belajar
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Streak dihitung dari hari dengan minimal satu sesi fokus
-                  tuntas.
-                </p>
+        {/* ========================================== */}
+        {/* SIDEBAR KANAN (DISEMBUNYIKAN SAAT ZEN MODE) */}
+        {/* ========================================== */}
+        {!isZenMode && (
+          <div className="space-y-4">
+            <Card className="p-3">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground">
+                    Streak Belajar
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Satu sesi fokus tuntas menambah streak satu hari.
+                  </p>
+                </div>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-strong">
+                  <Flame aria-hidden="true" className="size-5" />
+                </span>
               </div>
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-strong">
-                <Flame aria-hidden="true" className="size-5" />
-              </span>
-            </div>
 
-            <div className="mt-6 flex items-baseline gap-2">
-              <span className="font-mono text-4xl font-bold tabular-nums text-foreground">
-                {streak}
-              </span>
-              <span className="text-sm font-semibold text-muted-foreground">
-                hari streak
-              </span>
-            </div>
-
-            <dl className="mt-5 grid grid-cols-3 gap-3">
-              <div className="rounded-md bg-background p-3">
-                <dt className="text-xs text-muted-foreground">Fokus hari ini</dt>
-                <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
-                  {todayMinutes} mnt
-                </dd>
+              <div className="mt-6 flex items-baseline gap-2">
+                <span className="font-mono text-4xl font-black tabular-nums text-foreground sm:text-5xl">
+                  {streak}
+                </span>
+                <span className="text-sm font-semibold text-muted-foreground">
+                  hari streak
+                </span>
               </div>
-              <div className="rounded-md bg-background p-3">
-                <dt className="text-xs text-muted-foreground">Sesi tuntas</dt>
-                <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
-                  {todaySessions}
-                </dd>
-              </div>
-              <div className="rounded-md bg-background p-3">
-                <dt className="text-xs text-muted-foreground">7 hari terakhir</dt>
-                <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
-                  {weekTotal} mnt
-                </dd>
-              </div>
-            </dl>
-          </Card>
 
-          <Card className="p-6">
-            <h2 className="text-lg font-bold text-foreground">
-              Atur Durasi Sesi
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Jeda dulu sebelum ubah durasi biar sesi yang lagi jalan nggak
-              terpotong.
-            </p>
+              <dl className="mt-5 grid grid-cols-3 gap-3">
+                <div className="rounded-md bg-background p-3">
+                  <dt className="text-xs text-muted-foreground">Fokus hari ini</dt>
+                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                    {todayMinutes} mnt
+                  </dd>
+                </div>
+                <div className="rounded-md bg-background p-3">
+                  <dt className="text-xs text-muted-foreground">Sesi tuntas</dt>
+                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                    {todaySessions}
+                  </dd>
+                </div>
+                <div className="rounded-md bg-background p-3">
+                  <dt className="text-xs text-muted-foreground">7 hari terakhir</dt>
+                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                    {weekTotal} mnt
+                  </dd>
+                </div>
+              </dl>
+            </Card>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Field label="Fokus (menit)" htmlFor="work-min">
-                <Input
-                  id="work-min"
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={workMin}
-                  onChange={(event) =>
-                    updateSetting("workMin", event.target.value)
-                  }
-                  disabled={running}
-                />
-              </Field>
-              <Field label="Istirahat (menit)" htmlFor="break-min">
-                <Input
-                  id="break-min"
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={breakMin}
-                  onChange={(event) =>
-                    updateSetting("breakMin", event.target.value)
-                  }
-                  disabled={running}
-                />
-              </Field>
-            </div>
-          </Card>
-        </div>
+            <Card className="p-3">
+              <h2 className="text-lg font-bold text-foreground">
+                Set your focus
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+              </p>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <Field label="Focus" htmlFor="work-min">
+                  <Input
+                    id="work-min"
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={workMin}
+                    onChange={(event) =>
+                      updateSetting("workMin", event.target.value)
+                    }
+                    disabled={running}
+                  />
+                </Field>
+                <Field label="Break" htmlFor="break-min">
+                  <Input
+                    id="break-min"
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={breakMin}
+                    onChange={(event) =>
+                      updateSetting("breakMin", event.target.value)
+                    }
+                    disabled={running}
+                  />
+                </Field>
+              </div>
+            </Card>
+          </div>
+        )}
       </div>
 
-      <Card className="p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Ritme Belajar 7 Hari
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Semakin tinggi batang, makin banyak menit fokus yang tuntas di
-              hari itu.
-            </p>
-          </div>
-          <p className="text-xs font-semibold text-muted-foreground">
-            Total {weekTotal} menit
-          </p>
-        </div>
+      {/* CHART 7 HARI (DISEMBUNYIKAN SAAT ZEN MODE) */}
+      {!isZenMode && (
+        <>
+          <Card className="p-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-foreground">
+                  Ritme Belajar 7 Hari
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Tinggi grafik sejalan dengan lama waktu fokus belajarmu.
+                </p>
+              </div>
+              <p className="text-xs font-semibold text-muted-foreground">
+                Total {weekTotal} menit
+              </p>
+            </div>
 
-        <div className="mt-6">
-          <div aria-hidden="true" className="flex h-32 items-end gap-2 sm:gap-3">
-            {days.map((day, index) => {
-              const minutes = minutesByDay[index]
-              const height =
-                minutes === 0
-                  ? 0
-                  : Math.max(6, Math.round((minutes / maxMinutes) * 100))
-              return (
-                <div
-                  key={day.key}
-                  className="flex flex-1 flex-col items-center gap-2"
-                >
-                  <div className="relative flex h-24 w-full items-end overflow-hidden rounded-sm bg-background">
+            <div className="mt-6">
+              <div aria-hidden="true" className="flex h-32 items-end gap-2 sm:gap-3">
+                {days.map((day, index) => {
+                  const minutes = minutesByDay[index]
+                  const height =
+                    minutes === 0
+                      ? 0
+                      : Math.max(6, Math.round((minutes / maxMinutes) * 100))
+                  return (
                     <div
-                      className="w-full rounded-sm bg-primary-strong transition-[height] duration-300"
-                      style={{ height: `${height}%` }}
-                    />
-                  </div>
-                  <span className="text-[11px] font-semibold text-muted-foreground">
-                    {day.label}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-          <ul className="sr-only">
-            {days.map((day, index) => (
-              <li key={day.key}>
-                {day.label}: {minutesByDay[index]} menit belajar.
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
+                      key={day.key}
+                      className="flex flex-1 flex-col items-center gap-2"
+                    >
+                      <div className="relative flex h-24 w-full items-end overflow-hidden rounded-sm bg-background">
+                        <div
+                          className="w-full rounded-sm bg-primary-strong transition-[height] duration-300"
+                          style={{ height: `${height}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-semibold text-muted-foreground">
+                        {day.label}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </Card>
 
-      <p className="text-xs leading-5 text-muted-foreground">
-        Menit tercatat saat satu sesi fokus selesai penuh. Data timer dan streak
-        tersimpan di perangkat ini saja.
-      </p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Menit tercatat saat satu sesi fokus selesai penuh. Data timer dan streak
+            tersimpan di perangkat ini saja.
+          </p>
+        </>
+      )}
+
+      <Dialog
+        open={dialogOpen}
+        onClose={closeMaterialPicker}
+        title="Apa yang akan dipelajari?"
+        description="Pilih subtes dan satu materi sebagai target sesi fokus."
+      >
+        <form onSubmit={saveMaterialSelection} className="space-y-4">
+          <Field label={dialogSubtes.singkat} htmlFor="study-material-subtes">
+            <Select
+              id="study-material-subtes"
+              aria-label="Subtes"
+              value={dialogSubtes.id}
+              disabled={running}
+              onChange={(event) => {
+                setSelectionSubtesId(event.target.value)
+                setSelectionItemIndex(0)
+              }}
+            >
+              {SUBTES.map((subtes) => (
+                <option key={subtes.id} value={subtes.id}>
+                  {subtes.singkat} · {subtes.nama}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Materi" htmlFor="study-material-item">
+            <Select
+              id="study-material-item"
+              value={String(dialogItemIndex)}
+              disabled={running}
+              onChange={(event) => setSelectionItemIndex(Number(event.target.value))}
+            >
+              {dialogSubtes.items.map((item, index) => (
+                <option key={index} value={index}>
+                  {item}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {running ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              Jeda sesi fokus sebelum mengganti target materi.
+            </p>
+          ) : null}
+          {selectionError ? (
+            <p className="text-sm text-destructive-strong" role="alert">
+              {selectionError}
+            </p>
+          ) : null}
+          <div className="flex justify-end">
+            <Button type="submit" disabled={running}>
+              Simpan pilihan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   )
 }

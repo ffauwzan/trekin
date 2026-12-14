@@ -1,4 +1,4 @@
-export type Status = "belum" | "sedang" | "paham"
+export type Status = "belum" | "dipelajari" | "paham"
 
 export type Subtes = {
   id: string
@@ -10,11 +10,11 @@ export type Subtes = {
 
 export const STATUS_LABEL: Record<Status, string> = {
   belum: "Belum",
-  sedang: "Sedang dipelajari",
+  dipelajari: "Sedang dipelajari",
   paham: "Paham",
 }
 
-export const STATUS_ORDER: Status[] = ["belum", "sedang", "paham"]
+export const STATUS_ORDER: Status[] = ["belum", "dipelajari", "paham"]
 
 export const SUBTES: readonly Subtes[] = [
   {
@@ -154,6 +154,9 @@ export const SUBTES: readonly Subtes[] = [
 
 export const TOTAL_MATERI = SUBTES.reduce((sum, subtes) => sum + subtes.items.length, 0)
 
+/** Penanda entri lama untuk skor keseluruhan sesi tryout. */
+export const TRYOUT_OVERALL_TAG = "Keseluruhan"
+
 export const ALASAN_OPTIONS = [
   "Kurang teliti",
   "Lupa rumus",
@@ -165,12 +168,17 @@ export type Alasan = (typeof ALASAN_OPTIONS)[number]
 export const STORAGE_KEYS = {
   checklist: "trekin-checklist-v2",
   tryout: "trekin-tryout-v2",
+  weeklyPlan: "trekin_weekly_plan_v2",
+  weeklyPlanDraft: "trekin-weekly-plan-draft",
   timer: "trekin-timer",
   timerSession: "trekin-timer-session",
   timerSettings: "trekin-timer-settings",
+  studyMaterial: "trekin-study-material",
   target: "trekin-target",
   errors: "trekin-error-log",
   theme: "trekin-theme",
+  pinnedSubtes: "trekin-pinned-subtes",
+  pinnedMateri: "trekin-pinned-materi",
 } as const
 
 export const DATA_EVENT = "trekin:data-changed"

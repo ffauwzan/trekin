@@ -23,32 +23,32 @@ const SUBTES_STARTER_GUIDE: Record<
   { focus: string; firstStep: string }
 > = {
   PU: {
-    focus: "Silogisme, deduksi/induksi, dan hubungan sebab-akibat.",
-    firstStep: "Kerjakan 8 soal penalaran logis lalu cek pola jebakan opsi.",
+    focus: "Deduksi dan Induksi.",
+    firstStep: "Kerjakan 8 soal penalaran.",
   },
   PPU: {
-    focus: "Makna kata konteks, sinonim/antonim, dan frasa idiomatik.",
-    firstStep: "Baca 2 paragraf pendek dan catat istilah baru yang muncul.",
+    focus: "Makna kata konteks dan frasa idiomatik.",
+    firstStep: "Baca 2 paragraf dan catat istilah baru.",
   },
   PBM: {
-    focus: "Ejaan (PUEBI/EYD), tanda baca, kalimat efektif, dan struktur paragraf.",
-    firstStep: "Latihan 10 soal perbaikan kalimat dan periksa alasan aturan bakunya.",
+    focus: "PUEBI/EYD, kalimat efektif, dan struktur paragraf.",
+    firstStep: "Latihan 10 soal perbaikan kalimat dan periksa aturan bakunya.",
   },
   PK: {
-    focus: "Aljabar dasar, persamaan, pecahan, dan logika angka cepat.",
-    firstStep: "Selesaikan 6 soal hitungan tanpa kalkulator dalam batas 10 menit.",
+    focus: "Aljabar dasar dan logika angka cepat.",
+    firstStep: "Selesaikan 6 soal tanpa kalkulator dalam batas 10 menit.",
   },
   LBI: {
-    focus: "Ide pokok, simpulan tersirat, dan argumen penulis pada teks panjang.",
-    firstStep: "Baca 1 teks opini dan rangkum inti tiap paragraf dalam 1 kalimat.",
+    focus: "Ide pokok dan argumen penulis pada teks panjang.",
+    firstStep: "Baca 1 teks dan rangkum tiap paragraf dalam 1 kalimat.",
   },
   LBE: {
-    focus: "Main idea, inference, vocabulary in context, dan tone penulis.",
-    firstStep: "Baca 1 passage bahasa Inggris lalu tandai kalimat kunci tiap paragraf.",
+    focus: "Main idea, vocabulary in context, dan tone penulis.",
+    firstStep: "Baca 1 teks lalu tandai kalimat kunci tiap paragraf.",
   },
   PM: {
-    focus: "Penerapan konsep matematika ke soal cerita, grafik, dan peluang.",
-    firstStep: "Pilih 3 soal cerita, gambar sketsanya dulu, baru hitung angkanya.",
+    focus: "Penerapan konsep matematika ke soal cerita.",
+    firstStep: "Pilih 3 soal cerita, gambar sketsa, lalu hitung angkanya.",
   },
 }
 
@@ -179,7 +179,7 @@ export function StreakPanel({
   return (
     <div
       className={cn(
-        "flex h-full flex-col justify-between gap-4 rounded-xl border p-5 sm:p-6",
+        "flex h-full flex-col justify-between gap-3 rounded-xl border p-3 sm:p-4",
         isLit
           ? "border-warning/30 bg-warning-soft/45"
           : "border-border bg-surface"
@@ -191,7 +191,7 @@ export function StreakPanel({
             <Flame className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Streak Belajar · {label}</span>
           </div>
-          <p className="font-mono text-3xl font-bold leading-none tabular-nums text-foreground">
+          <p className="font-mono text-4xl font-black leading-none tabular-nums text-foreground">
             {streakDays}{" "}
             <span className="font-sans text-sm font-semibold text-muted-foreground">
               hari
@@ -222,7 +222,7 @@ export function StreakPanel({
             recommendations.map((sub) => (
               <a
                 key={sub.id}
-                href={`#timer/${sub.id}`}
+                href={`#deep-learning/${sub.id}`}
                 className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
               >
                 <span>
@@ -233,7 +233,7 @@ export function StreakPanel({
             ))
           ) : (
             <a
-              href="#timer"
+              href="#deep-learning"
               className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg bg-primary-strong px-4 py-2 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
             >
               <span>Mulai Sesi Fokus</span>
@@ -274,9 +274,9 @@ export function OverviewSparkSection({
   return (
     <section
       aria-labelledby="starter-subtes-heading"
-      className="rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6"
+      className="rounded-xl border border-border bg-surface p-3 shadow-card sm:p-4"
     >
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
         
         {/* Sisi Kiri: Informasi & Pemilihan Subtes */}
         <div className="space-y-4 lg:col-span-5">
@@ -501,7 +501,7 @@ export function OverviewSparkSection({
                 </a>
               )}
               <a
-                href={`#timer/${currentSubtes.id}`}
+                href={`#deep-learning/${currentSubtes.id}`}
                 className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-5 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
               >
                 <span>Sesi fokus {currentSubtes.singkat}</span>

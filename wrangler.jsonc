@@ -1,0 +1,10 @@
+{
+  // Konfigurasi Cloudflare Pages untuk aplikasi Trekin
+  "$schema": "https://schemas.wrangler.dev/config.json",
+  "name": "trekin",
+  "compatibility_date": "2026-12-14",
+  "pages_build_output_dir": ".next",
+  "observability": {
+    "enabled": true
+  }
+}

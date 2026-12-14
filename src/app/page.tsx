@@ -1,74 +1,895 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { AppShell } from "@/components/layout/app-shell"
-import { AppErrorBoundary } from "@/components/error-boundary"
-import { Overview } from "@/components/features/overview"
-import { ChecklistMateri } from "@/components/features/checklist-materi"
-import { TryoutTracker } from "@/components/features/tryout-tracker"
-import { StudyTimer } from "@/components/features/study-timer"
-import { CountdownPTN } from "@/components/features/countdown-ptn"
-import { ErrorLog } from "@/components/features/error-log"
-import { routeFromHash, type Route } from "@/lib/routes"
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Landmark,
+  Menu,
+  TrendingUp,
+  Trophy,
+  Target,
+  User,
+  X,
+} from "lucide-react"
+import { STORAGE_KEYS } from "@/lib/constants"
+import { DEFAULT_TARGET_DATE } from "@/lib/types"
+import {
+  isKnownHash,
+  onboardingDestination,
+  routeFromHash,
+  safeNextPath,
+  type Route,
+} from "@/lib/routes"
+import {
+  DATE_KEY_MAX,
+  DATE_KEY_MIN,
+  cn,
+  isDateWithin,
+} from "@/lib/utils"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { AboutSection } from "@/components/features/about-section"
+import { TrekinFooter } from "@/components/layout/trekin-footer"
 
-const ROUTE_META: Record<
-  Route,
-  { title: string; Component: React.ComponentType }
-> = {
-  ringkasan: { title: "Ringkasan progres", Component: Overview },
-  materi: { title: "Progres materi", Component: ChecklistMateri },
-  tryout: { title: "Riwayat skor tryout", Component: TryoutTracker },
-  timer: { title: "Timer fokus", Component: StudyTimer },
-  target: { title: "Hitung mundur PTN", Component: CountdownPTN },
-  catatan: { title: "Catatan soal salah", Component: ErrorLog },
+type OnboardingData = {
+  name: string
+  campus: string
+  major: string
+  score: string
+  date: string
 }
 
-export default function Dashboard() {
-  const [route, setRoute] = useState<Route>("ringkasan")
-  const firstRender = useRef(true)
+type FieldErrors = Partial<Record<keyof OnboardingData, string>>
+
+const NEXT_ROUTE_LABEL: Record<Route, string> = {
+  today: "Today's Focus",
+  ringkasan: "Ringkasan",
+  rencana: "Rencana Belajar",
+  materi: "Materi",
+  tryout: "Tryout",
+  "deep-learning": "Deep Learning",
+  catatan: "Jurnal pribadi",
+  profil: "Profil belajar",
+  konsultasi: "Konsultasi",
+}
+
+const NAV_LINKS = [
+  { label: "Beranda", href: "#beranda" },
+  { label: "Fitur", href: "#fitur" },
+  { label: "Konsultasi", href: "#konsultasi" },
+  { label: "FAQ", href: "#faq" },
+]
+
+const FEATURES = [
+  {
+    icon: Target,
+    title: "1. Tetapkan target",
+    description:
+      "Isi kampus, jurusan, dan skor target. Tanggal UTBK bisa diperbarui kapan saja di profil.",
+  },
+  {
+    icon: CalendarDays,
+    title: "2. Susun rencana belajar",
+    description:
+      "Buat misi mingguan per subtes dan pilih kegiatan: belajar materi, latihan, tryout, atau review.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "3. Pelajari 77 materi",
+    description:
+      "Tandai penguasaan materi di 7 subtes dan gunakan pengingat review untuk topik yang perlu diulang.",
+  },
+  {
+    icon: TrendingUp,
+    title: "4. Ukur progres",
+    description:
+      "Catat skor tryout per subtes, lihat trennya, lalu evaluasi kesiapan terhadap target kampusmu.",
+  },
+  {
+    icon: Clock,
+    title: "5. Fokus dan evaluasi",
+    description:
+      "Gunakan timer untuk menjaga ritme belajar dan jurnal untuk mencatat serta meninjau kesalahan.",
+  },
+]
+
+const FAQS = [
+  {
+    q: "Apakah data target dan progres saya tersimpan?",
+    a: "Ya, seluruh target PTN, progres materi, skor tryout, dan catatan soal tersimpan otomatis di penyimpanan lokal browser perangkatmu tanpa perlu akun berbayar.",
+  },
+  {
+    q: "Bisakah saya mengubah target kampus atau skor nanti?",
+    a: "Tentu. Setelah masuk ke dashboard, kamu bisa memperbarui kampus tujuan, jurusan, skor aman, maupun tanggal UTBK kapan saja di menu Target.",
+  },
+  {
+    q: "Siapa saja yang cocok menggunakan Trekin?",
+    a: "Siswa kelas 12, gap year, maupun pejuang SNBT 2027 yang ingin memantau kesiapan belajar secara terstruktur dalam satu tempat.",
+  },
+]
+
+function nextRouteLabel(nextPath: string | null): string {
+  const destination = onboardingDestination(nextPath)
+  const hash = destination.includes("#")
+    ? destination.slice(destination.indexOf("#"))
+    : ""
+  if (hash === "" || hash === "#ringkasan") return "Ringkasan"
+  return NEXT_ROUTE_LABEL[routeFromHash(hash)] ?? "Profil belajar"
+}
+
+// Task 3: rounded-xl → rounded-lg (8px), border-input → border-[#E2E5E9] dark:border-input
+// text-base (16px) wajib: di bawah 16px iOS Safari otomatis zoom saat fokus.
+const COMPACT_INPUT_CLASS =
+  "h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 dark:border-input"
+
+const subscribeToHydration = () => () => {}
+
+function hasText(value: unknown): string | null {
+  if (typeof value === "string" && value.trim() !== "") return value
+  if (typeof value === "number" && Number.isFinite(value)) return String(value)
+  return null
+}
+
+function readCompleted(): boolean {
+  try {
+    const saved = localStorage.getItem("trekin_onboarding")
+    if (!saved) return false
+    return Boolean(JSON.parse(saved)?.completed)
+  } catch {
+    return false
+  }
+}
+
+export default function LandingPage() {
+  const router = useRouter()
+
+  const [data, setData] = useState<OnboardingData>({
+    name: "",
+    campus: "",
+    major: "",
+    score: "",
+    date: DEFAULT_TARGET_DATE,
+  })
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [saveError, setSaveError] = useState("")
+  const [isEntering, setIsEntering] = useState(false)
+  const [nextPath, setNextPath] = useState<string | null>(null)
+  const [isCompleted, setIsCompleted] = useState(false)
+  const [storageBlocked, setStorageBlocked] = useState(false)
+  const [showMissingNotice, setShowMissingNotice] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false
+  )
 
   useEffect(() => {
-    if ("scrollRestoration" in history) {
-      history.scrollRestoration = "manual"
-    }
-    const applyHash = () => {
-      if (window.location.hash === "#konten") {
-        document.getElementById("konten")?.focus({ preventScroll: true })
-        return
+    let destination: string | null = null
+    try {
+      const params = new URLSearchParams(window.location.search)
+      destination = safeNextPath(params.get("next"))
+      if (!destination && isKnownHash(window.location.hash)) {
+        destination = `/overview${window.location.hash}`
       }
-      setRoute(routeFromHash(window.location.hash))
+    } catch {
+      destination = null
     }
-    applyHash()
-    window.addEventListener("hashchange", applyHash)
-    return () => window.removeEventListener("hashchange", applyHash)
-  }, [])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tujuan redirect hanya bisa dibaca setelah hidrasi
+    setNextPath(destination)
 
-  useEffect(() => {
-    const { title } = ROUTE_META[route]
-    document.title = `${title} — Trekin`
-
-    if (firstRender.current) {
-      firstRender.current = false
+    try {
+      localStorage.getItem("trekin_onboarding")
+    } catch {
+      setStorageBlocked(true)
       return
     }
 
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" })
-    document.getElementById("konten")?.focus({ preventScroll: true })
-  }, [route])
+    try {
+      const saved = localStorage.getItem("trekin_onboarding")
+      if (!saved) return
+      const parsed = JSON.parse(saved)
+      if (!parsed?.data) return
 
-  const Active = useMemo(
-    () => ROUTE_META[route].Component,
-    [route]
-  )
+      const completed = Boolean(parsed?.completed)
+      setIsCompleted(completed)
+
+      if (completed && destination) {
+        router.replace(destination)
+        return
+      }
+
+      let date = String(parsed.data.date || "")
+      if (date === "") {
+        const rawTarget = localStorage.getItem(STORAGE_KEYS.target)
+        if (rawTarget) {
+          const target = JSON.parse(rawTarget)
+          if (typeof target?.targetDate === "string") date = target.targetDate
+        }
+      }
+      if (date === "") date = DEFAULT_TARGET_DATE
+
+      setData({
+        name: String(parsed.data.name || ""),
+        campus: String(parsed.data.campus || ""),
+        major: String(parsed.data.major || ""),
+        score: String(parsed.data.score || ""),
+        date,
+      })
+    } catch {
+      localStorage.removeItem("trekin_onboarding")
+    }
+  }, [router])
+
+  const handleChange = (field: keyof OnboardingData, rawValue: string) => {
+    if (field === "score" && rawValue !== "" && !/^\d*$/.test(rawValue)) return
+
+    const updated = { ...data, [field]: rawValue }
+    setData(updated)
+    setSaveError("")
+    setErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+
+    try {
+      localStorage.setItem(
+        "trekin_onboarding",
+        JSON.stringify({ data: updated, completed: readCompleted() })
+      )
+    } catch {
+      // localStorage bisa penuh atau diblokir. Submit tetap memberi peringatan.
+    }
+  }
+
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {}
+    if (data.name.trim() === "") next.name = "Isi nama panggilan dulu."
+    if (data.campus.trim() === "") next.campus = "Isi kampus PTN tujuan."
+    if (data.major.trim() === "") next.major = "Isi jurusan yang dituju."
+    if (data.score.trim() === "") {
+      next.score = "Isi target skor UTBK."
+    } else if (Number(data.score) > 1000) {
+      next.score = "Skor UTBK maksimal 1000."
+    }
+    return next
+  }
+
+  const handleGoToDashboard = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const nextErrors = validate()
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
+      const first = Object.keys(nextErrors)[0]
+      document.getElementById(`onboarding-${first}`)?.focus()
+      return
+    }
+
+    setErrors({})
+    setSaveError("")
+    setIsEntering(true)
+
+    const profile: OnboardingData = {
+      name: data.name.trim(),
+      campus: data.campus.trim(),
+      major: data.major.trim(),
+      score: data.score.trim(),
+      date: data.date,
+    }
+
+    try {
+      localStorage.setItem(
+        "trekin_onboarding",
+        JSON.stringify({ data: profile, completed: true })
+      )
+
+      let existing: Record<string, unknown> = {}
+      const rawTarget = localStorage.getItem(STORAGE_KEYS.target)
+      if (rawTarget) {
+        const parsed = JSON.parse(rawTarget)
+        if (parsed && typeof parsed === "object") {
+          existing = parsed as Record<string, unknown>
+        }
+      }
+
+      const existingDate =
+        typeof existing.targetDate === "string" &&
+        isDateWithin(existing.targetDate, DATE_KEY_MIN, DATE_KEY_MAX)
+          ? existing.targetDate
+          : null
+
+      const target = {
+        ...existing,
+        targetDate: profile.date || existingDate || DEFAULT_TARGET_DATE,
+        kampus: profile.campus || hasText(existing.kampus) || "",
+        jurusan: profile.major || hasText(existing.jurusan) || "",
+        skorAman: profile.score || hasText(existing.skorAman) || "",
+      }
+
+      localStorage.setItem(STORAGE_KEYS.target, JSON.stringify(target))
+    } catch {
+      setIsEntering(false)
+      setSaveError(
+        "Data belum bisa disimpan di browser ini. Periksa ruang penyimpanan lalu coba lagi."
+      )
+      return
+    }
+
+    router.push(onboardingDestination(nextPath))
+  }
+
+  const focusFirstEmpty = () => {
+    const fields: (keyof OnboardingData)[] = [
+      "name",
+      "campus",
+      "major",
+      "score",
+    ]
+    const missing = fields.find((field) => data[field].trim() === "")
+    if (!missing) {
+      setShowMissingNotice(true)
+      document.getElementById("onboarding-submit")?.focus()
+      return
+    }
+    setShowMissingNotice(true)
+    const element = document.getElementById(`onboarding-${missing}`)
+    element?.scrollIntoView({ block: "center", behavior: "smooth" })
+    element?.focus({ preventScroll: true })
+  }
+
+  const handleHeaderAction = () => {
+    if (isCompleted) {
+      router.push(onboardingDestination(nextPath))
+      return
+    }
+    const el = document.getElementById("onboarding-name")
+    el?.scrollIntoView({ block: "center", behavior: "smooth" })
+    el?.focus({ preventScroll: true })
+  }
+
+  if (isEntering) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--color-landing)]">
+        <p className="animate-pulse text-muted-foreground">
+          Mempersiapkan dashboard...
+        </p>
+      </main>
+    )
+  }
 
   return (
-    <AppShell activeRoute={route}>
-      <div role="status" aria-live="polite" className="sr-only">
-        {ROUTE_META[route].title}
+    <div
+      id="beranda"
+      className="min-h-dvh overflow-x-hidden bg-[var(--color-landing)] font-sans text-foreground selection:bg-primary-soft"
+    >
+      {/* ── Hero canvas: ilustrasi full-bleed selebar layar ────────────────
+          Navbar, card, dan teks duduk di atas satu ilustrasi yang menempel
+          dasar kanvas. Rasio aset 2548:1536 → di 1274px tingginya 768px.
+          lg:pb-56 menyisakan ruang bawah; lg:min-h menjaga ilustrasi utuh
+          di layar lebar saat tinggi konten lebih pendek dari gambar.
+      ─────────────────────────────────────────────────────────────────────── */}
+      <div className="relative w-full overflow-hidden bg-[var(--color-landing)] lg:min-h-[60.3vw] lg:pb-56">
+        {/* ── Navbar ───────────────────────────────────────────────────────── */}
+        {/* Lebar header disamakan dengan konten (max-w-6xl) supaya logo dan
+            tombol tidak menggantung di tengah pada layar lebar. */}
+        <header className="relative z-20 mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-5">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="#beranda"
+              className="inline-flex min-h-11 items-center text-xl font-extrabold tracking-tight text-foreground sm:text-2xl"
+            >
+              Trekin<span className="text-primary">.</span>
+            </Link>
+
+            {/* Desktop nav — tampil mulai 1024px */}
+            <nav
+              aria-label="Navigasi utama"
+              className="hidden items-center gap-7 lg:flex"
+            >
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleHeaderAction}
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {isCompleted ? "Buka Dashboard" : "Masuk / Daftar"}
+              </button>
+            </nav>
+
+            {/* Mobile controls — tampil di bawah 1024px */}
+            <div className="flex items-center gap-1.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
+                aria-expanded={mobileMenuOpen}
+                className="inline-flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {mobileMenuOpen ? (
+                  <X className="size-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="size-5" aria-hidden="true" />
+                )}
+              </button>
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleHeaderAction}
+                aria-label={isCompleted ? "Buka dashboard" : "Masuk atau daftar"}
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <User className="size-4" aria-hidden="true" />
+                <span className="hidden min-[380px]:inline">{isCompleted ? "Dashboard" : "Masuk"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile dropdown menu — tampil di bawah 1024px */}
+          {mobileMenuOpen ? (
+            <nav
+              aria-label="Navigasi mobile"
+              className="mt-3 flex flex-col gap-1 rounded-2xl border border-border bg-card p-3 shadow-card lg:hidden"
+            >
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-primary-soft hover:text-primary"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+        </header>
+
+        {/* ── Konten hero: card form + teks ──────────────────────────────────
+            Mobile: teks → card. Desktop: card di atas, teks di kiri bawah.
+        ─────────────────────────────────────────────────────────────────────── */}
+        <main className="relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+          <div className="flex flex-col">
+
+            {/* ── Card form: mobile order-2, desktop order-1 ───────────────── */}
+            <section
+              aria-label="Form target persiapan SNBT"
+              className="order-2 mt-7 lg:order-1 lg:mt-0"
+            >
+              <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-card sm:p-6">
+                {storageBlocked ? (
+                  <div
+                    role="alert"
+                    className="mb-4 rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm leading-6 text-destructive-strong"
+                  >
+                    Browser ini memblokir penyimpanan lokal. Matikan mode privat
+                    atau izinkan cookies untuk situs ini, lalu muat ulang halaman.
+                    Tanpa itu, dashboard tidak bisa menyimpan targetmu.
+                  </div>
+                ) : null}
+
+                {!storageBlocked && nextPath && !isCompleted ? (
+                  <div
+                    role="status"
+                    className="mb-4 rounded-xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm leading-6 text-foreground"
+                  >
+                    <p className="font-semibold">
+                      Tinggal satu langkah ke {nextRouteLabel(nextPath)}.
+                    </p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      Dashboard butuh target dulu. Setelah data ini tersimpan,
+                      kamu langsung dibawa ke halaman yang tadi kamu buka.
+                    </p>
+                  </div>
+                ) : null}
+
+                {showMissingNotice && !storageBlocked ? (
+                  <div
+                    role="status"
+                    className="mb-4 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm leading-6 text-foreground"
+                  >
+                    {isCompleted
+                      ? "Datamu sudah lengkap."
+                      : "Masih ada data yang kosong. Lengkapi dulu supaya dashboard bisa dibuka."}
+                  </div>
+                ) : null}
+
+                <h2 className="mb-4 text-sm font-bold text-foreground sm:text-base">
+                  {data.name.trim()
+                    ? `Hai, ${data.name.trim()}! Isi data untuk memulai:`
+                    : "Hai, Pejuang PTN! Isi data untuk memulai:"}
+                </h2>
+
+                <form onSubmit={handleGoToDashboard} noValidate>
+                  {/*
+                    Form memakai satu kolom di ponsel, dua kolom di layar
+                    yang lebih lebar, lalu satu baris pada desktop.
+                  */}
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.15fr_1.2fr_0.95fr_auto] lg:items-start lg:gap-3">
+
+                    {/* Nama Panggilan — col 1 mobile, col 1 desktop */}
+                    <div>
+                      <label
+                        htmlFor="onboarding-name"
+                        className="mb-1.5 block text-xs font-semibold text-foreground/85"
+                      >
+                        Nama Panggilan
+                      </label>
+                      <div className="relative">
+                        <User
+                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="onboarding-name"
+                          type="text"
+                          value={data.name}
+                          onChange={(event) =>
+                            handleChange("name", event.target.value)
+                          }
+                          placeholder="Cth: Sari"
+                          aria-invalid={errors.name ? true : undefined}
+                          aria-describedby={
+                            errors.name ? "onboarding-name-error" : undefined
+                          }
+                          className={cn(
+                            COMPACT_INPUT_CLASS,
+                            "pl-9",
+                            errors.name &&
+                              "border-destructive focus:border-destructive focus:ring-destructive/30"
+                          )}
+                        />
+                      </div>
+                      {errors.name ? (
+                        <p
+                          id="onboarding-name-error"
+                          className="mt-1 text-xs font-medium text-destructive-strong"
+                        >
+                          {errors.name}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {/* Kampus PTN — col 2 mobile, col 2 desktop */}
+                    <div>
+                      <label
+                        htmlFor="onboarding-campus"
+                        className="mb-1.5 block text-xs font-semibold text-foreground/85"
+                      >
+                        Kampus PTN
+                      </label>
+                      <div className="relative">
+                        <Landmark
+                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="onboarding-campus"
+                          type="text"
+                          value={data.campus}
+                          onChange={(event) =>
+                            handleChange("campus", event.target.value)
+                          }
+                          placeholder="Cth: UI, UGM, ITB"
+                          aria-invalid={errors.campus ? true : undefined}
+                          aria-describedby={
+                            errors.campus ? "onboarding-campus-error" : undefined
+                          }
+                          className={cn(
+                            COMPACT_INPUT_CLASS,
+                            "pl-9",
+                            errors.campus &&
+                              "border-destructive focus:border-destructive focus:ring-destructive/30"
+                          )}
+                        />
+                      </div>
+                      {errors.campus ? (
+                        <p
+                          id="onboarding-campus-error"
+                          className="mt-1 text-xs font-medium text-destructive-strong"
+                        >
+                          {errors.campus}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {/* Jurusan — col 1 mobile (baris 2), col 3 desktop */}
+                    <div>
+                      <label
+                        htmlFor="onboarding-major"
+                        className="mb-1.5 block text-xs font-semibold text-foreground/85"
+                      >
+                        Jurusan
+                      </label>
+                      <div className="relative">
+                        <BookOpen
+                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="onboarding-major"
+                          type="text"
+                          value={data.major}
+                          onChange={(event) =>
+                            handleChange("major", event.target.value)
+                          }
+                          placeholder="Cth: Ilmu Komputer"
+                          aria-invalid={errors.major ? true : undefined}
+                          aria-describedby={
+                            errors.major ? "onboarding-major-error" : undefined
+                          }
+                          className={cn(
+                            COMPACT_INPUT_CLASS,
+                            "pl-9",
+                            errors.major &&
+                              "border-destructive focus:border-destructive focus:ring-destructive/30"
+                          )}
+                        />
+                      </div>
+                      {errors.major ? (
+                        <p
+                          id="onboarding-major-error"
+                          className="mt-1 text-xs font-medium text-destructive-strong"
+                        >
+                          {errors.major}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {/* Target Skor — col 2 mobile (baris 2), col 4 desktop */}
+                    <div>
+                      <label
+                        htmlFor="onboarding-score"
+                        className="mb-1.5 block text-xs font-semibold text-foreground/85"
+                      >
+                        Target Skor
+                      </label>
+                      <div className="relative">
+                        <Trophy
+                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="onboarding-score"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={data.score}
+                          onChange={(event) =>
+                            handleChange("score", event.target.value)
+                          }
+                          placeholder="Cth: 750"
+                          aria-invalid={errors.score ? true : undefined}
+                          aria-describedby={
+                            errors.score ? "onboarding-score-error" : undefined
+                          }
+                          className={cn(
+                            COMPACT_INPUT_CLASS,
+                            "pl-9",
+                            errors.score &&
+                              "border-destructive focus:border-destructive focus:ring-destructive/30"
+                          )}
+                        />
+                      </div>
+                      {errors.score ? (
+                        <p
+                          id="onboarding-score-error"
+                          className="mt-1 text-xs font-medium text-destructive-strong"
+                        >
+                          {errors.score}
+                        </p>
+                      ) : null}
+                    </div>
+
+
+                    {/* Tombol Submit — col 2 mobile (baris 3, sejajar Tanggal), col 6 desktop
+                        Task 2: wrapper tidak memiliki col-span-2; flex flex-col justify-end
+                        memastikan tombol sejajar bawah dengan input date di desktop.
+                        Task 3: rounded-xl → rounded-lg pada tombol submit.
+                    */}
+                    <div className="flex flex-col justify-end lg:pt-[22px]">
+                      <button
+                        id="onboarding-submit"
+                        type="submit"
+                        disabled={!isHydrated}
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:w-auto"
+                      >
+                        <span>Mulai Sekarang</span>
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {saveError ? (
+                    <p
+                      role="alert"
+                      className="mt-3 text-sm font-medium text-destructive-strong"
+                    >
+                      {saveError}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-3 flex justify-center lg:justify-end">
+                    <p className="flex flex-wrap items-center justify-center gap-1 text-xs text-muted-foreground lg:justify-end">
+                      {isCompleted
+                        ? "Targetmu sudah tersimpan."
+                        : "Sudah pernah mengisi target?"}{" "}
+                      {isCompleted ? (
+                        <Link
+                          href={onboardingDestination(nextPath)}
+                          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          Lanjutkan ke {nextRouteLabel(nextPath)}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={focusFirstEmpty}
+                          className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        >
+                          Isi target dulu
+                        </button>
+                      )}
+                    </p>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            {/* ── Teks hero: mobile order-1, desktop di bawah card ──────────── */}
+            <div className="order-1 max-w-lg lg:order-2 lg:mt-10">
+              <h1 className="text-[32px] font-extrabold leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-[46px]">
+                Persiapan SNBT{" "}
+                <span className="lg:block">{" "}
+                  <span className="text-primary">lebih terarah</span>
+                </span>
+              </h1>
+              <p className="mt-4 max-w-[480px] text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+                Atur target, susun rencana, pantau progres, dan evaluasi dalam
+                satu alur belajar.
+              </p>
+              <a
+                href="#fitur"
+                className="group mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
+              >
+                <span>Pelajari Cara Kerja</span>
+                <ArrowRight
+                  className="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </a>
+            </div>
+          </div>
+        </main>
+
+        {/* ── Ilustrasi kampus full-bleed ────────────────────────────────────
+            Mobile: mengalir tepat di bawah card (urutan terakhir).
+            Desktop: menempel dasar kanvas, di belakang card & headline.
+            Mask atas memudarkan langit agar menyatu dengan latar.
+        ─────────────────────────────────────────────────────────────────────── */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none z-0 w-full select-none lg:absolute lg:inset-x-0 lg:bottom-0"
+        >
+          <Image
+            src="/images/campus-hero.webp"
+            alt=""
+            width={2548}
+            height={1536}
+            priority
+            unoptimized
+            sizes="100vw"
+            className="block h-auto w-full lg:[mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_100%)] dark:opacity-[0.18] dark:saturate-[1.2]"
+          />
+        </div>
       </div>
-      <AppErrorBoundary>
-        <Active />
-      </AppErrorBoundary>
-    </AppShell>
+
+      {/* ── Fitur / Cara Kerja Section ───────────────────────────────────── */}
+      <section
+        id="fitur"
+        aria-labelledby="fitur-heading"
+        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+      >
+        <div className="mb-6 max-w-2xl sm:mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Cara Kerja Trekin
+          </p>
+          <h2
+            id="fitur-heading"
+            className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+          >
+            Semua persiapan SNBT dalam satu alur yang jelas
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature) => {
+            const Icon = feature.icon
+            return (
+              <div
+                key={feature.title}
+                className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6"
+              >
+                <div className="mb-4 inline-flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                  <Icon className="size-5" aria-hidden="true" />
+                </div>
+                <h3 className="text-base font-bold text-foreground">
+                  {feature.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {feature.description}
+                </p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* ── Konsultasi ───────────────────────────────────────────────────── */}
+      <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <AboutSection />
+      </div>
+
+      {/* ── FAQ Section ──────────────────────────────────────────────────── */}
+      <section
+        id="faq"
+        aria-labelledby="faq-heading"
+        className="mx-auto max-w-6xl px-4 pb-14 sm:px-6"
+      >
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            FAQ
+          </p>
+          <h2
+            id="faq-heading"
+            className="mt-1.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+          >
+            Pertanyaan yang Sering Diajukan
+          </h2>
+          <div className="mt-4 divide-y divide-border">
+            {FAQS.map((item) => (
+              <details key={item.q} className="group py-1 first:pt-0 last:pb-0">
+                <summary className="flex min-h-12 list-none items-center justify-between gap-4 py-3 text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base">
+                  <span>{item.q}</span>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-lg leading-none text-muted-foreground transition-transform duration-150 group-open:rotate-45"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="pb-4 pr-10 text-sm leading-relaxed text-muted-foreground">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <TrekinFooter />
+    </div>
   )
 }

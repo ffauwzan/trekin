@@ -1,23 +1,32 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react"
+import { useEffect, useMemo, useState, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import { AppShell } from "@/components/layout/app-shell"
 import { AppErrorBoundary } from "@/components/error-boundary"
 import { Overview } from "@/components/features/overview"
-import { FlowGuide } from "@/components/features/flow-guide"
+import { WeeklyPlanFull } from "@/components/features/weekly-plan-full"
+import { TodayPage } from "@/app/today/page"
 import { ChecklistMateri } from "@/components/features/checklist-materi"
 import { TryoutTracker } from "@/components/features/tryout-tracker"
 import { StudyTimer } from "@/components/features/study-timer"
-import { CountdownPTN } from "@/components/features/countdown-ptn"
-import { ErrorLog } from "@/components/features/error-log"
-import { routeFromHash, subtesFromHash, type Route } from "@/lib/routes"
+import { JurnalPribadi } from "@/components/features/jurnal-pribadi"
+import { TrekinProfile } from "@/components/features/trekin-profile"
+import { Consultation } from "@/components/features/consultation"
+import {
+  migrateLegacyHash,
+  routeFromHash,
+  subtesFromHash,
+  type Route,
+} from "@/lib/routes"
 
 const OVERVIEW_PATH = "/overview"
 
 function nextPathAfterOnboarding(): string {
   const hash =
-    typeof window === "undefined" ? "" : window.location.hash.trim()
+    typeof window === "undefined"
+      ? ""
+      : migrateLegacyHash(window.location.hash.trim())
   // `#konten` cuma tautan lompat ke konten, bukan halaman tersendiri.
   return hash !== "" && hash !== "#konten"
     ? `${OVERVIEW_PATH}${hash}`
@@ -28,13 +37,15 @@ const ROUTE_META: Record<
   Route,
   { title: string; Component: ComponentType<{ subtesId?: string | null }> }
 > = {
+  today: { title: "Today's Focus", Component: TodayPage },
   ringkasan: { title: "Ringkasan progres", Component: Overview },
-  panduan: { title: "Alur belajar", Component: FlowGuide },
+  rencana: { title: "Rencana Belajar", Component: WeeklyPlanFull },
   materi: { title: "Progres materi", Component: ChecklistMateri },
   tryout: { title: "Tryout Tracker", Component: TryoutTracker },
-  timer: { title: "Timer fokus", Component: StudyTimer },
-  target: { title: "Hitung mundur PTN", Component: CountdownPTN },
-  catatan: { title: "Catatan soal salah", Component: ErrorLog },
+  "deep-learning": { title: "Deep Learning", Component: StudyTimer },
+  catatan: { title: "Jurnal Pribadi", Component: JurnalPribadi },
+  profil: { title: "Profil Belajar Trekin", Component: TrekinProfile },
+  konsultasi: { title: "Konsultasi", Component: Consultation },
 }
 
 export default function OverviewPage() {
@@ -42,7 +53,6 @@ export default function OverviewPage() {
   const [isReady, setIsReady] = useState(false)
   const [route, setRoute] = useState<Route>("ringkasan")
   const [subtesId, setSubtesId] = useState<string | null>(null)
-  const firstRender = useRef(true)
 
   useEffect(() => {
     const bounceToOnboarding = () => {
@@ -76,8 +86,20 @@ export default function OverviewPage() {
         document.getElementById("konten")?.focus({ preventScroll: true })
         return
       }
-      setRoute(routeFromHash(window.location.hash))
-      setSubtesId(subtesFromHash(window.location.hash))
+
+      // Hash lama `#timer...` dipindahkan permanen ke `#deep-learning...`.
+      const rawHash = window.location.hash
+      const nextHash = migrateLegacyHash(rawHash)
+      if (nextHash !== rawHash) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${nextHash}`
+        )
+      }
+
+      setRoute(routeFromHash(nextHash))
+      setSubtesId(subtesFromHash(nextHash))
     }
 
     applyHash()
@@ -92,11 +114,6 @@ export default function OverviewPage() {
     if (!isReady) return
 
     document.title = `${ROUTE_META[route].title} | Trekin`
-
-    if (firstRender.current) {
-      firstRender.current = false
-      return
-    }
 
     window.scrollTo({ top: 0, left: 0, behavior: "auto" })
     document.getElementById("konten")?.focus({ preventScroll: true })

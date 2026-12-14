@@ -31,21 +31,22 @@ export function setStoredTheme(theme: Theme): void {
   try {
     localStorage.setItem(THEME_KEY, theme)
   } catch {
-    // localStorage tidak tersedia atau penuh — abaikan.
+    // localStorage tidak tersedia atau penuh, abaikan.
   }
 }
 
 /**
  * Resolusi tema akhir yang akan diterapkan: "light" atau "dark".
  * - "light" / "dark" → langsung dipakai
- * - "default"/"system" → mengikuti prefers-color-scheme sistem
+ * - "system" → mengikuti prefers-color-scheme sistem
+ * - belum ada pilihan → terang (default aplikasi)
  */
 export function resolveTheme(stored: Theme | null): "light" | "dark" {
   if (stored === "light") return "light"
   if (stored === "dark") return "dark"
 
-  // system (default): ikuti preferensi sistem
   if (
+    stored === "system" &&
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches
   ) {

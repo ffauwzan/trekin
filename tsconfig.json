@@ -30,5 +30,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "ECC",
+    "ui-main",
+    "hallmark-main",
+    "impeccable-main",
+    "magic-mcp-main",
+    "anti-slop"
+  ]
 }

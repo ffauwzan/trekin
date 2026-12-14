@@ -4,13 +4,14 @@ type ProgressProps = {
   value: number
   label: string
   className?: string
-  tone?: "primary" | "success" | "warning"
+  tone?: "primary" | "success" | "warning" | "gradient"
 }
 
 const tones = {
   primary: "bg-primary-strong",
   success: "bg-success-strong",
   warning: "bg-warning",
+  gradient: "bg-gradient-to-r from-emerald-500 to-cyan-500",
 }
 
 export function Progress({

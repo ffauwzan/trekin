@@ -8,6 +8,7 @@ type UndoToastProps = {
   title: string
   description: string
   undoLabel?: string
+  regionLabel?: string
   onUndo: () => void
   onDismiss: () => void
 }
@@ -18,6 +19,7 @@ export function UndoToast({
   title,
   description,
   undoLabel = "Urungkan",
+  regionLabel = "Urungkan tindakan terakhir",
   onUndo,
   onDismiss,
 }: UndoToastProps) {
@@ -44,7 +46,7 @@ export function UndoToast({
   return (
     <Card
       role="region"
-      aria-label="Urungkan penghapusan"
+      aria-label={regionLabel}
       className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center justify-between gap-3 p-4 shadow-lg sm:left-auto sm:right-6 sm:mx-0 lg:bottom-6"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

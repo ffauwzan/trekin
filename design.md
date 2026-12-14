@@ -1,104 +1,61 @@
 ---
 version: alpha
 name: Trekin SNBT 2027 — Tactile Study Studio
-description: Warm, tactile, mobile-first design system for Indonesian high school students preparing for SNBT 2027. Inspired by physical study notebooks and gamified habit trackers.
+description: Neutral, tactile, mobile-first design system for Indonesian high school students preparing for SNBT 2027. Cool off-white canvas, cream landing surface, one emerald accent, and physical press feedback.
 colors:
-  bg-canvas: "#FAF8F5"
-  bg-surface: "#FFFFFF"
-  bg-subtle: "#F2EFE9"
-  border-default: "#E7E2DA"
-  border-strong: "#D5CEC2"
-  text-primary: "#1C1917"
-  text-secondary: "#57534E"
-  text-muted: "#78716C"
+  background: "#f7f8f7"
+  landing: "#faf6e9"
+  surface: "#ffffff"
+  foreground: "#15181a"
+  card: "#ffffff"
+  card-foreground: "#15181a"
+  muted: "#e9ecea"
+  muted-foreground: "#5b6166"
+  border: "#e5e7eb"
+  border-strong: "#d3d7dc"
+  input: "#d3d7dc"
+  ring: "#047857"
   primary: "#047857"
-  primary-hover: "#065F46"
-  primary-tint: "#ECFDF5"
-  accent-streak: "#D97706"
-  accent-streak-tint: "#FEF3C7"
-  status-belajar: "#0284C7"
-  status-latsol: "#7C3AED"
-  status-review: "#059669"
-  danger: "#DC2626"
+  primary-hover: "#036c4e"
+  primary-active: "#03543d"
+  primary-soft: "#e8f4ef"
+  primary-foreground: "#ffffff"
+  secondary: "#15181a"
+  tertiary: "#0369a1"
+  tertiary-strong: "#075985"
+  success: "#047857"
+  success-strong: "#036c4e"
+  warning: "#b45309"
+  warning-strong: "#92400e"
+  destructive: "#dc2626"
+  destructive-strong: "#b91c1c"
+  progress-track: "#eceeed"
 typography:
-  display:
+  sans:
     fontFamily: "Plus Jakarta Sans"
-    fontSize: "28px"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
-  h2:
-    fontFamily: "Plus Jakarta Sans"
-    fontSize: "20px"
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "-0.015em"
-  h3:
-    fontFamily: "Plus Jakarta Sans"
-    fontSize: "16px"
-    fontWeight: 600
-    lineHeight: 1.4
-  body-md:
-    fontFamily: "Plus Jakarta Sans"
-    fontSize: "16px"
-    fontWeight: 400
-    lineHeight: 1.6
-  body-sm:
-    fontFamily: "Plus Jakarta Sans"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.5
-  metric-num:
+  mono:
     fontFamily: "JetBrains Mono"
-    fontSize: "24px"
-    fontWeight: 700
-    lineHeight: 1.1
-  label-sm:
-    fontFamily: "Plus Jakarta Sans"
-    fontSize: "12px"
-    fontWeight: 600
-    lineHeight: 1.2
-spacing:
-  base: "16px"
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
-  touch-min: "48px"
 rounded:
   sm: "8px"
   md: "12px"
   lg: "16px"
   xl: "20px"
   full: "9999px"
-motion:
-  state-change:
-    duration: "120ms"
-    delay: "0ms"
-    timingFunction: "ease-out"
-  surface-enter:
-    duration: "220ms"
-    delay: "0ms"
-    timingFunction: "cubic-bezier(0.2, 0, 0, 1)"
-  surface-exit:
-    duration: "150ms"
-    delay: "0ms"
-    timingFunction: "cubic-bezier(0.3, 0, 1, 1)"
-  milestone-burst:
-    duration: "450ms"
-    delay: "0ms"
-    timingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "#FFFFFF"
+    textColor: "{colors.primary-foreground}"
     rounded: "{rounded.md}"
     padding: "12px 20px"
-    minHeight: "{spacing.touch-min}"
+    height: "48px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    padding: "12px 20px"
+    height: "48px"
   card-tactile:
-    backgroundColor: "{colors.bg-surface}"
-    borderColor: "{colors.border-default}"
+    backgroundColor: "{colors.card}"
     rounded: "{rounded.lg}"
     padding: "16px"
 ---
@@ -107,82 +64,130 @@ components:
 
 ## Overview
 
-Trekin is a self-paced SNBT 2027 study tracker for Indonesian high school students. The visual language rejects sterile, flat white templates and generic dark-mode neon AI aesthetics in favor of a **Tactile Study Studio** feel: warm paper surfaces, crisp ink typography, physical button press feedback, purposeful micro-animations, and lightweight custom SVG illustrations.
+Trekin is a self-paced SNBT 2027 study tracker for Indonesian high school students. The shipped visual language is a **neutral tactile study studio**: a cool off-white canvas, a warm cream landing band, crisp ink typography, one emerald accent, and physical press feedback. It rejects sterile pure-white templates and generic dark-mode neon AI aesthetics.
 
-This file is structured for AI coding agents (OpenCode, Cursor, Claude Code) and human developers. Drop `DESIGN.md` in the root of your repository and instruct your agent to follow all tokens and rules below before generating or editing UI.
+This file is structured for AI coding agents (OpenCode, Cursor, Claude Code) and human developers. Follow the tokens and rules below before generating or editing UI. Agent implementation rules and the `ui-skills` routing workflow live in `AGENTS.md`.
 
 ## Colors
 
-- **Warm Paper Canvas (`#FAF8F5`)**: Main page background. Reduces eye strain during late-night study sessions and avoids the sterile `#FFFFFF` look.
-- **Pure Card Surface (`#FFFFFF`) & Soft Stone (`#F2EFE9`)**: Used for content cards and secondary containers to create clear tonal separation against the warm canvas.
-- **Deep Forest Emerald (`#047857`)**: Primary brand and action color. Used exclusively for primary CTAs, active navigation indicators, and the WhatsApp Business consultation button.
-- **Streak Amber (`#D97706` / `#FEF3C7`)**: Deliberate single accent reserved strictly for daily study streaks, milestone badges, and the "Fokus Hari Ini" priority card.
-- **Subtest Progress Semantics**:
-  - `Belajar`: `#0284C7` (Sky Blue)
-  - `Latsol`: `#7C3AED` (Violet)
-  - `Review`: `#059669` (Emerald)
-- **Contrast Rule**: Body text (`#1C1917` and `#57534E`) must maintain WCAG AA contrast (`>= 4.5:1`) against `#FAF8F5` and `#FFFFFF`.
+- **Canvas (`--color-background`, `#F7F8F7`)**: page background. A neutral, slightly cool gray-green; the page base is never pure white.
+- **Landing (`--color-landing`, `#FAF6E9`)**: warm cream used only for the marketing/landing hero band, intentionally distinct from the app canvas.
+- **Surface / Card (`--color-surface`, `--color-card`, `#FFFFFF`)**: content cards, popovers, and inputs.
+- **Ink (`--color-foreground`, `#15181A`)**: body and heading text. Muted text is `--color-muted-foreground` (`#5B6166` on light, `#A3A9B0` on dark).
+- **Emerald (`--color-primary`, `#047857`)**: the single brand accent — primary CTAs, active navigation, and the focus ring (`--color-ring`). Hover `--color-primary-hover` (`#036C4E`); pressed `--color-primary-active` (`#03543D`); tint `--color-primary-soft` (`#E8F4EF`).
+- **Info / tertiary (`--color-tertiary`, `#0369A1`)**: informational accents and charts, never the primary CTA.
+- **Status**: success `#047857`, warning `#B45309`, destructive `#DC2626`, each with `-strong` and `-soft` variants in the theme.
+- **Subtest series**: charts encode each subtest with a named `--color-chart-*` token at one shared tone level, so no subtest looks more important than another.
+- **Contrast rule**: body text must meet WCAG AA (`>= 4.5:1`) against `--color-surface` and `--color-background` in both themes.
+
+## Themes
+
+The default theme is light. Dark mode adds `.dark` to `<html>`, overriding the semantic tokens. Alternate values:
+
+| Token | Dark value |
+| --- | --- |
+| `background` | `#111315` |
+| `landing` | `#111315` |
+| `surface` | `#181A1D` |
+| `card` | `#181A1D` |
+| `foreground` | `#ECEDEF` |
+| `muted` | `#24272B` |
+| `muted-foreground` | `#A3A9B0` |
+| `border` | `#26292E` |
+| `border-strong` | `#33373D` |
+| `input` | `#33373D` |
+| `ring` | `#4ADE80` |
+| `primary` | `#4ADE80` |
+| `primary-soft` | `#14261F` |
+| `tertiary` | `#38BDF8` |
+| `tertiary-strong` | `#7DD3FC` |
+| `success` | `#34D399` |
+| `warning` | `#FBBF24` |
+| `destructive` | `#F87171` |
+| `progress-track` | `#24272B` |
 
 ## Typography
 
-- **Primary Font (`Plus Jakarta Sans`)**: Friendly, geometric, and highly legible on mobile screens for Indonesian copy.
-- **Numeric Font (`JetBrains Mono`)**: Applied strictly with `font-variant-numeric: tabular-nums` for SNBT 2027 countdown days, IRT tryout scores, and completion percentages—never for decorative headings.
-- **Mobile Input Floor**: All `<input>` and `<select>` elements must use `font-size >= 16px` (`text-base`) to prevent automatic iOS Safari viewport zoom.
+- **Sans (`--font-sans`, Plus Jakarta Sans)**: all UI copy; friendly, geometric, and legible at small sizes on mobile.
+- **Mono (`--font-mono`, JetBrains Mono)**: strictly for numbers — countdown days, IRT scores, percentages — with `font-variant-numeric: tabular-nums`. Never for decorative headings.
+- **Scale (Tailwind)**: page H1 `text-2xl`→`text-3xl`; section headings `text-base`/`text-lg`; body `text-base`/`text-sm`; labels and chips `text-xs`. Numeric metrics may use `text-2xl` or larger.
+- **Mobile input floor**: every `<input>`, `<select>`, and `<textarea>` must use `font-size >= 16px` (`text-base`) to prevent automatic iOS Safari viewport zoom.
 
 ## Layout & Mobile Behavior
 
-- **Mobile-First Single Column (`360px–430px`)**: Never render multi-column data tables on mobile. Convert subtest and tryout tables into vertical tactile card stacks below `md:` (`768px`).
-- **Thumb-Zone Navigation**: Place primary views (`Hari Ini`, `Subtes`, `Tryout`, `Tentang`) in a fixed bottom navigation bar with `env(safe-area-inset-bottom)` padding.
-- **Touch Targets**: Every interactive button, checkbox row, and tab must have a minimum height of `48px` (`min-h-[48px]`).
-- **Rhythm Variation**: Avoid repeating identical card grids down the page. Pair the top hero countdown card (with progress ring) with a compact "Fokus Hari Ini" action banner, followed by expandable subtest accordions.
+- **Mobile-first single column (`360px–430px`)**: never render multi-column data tables below `md:` (`768px`); convert subtest and tryout tables into vertical tactile card stacks.
+- **Thumb-zone navigation**: primary views live in a fixed bottom bar with `env(safe-area-inset-bottom)` padding; desktop uses the left sidebar.
+- **Touch targets**: every interactive button, row, and tab has a minimum height of `48px`.
+- **Spacing**: follow Tailwind's 4px scale (`gap-2`/`gap-3`/`gap-4`, `p-4`/`p-5`/`p-6`); there are no custom spacing tokens.
+- **Rhythm**: avoid repeating identical card grids; pair a compact action banner with expandable subtest accordions.
 
 ## Elevation & Depth
 
-Trekin avoids heavy, blurry drop shadows. Depth is achieved through **tactile physical layering** inspired by physical flashcards:
+Depth is tactile, not blurry:
 
-- **Tactile Card Lip**: Cards sit on `#FFFFFF` with a `1px solid #E7E2DA` border and a crisp bottom lip (`box-shadow: 0 2px 0 0 #E7E2DA`).
-- **Pressable Primary Buttons**: Primary buttons use a solid bottom edge (`box-shadow: 0 3px 0 0 #065F46`) that compresses on active tap (`transform: translateY(2px); box-shadow: 0 1px 0 0 #065F46`).
-- **Subtle Background Texture**: Apply a subtle dot/paper grain pattern (e.g., via PatternCraft or CSS radial-gradient at `< 4%` opacity) behind the Hero Countdown section only. Keep reading and checklist surfaces completely clean.
+- **Cards**: `1px solid var(--color-border)` plus `--shadow-card` (`0 1px 2px 0 rgb(21 24 26 / 0.05)`).
+- **Pressable primary buttons**: `--shadow-press` (`0 2px 0 0 var(--color-primary-active)`) that compresses on active tap to `--shadow-press-sm` (`0 1px 0 0 var(--color-primary-active)`) with `translateY(2px)`.
+- **Background texture**: at most a subtle paper grain behind the landing hero; keep reading and checklist surfaces clean.
 
 ## Shapes
 
-- **Consistent Radius Hierarchy**:
-  - `8px` (`rounded-lg`): Inner badges, status chips, and checkboxes.
-  - `12px` (`rounded-xl`): Buttons, form inputs, and inner callout boxes.
-  - `16px` (`rounded-2xl`): Main content cards and bottom-sheet drawers.
-  - `9999px` (`rounded-full`): Progress bars, streak pills, and floating `+` quick-log button.
+- `8px` (`rounded-sm`): inner badges, status chips, and checkboxes.
+- `12px` (`rounded-md`): buttons, form inputs, and inner callouts.
+- `16px` (`rounded-lg`): main content cards.
+- `20px` (`rounded-xl`): bottom sheets and prominent panels.
+- `9999px` (`rounded-full`): progress bars, streak pills, and the floating quick-log button.
 
 ## Motion & Micro-Interactions
 
-Use **Motion (Framer Motion)** or lightweight CSS transitions with a clear UX purpose—never endless idle loops:
+Purposeful transitions only — never endless idle loops:
 
-- **Checkbox Tactile Pop (`120ms ease-out`)**: When a student checks off `Belajar`, `Latsol`, or `Review`, scale the checkmark (`0.9 -> 1.08 -> 1.0`) and smoothly animate the subtest progress bar width.
-- **Quick-Log Bottom Sheet (`220ms cubic-bezier(0.2, 0, 0, 1)`)**: Slide-up drawer from the bottom edge with backdrop fade when tapping the floating `+` button.
-- **Milestone Celebration (`450ms`)**: Trigger a brief, one-shot confetti or sparkle burst only when a student completes a full topic or crosses 25%, 50%, 75%, or 100% readiness.
-- **Reduced Motion**: Wrap all non-essential transitions in `@media (prefers-reduced-motion: reduce)`.
+- **State change (`120ms ease-out`)**: check-off pop and subtest progress-bar width.
+- **Surface enter (`220ms cubic-bezier(0.2, 0, 0, 1)`)**: slide-up sheets, drawers, and popovers.
+- **Surface exit (`150ms cubic-bezier(0.3, 0, 1, 1)`)**: dismissals leave faster than they arrive, so they feel immediate.
+- **Milestone burst (`450ms cubic-bezier(0.34, 1.56, 0.64, 1)`)**: one-shot celebration at 25%, 50%, 75%, and 100% readiness.
+- **Reduced motion**: honor `@media (prefers-reduced-motion: reduce)` for all non-essential transitions.
 
 ## Visual Assets, Illustrations & Empty States
 
 Eliminate the "zero-image flat page" problem without slowing down 4G mobile loads:
 
-- **Inline Custom SVG Spot Illustrations**: Include lightweight (`< 5KB`) custom SVG illustrations for:
-  1. **Hero Countdown Mascot / Badge**: Stylized compass + target PTN emblem next to the SNBT 2027 progress ring.
-  2. **Empty Tryout State**: Friendly notebook-and-pencil SVG illustration with a clear CTA ("Belum ada skor tryout. Catat tryout pertamamu!") instead of plain "No data" text.
-  3. **Consultation Card Avatar/Icon**: Clean mentor badge alongside the WhatsApp Business CTA (`+62 881-0805-58047`).
-- **Data Visualizations**: Render an animated SVG **Progress Ring** for overall SNBT readiness and a responsive **Sparkline Chart** for Tryout IRT trends.
+- **Inline custom SVG spot illustrations** (`< 5KB`) for the hero countdown mascot, the empty tryout state, and the consultation card.
+- **Empty states** always pair a friendly illustration with a clear CTA (for example, "Belum ada skor tryout. Catat tryout pertamamu!") instead of plain "No data" text.
+- **Data visualizations**: an animated SVG progress ring for overall readiness and a responsive sparkline for tryout trends.
 
 ## Components
 
-- **Hero Readiness Card**: Displays days remaining to SNBT 2027, Target PTN & Jurusan, animated SVG progress ring, and daily Streak pill.
-- **Quick-Log Bottom Sheet**: 2-tap floating `+` button opening a mobile drawer to toggle `Belajar / Latsol / Review` without leaving the current screen.
-- **Subtes Accordion Card**: Shows subtest name (e.g., `Penalaran Umum`), segmented 3-color progress bar, and expandable submateri rows with `48px` tap targets.
-- **Tentang & Konsultasi Card**: Combines Trekin's mission, **Konsultan Pendidikan** WhatsApp Business button (`https://wa.me/62881080558047`), and the official SNPMB independence disclaimer.
+- **Hero readiness card**: days remaining to SNBT, target PTN and major, animated progress ring, and a daily streak pill.
+- **Quick-log sheet**: a 2-tap floating `+` button opening a mobile drawer to toggle `Belajar / Latsol / Review` without leaving the screen.
+- **Subtest accordion card**: subtest name, segmented 3-color progress bar, and expandable submateri rows with `48px` tap targets.
+- **Tentang & konsultasi card**: mission text, the consultant WhatsApp button (`https://wa.me/62881080558047`), and the official SNPMB independence disclaimer.
+
+## Komponen pihak ketiga: Web Awesome
+
+`src/components/ui` tetap sumber kebenaran untuk seluruh UI. Web Awesome hanya
+dipakai sebagai pulau terisolasi, dengan aturan berikut:
+
+- **Jangan impor CSS Web Awesome di `layout.tsx`.** `dist/styles/webawesome.css`
+  memuat reset global 36KB yang menata `html`, `body`, dan `h1`-`h6` untuk
+  seluruh dokumen. Yang diimpor hanya `dist/styles/themes/default.css`, lewat
+  `src/app/wa-theme.css`.
+- **Urutan layer diatur di `globals.css`.** Layer `wa-*` didaftarkan sebelum
+  `theme, base, components, utilities` supaya utility Tailwind selalu menang.
+- **Semua `--wa-*` dipetakan ke token di `src/app/wa-theme.css`.** Tidak ada
+  override per komponen. Mode gelap mengikuti `html.dark` karena nilai `--wa-*`
+  merujuk token semantik, bukan palet bawaan Web Awesome.
+- **Wajib klien saja.** Komponen dimuat lewat `next/dynamic` dengan
+  `ssr: false`, karena custom element mendefinisikan dirinya saat modul
+  dievaluasi dan Node tidak punya `customElements`.
+- **Ikon Web Awesome tidak dipakai.** `wa-icon` mengambil berkas dari
+  `ka-f.fontawesome.com`. Pakai `lucide-react` atau SVG inline yang sudah ada.
+- **Halaman uji:** `/wa-preview`, tidak ditautkan dari navigasi.
 
 ## Do's and Don'ts
 
-- **DO** keep the active palette focused on Warm Paper (`#FAF8F5`), Emerald (`#047857`), and Streak Amber (`#D97706`).
-- **DO** use tactile bottom-lip borders and crisp `120ms` micro-interactions on study checkmarks.
+- **DO** keep the palette to `--color-background`, `--color-primary`, and the cream `--color-landing`.
+- **DO** use tactile press shadows and crisp `120ms` micro-interactions on study checkmarks.
 - **DO** include lightweight SVG spot illustrations in hero and empty states so the page feels alive.
 - **DON'T** use generic blue-to-purple AI gradients, glowing neon cards, or endless pulsing animations.
-- **DON'T** scatter decorative emojis in headings or buttons—use clean icons or SVG badges.
+- **DON'T** scatter decorative emojis in headings or buttons — use clean icons or SVG badges.
 - **DON'T** use multi-column tables on screens narrower than `768px`.

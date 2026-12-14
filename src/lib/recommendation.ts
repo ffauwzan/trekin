@@ -1,12 +1,13 @@
 import { SUBTES } from "@/lib/constants"
 import type {
-  ChecklistProgress,
+  ChecklistState,
   ErrorState,
   TargetState,
   TimerStats,
   TryoutState,
 } from "@/lib/types"
 import {
+  getChecklistItemStatus,
   localDateKey,
   parseDateKey,
   parseTargetScore,
@@ -39,7 +40,7 @@ export type SubtesRecommendation = {
 }
 
 type RecommendationParams = {
-  checklist: ChecklistProgress
+  checklist: ChecklistState
   tryout: TryoutState
   timer: TimerStats
   target: TargetState
@@ -126,9 +127,9 @@ export function buildRecommendations({
     let paham = 0
     let sedang = 0
     subtes.items.forEach((_, index) => {
-      const status = statuses[index] ?? "belum"
+      const status = getChecklistItemStatus(statuses[index])
       if (status === "paham") paham += 1
-      else if (status === "sedang") sedang += 1
+      else if (status === "dipelajari") sedang += 1
     })
     const masteryPct = Math.round(
       ((paham + sedang * 0.5) / subtes.items.length) * 100
@@ -136,7 +137,7 @@ export function buildRecommendations({
 
     const suggestedMaterials = subtes.items
       .map((text, index) => ({ text, index }))
-      .filter(({ index }) => statuses[index] !== "paham")
+      .filter(({ index }) => getChecklistItemStatus(statuses[index]) !== "paham")
       .slice(0, 3)
       .map(({ text }) => text)
 

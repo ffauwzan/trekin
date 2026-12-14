@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import {
   Bar,
   BarChart,
@@ -13,17 +13,20 @@ import {
   PolarRadiusAxis,
   Radar,
   RadarChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts"
 import type { Alasan } from "@/lib/constants"
-import type { DashboardData } from "@/lib/dashboard-data"
-import { formatDateId } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
+import type {
+  DailySubtesStudyPoint,
+  ErrorCategoryStat,
+  SubtesScorePoint,
+} from "@/lib/dashboard-data"
+import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
+import { EmptyState } from "@/components/ui/empty-state"
 
 const SUBTES_SERIES = [
   { id: "pu", label: "PU", color: "var(--color-chart-pu)" },
@@ -48,7 +51,18 @@ const ERROR_TIPS: Record<Alasan, string> = {
     "Latih batas waktu per soal dan tandai soal sulit lebih awal.",
 }
 
-function EmptyChartState({
+function ChartLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      {children}
+    </a>
+  )
+}
+
+function ChartEmpty({
   title,
   description,
   href,
@@ -60,17 +74,35 @@ function EmptyChartState({
   ctaLabel: string
 }) {
   return (
-    <div className="mt-4 rounded-lg border border-dashed border-input bg-background p-4">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        {description}
-      </p>
-      <a
-        href={href}
-        className="mt-3 inline-flex h-12 items-center rounded-md bg-primary-soft px-4 text-sm font-bold text-primary transition-colors hover:bg-primary-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        {ctaLabel}
-      </a>
+    <EmptyState
+      className="mt-4 border-0 bg-transparent px-0 py-8"
+      title={title}
+      description={description}
+      action={<ChartLink href={href}>{ctaLabel}</ChartLink>}
+    />
+  )
+}
+
+function ChartHeader({
+  title,
+  description,
+  aside,
+}: {
+  title: string
+  description: string
+  aside?: ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold tracking-tight text-foreground">
+          {title}
+        </h3>
+        <p className="mt-0.5 text-sm leading-5 text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      {aside}
     </div>
   )
 }
@@ -96,10 +128,10 @@ function RadarTooltip({
 
   return (
     <div className="rounded-md border border-border bg-surface p-3 shadow-card">
-      <p className="text-xs font-bold text-foreground">
+      <p className="text-xs font-semibold text-foreground">
         {row.singkat}: {row.nama}
       </p>
-      <p className="mt-1 font-mono text-sm font-bold tabular-nums text-primary">
+      <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
         {row.hasData ? `${row.skor} / 1000` : "Belum ada data tryout"}
       </p>
       <p className="text-xs text-muted-foreground">
@@ -108,7 +140,7 @@ function RadarTooltip({
           : "Titik di pusat karena subtes ini belum diisi"}
       </p>
       {row.target !== undefined ? (
-        <p className="mt-1 text-xs font-semibold text-warning-strong">
+        <p className="mt-1 text-xs font-medium text-warning-strong">
           Target skor: {row.target}
         </p>
       ) : null}
@@ -116,52 +148,40 @@ function RadarTooltip({
   )
 }
 
-export function SubtesRadarChart({ data }: { data: DashboardData }) {
+export function SubtesRadarChart({
+  rows,
+  targetScore,
+}: {
+  rows: SubtesScorePoint[]
+  targetScore: number | null
+}) {
   const [showTarget, setShowTarget] = useState(true)
-  const hasTryout = data.tryout.length > 0
-  const hasTarget = data.targetScore !== null
+  const hasData = rows.some((row) => row.avgScore !== null)
+  const hasTarget = targetScore !== null
 
   const chartData: RadarRow[] = useMemo(
     () =>
-      data.subtesScores.map((item) => ({
+      rows.map((item) => ({
         singkat: item.singkat,
         nama: item.nama,
         skor: item.avgScore ?? 0,
         hasData: item.avgScore !== null,
         count: item.count,
         target:
-          showTarget && data.targetScore !== null
-            ? data.targetScore
-            : undefined,
+          showTarget && targetScore !== null ? targetScore : undefined,
       })),
-    [data.subtesScores, data.targetScore, showTarget]
+    [rows, targetScore, showTarget]
   )
 
   return (
-    <Card className="flex min-w-0 flex-col p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-bold text-foreground">
-            Peta kekuatan 7 subtes
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Bandingkan rata-rata skor tiap subtes dengan target PTN kamu.
-          </p>
-        </div>
-        {hasTarget ? (
-          <button
-            type="button"
-            onClick={() => setShowTarget((prev) => !prev)}
-            aria-pressed={showTarget}
-            className="inline-flex h-12 shrink-0 items-center rounded-md border border-border bg-background px-4 text-xs font-bold text-foreground transition-colors hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            {showTarget ? "Sembunyikan target" : "Tampilkan target"}
-          </button>
-        ) : null}
-      </div>
+    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+      <ChartHeader
+        title="Peta kekuatan 7 subtes"
+        description="Rata-rata skor tiap subtes dibanding target PTN kamu."
+      />
 
-      {!hasTryout ? (
-        <EmptyChartState
+      {!hasData ? (
+        <ChartEmpty
           title="Belum ada data tryout"
           description="Catat minimal satu hasil tryout dulu biar peta skor 7 subtesmu muncul."
           href="#tryout"
@@ -169,20 +189,15 @@ export function SubtesRadarChart({ data }: { data: DashboardData }) {
         />
       ) : (
         <>
-          <div className="mt-4 h-72 w-full min-w-0 sm:h-80">
+          <div className="mt-4 h-60 w-full min-w-0 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart
-                cx="50%"
-                cy="50%"
-                outerRadius="72%"
-                data={chartData}
-              >
+              <RadarChart cx="50%" cy="50%" outerRadius="76%" data={chartData}>
                 <PolarGrid stroke="var(--color-border)" />
                 <PolarAngleAxis
                   dataKey="singkat"
                   tick={{
-                    fill: "var(--color-foreground)",
-                    fontSize: 12,
+                    fill: "var(--color-muted-foreground)",
+                    fontSize: 11,
                     fontWeight: 600,
                   }}
                 />
@@ -196,20 +211,20 @@ export function SubtesRadarChart({ data }: { data: DashboardData }) {
                   <Radar
                     name="Target PTN"
                     dataKey="target"
-                    stroke="var(--color-warning-strong)"
-                    strokeWidth={2}
+                    stroke="var(--color-warning)"
+                    strokeWidth={1.5}
                     strokeDasharray="5 4"
-                    fill="var(--color-warning)"
-                    fillOpacity={0.08}
+                    fill="transparent"
+                    isAnimationActive={false}
                   />
                 ) : null}
                 <Radar
                   name="Rata-rata subtes"
                   dataKey="skor"
                   stroke="var(--color-primary)"
-                  strokeWidth={2.5}
+                  strokeWidth={2}
                   fill="var(--color-primary)"
-                  fillOpacity={0.22}
+                  fillOpacity={0.12}
                 />
                 <Tooltip content={<RadarTooltip />} />
               </RadarChart>
@@ -218,31 +233,40 @@ export function SubtesRadarChart({ data }: { data: DashboardData }) {
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
             <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-2 font-semibold text-foreground">
+              <span className="inline-flex items-center gap-2 font-medium text-foreground">
                 <span
                   aria-hidden="true"
-                  className="size-2.5 rounded-full bg-primary-strong"
+                  className="size-2 rounded-full bg-primary"
                 />
                 Rata-rata subtes
               </span>
               {hasTarget && showTarget ? (
-                <span className="inline-flex items-center gap-2 font-semibold text-warning-strong">
+                <span className="inline-flex items-center gap-2 font-medium text-warning-strong">
                   <span
                     aria-hidden="true"
-                    className="h-0.5 w-4 border-t-2 border-dashed border-warning-strong"
+                    className="h-0 w-4 border-t-2 border-dashed border-warning"
                   />
-                  Target ({data.targetScore})
+                  Target ({targetScore})
                 </span>
               ) : null}
             </div>
             {!hasTarget ? (
               <a
-                href="#target"
-                className="font-bold text-primary underline-offset-4 hover:underline"
+                href="#catatan"
+                className="font-semibold text-primary underline-offset-4 hover:underline"
               >
                 Atur target skor
               </a>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowTarget((prev) => !prev)}
+                aria-pressed={showTarget}
+                className="text-[11px] font-semibold text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {showTarget ? "Sembunyikan target" : "Tampilkan target"}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -269,25 +293,30 @@ function DonutTooltip({
 
   return (
     <div className="rounded-md border border-border bg-surface p-3 shadow-card">
-      <p className="text-xs font-bold text-foreground">{row.alasan}</p>
-      <p className="mt-1 text-sm font-bold tabular-nums text-foreground">
+      <p className="text-xs font-semibold text-foreground">{row.alasan}</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
         {row.count} catatan ({row.pct}%)
       </p>
     </div>
   )
 }
 
-export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
+export function ErrorCategoryDonutChart({
+  breakdown,
+  totalErrors,
+}: {
+  breakdown: ErrorCategoryStat[]
+  totalErrors: number
+}) {
   const [selectedReason, setSelectedReason] = useState<Alasan | null>(null)
-  const totalErrors = data.errorCount
 
   const chartData: DonutRow[] = useMemo(
     () =>
-      data.errorBreakdown.map((item) => ({
+      breakdown.map((item) => ({
         ...item,
         color: ERROR_COLORS[item.alasan],
       })),
-    [data.errorBreakdown]
+    [breakdown]
   )
 
   const nonZeroData = useMemo(
@@ -300,31 +329,27 @@ export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
     [...chartData].sort((a, b) => b.count - a.count)[0]
 
   return (
-    <Card className="flex min-w-0 flex-col p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-bold text-foreground">
-            Pola kesalahan tryout
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Porsi penyebab salah dari catatan evaluasi soalmu.
-          </p>
-        </div>
-        <Badge variant={totalErrors > 0 ? "primary" : "neutral"}>
-          {totalErrors} catatan salah
-        </Badge>
-      </div>
+    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+      <ChartHeader
+        title="Pola kesalahan tryout"
+        description="Porsi penyebab salah dari catatan evaluasi soalmu."
+        aside={
+          <span className="text-xs text-muted-foreground">
+            {totalErrors} catatan salah
+          </span>
+        }
+      />
 
       {totalErrors === 0 ? (
-        <EmptyChartState
+        <ChartEmpty
           title="Belum ada catatan salah"
-          description="Catat soal yang sering meleset beserta alasannya biar ketahuan pola perbaikannya."
+          description="Catat soal yang sering meleset beserta alasannya agar dapat dipelajari."
           href="#catatan"
           ctaLabel="Catat kesalahan"
         />
       ) : (
         <div className="mt-4 grid items-center gap-4 sm:grid-cols-[1fr_1.1fr]">
-          <div className="relative h-60 w-full min-w-0">
+          <div className="relative h-56 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -335,7 +360,7 @@ export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
                   cy="50%"
                   innerRadius="64%"
                   outerRadius="90%"
-                  paddingAngle={3}
+                  paddingAngle={2}
                   stroke="var(--color-surface)"
                   strokeWidth={2}
                   onClick={(_sector, index) => {
@@ -363,16 +388,16 @@ export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <span className="text-xl font-bold leading-none tabular-nums text-foreground">
+              <span className="text-xl font-semibold leading-none tabular-nums text-foreground">
                 {activeItem ? `${activeItem.pct}%` : "0%"}
               </span>
-              <span className="mt-1 max-w-[104px] text-[11px] font-semibold leading-tight text-muted-foreground">
+              <span className="mt-1 max-w-[104px] text-[11px] font-medium leading-tight text-muted-foreground">
                 {activeItem ? activeItem.alasan : ""}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
             {chartData.map((item) => {
               const isSelected = selectedReason === item.alasan
               return (
@@ -385,23 +410,22 @@ export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
                     )
                   }
                   aria-pressed={isSelected}
-                  className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    isSelected
-                      ? "border-primary bg-primary-soft"
-                      : "border-border bg-background hover:bg-surface"
-                  }`}
+                  className={cn(
+                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    isSelected ? "bg-primary-soft" : "hover:bg-background"
+                  )}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <span
                       aria-hidden="true"
-                      className="size-3 shrink-0 rounded-full"
+                      className="size-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="truncate text-sm font-semibold text-foreground">
+                    <span className="truncate text-sm font-medium text-foreground">
                       {item.alasan}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-bold tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
                     {item.count} ({item.pct}%)
                   </span>
                 </button>
@@ -409,8 +433,8 @@ export function ErrorCategoryDonutChart({ data }: { data: DashboardData }) {
             })}
 
             {activeItem ? (
-              <p className="mt-1 rounded-md bg-background p-3 text-xs leading-5 text-muted-foreground">
-                <span className="font-bold text-foreground">
+              <p className="mt-2 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   Saran buat &ldquo;{activeItem.alasan}&rdquo;:
                 </span>{" "}
                 {ERROR_TIPS[activeItem.alasan]}
@@ -442,7 +466,7 @@ function StudyStackTooltip({
 
   return (
     <div className="rounded-md border border-border bg-surface p-3 shadow-card">
-      <p className="text-xs font-bold text-foreground">
+      <p className="text-xs font-semibold text-foreground">
         {label}: {total} menit
       </p>
       {nonZero.length > 0 ? (
@@ -460,7 +484,7 @@ function StudyStackTooltip({
                 />
                 {entry.name}
               </span>
-              <span className="font-bold tabular-nums text-foreground">
+              <span className="font-semibold tabular-nums text-foreground">
                 {entry.value} mnt
               </span>
             </li>
@@ -473,335 +497,190 @@ function StudyStackTooltip({
   )
 }
 
-export function StudyDurationStackedBarChart({
-  data,
+export function StudyDurationBarChart({
+  days,
 }: {
-  data: DashboardData
+  days: DailySubtesStudyPoint[]
 }) {
-  const [selectedSubtes, setSelectedSubtes] = useState<string>("all")
-
-  const total7Days = data.study7Days.reduce((sum, day) => sum + day.total, 0)
-  const hasUncategorized = data.study7Days.some((day) => day.umum > 0)
-
-  const visibleSeries =
-    selectedSubtes === "all"
-      ? SUBTES_SERIES
-      : SUBTES_SERIES.filter((series) => series.id === selectedSubtes)
+  const total7Days = days.reduce((sum, day) => sum + day.total, 0)
+  const hasUncategorized = days.some((day) => day.umum > 0)
+  const presentSeries = SUBTES_SERIES.filter((series) =>
+    days.some((day) => day[series.id] > 0)
+  )
 
   return (
-    <Card className="flex min-w-0 flex-col p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-bold text-foreground">
-            Waktu belajar 7 hari terakhir
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Total menit belajar per subtes dari sesi timer kamu.
-          </p>
-        </div>
-        <Badge variant={total7Days > 0 ? "success" : "neutral"}>
-          {total7Days} menit
-        </Badge>
-      </div>
+    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+      <ChartHeader
+        title="Waktu belajar 7 hari terakhir"
+        description="Menit belajar per subtes dari sesi timer kamu."
+        aside={
+          <span className="text-right">
+            <span className="block text-xl font-semibold leading-none tabular-nums text-foreground">
+              {total7Days}
+            </span>
+            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              menit total
+            </span>
+          </span>
+        }
+      />
 
       {total7Days === 0 ? (
-        <EmptyChartState
-          title="Belum ada waktu belajar 7 hari ini"
-          description="Jalankan satu sesi fokus di Timer Belajar untuk mulai merekam progresmu."
-          href="#timer"
-          ctaLabel="Buka Timer Belajar"
+        <ChartEmpty
+          title="Belum ada waktu belajar minggu ini"
+          description="Jalankan satu sesi fokus di Deep Learning untuk mulai merekam progresmu."
+          href="#deep-learning"
+          ctaLabel="Buka Deep Learning"
         />
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedSubtes("all")}
-              aria-pressed={selectedSubtes === "all"}
-              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:h-12 sm:px-3.5 ${
-                selectedSubtes === "all"
-                  ? "border-primary-strong bg-primary-strong text-white"
-                  : "border-border bg-background text-foreground hover:bg-primary-soft"
-              }`}
-            >
-              Semua
-            </button>
-            {SUBTES_SERIES.map((series) => {
-              const active = selectedSubtes === series.id
-              return (
-                <button
-                  key={series.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedSubtes((prev) =>
-                      prev === series.id ? "all" : series.id
-                    )
-                  }
-                  aria-pressed={active}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:h-12 sm:px-3 ${
-                    active
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "border-border bg-background text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: series.color }}
-                  />
-                  {series.label}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="mt-4 h-64 w-full min-w-0 sm:h-72">
+          <div className="mt-4 h-52 w-full min-w-0 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={data.study7Days}
-                margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                data={days}
+                margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
               >
                 <CartesianGrid
                   stroke="var(--color-border)"
-                  strokeDasharray="3 3"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }}
+                  tick={{
+                    fill: "var(--color-muted-foreground)",
+                    fontSize: 11,
+                  }}
                   axisLine={{ stroke: "var(--color-border)" }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }}
+                  tick={{
+                    fill: "var(--color-muted-foreground)",
+                    fontSize: 11,
+                  }}
                   axisLine={false}
                   tickLine={false}
-                  unit="m"
+                  width={32}
                 />
                 <Tooltip
                   cursor={{ fill: "var(--color-background)", opacity: 0.6 }}
                   content={<StudyStackTooltip />}
                 />
-                {visibleSeries.map((series) => (
+                {SUBTES_SERIES.map((series) => (
                   <Bar
                     key={series.id}
                     dataKey={series.id}
                     name={series.label}
                     stackId="study"
                     fill={series.color}
-                    radius={[0, 0, 0, 0]}
-                    maxBarSize={36}
+                    maxBarSize={28}
                   />
                 ))}
-                {selectedSubtes === "all" && hasUncategorized ? (
+                {hasUncategorized ? (
                   <Bar
                     dataKey="umum"
                     name="Tanpa label subtes"
                     stackId="study"
-                    fill="var(--color-muted)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={36}
+                    fill="var(--color-chart-lain)"
+                    maxBarSize={28}
                   />
                 ) : null}
               </BarChart>
             </ResponsiveContainer>
           </div>
+
+          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-border pt-3">
+            {presentSeries.map((series) => (
+              <li
+                key={series.id}
+                className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: series.color }}
+                />
+                {series.label}
+              </li>
+            ))}
+            {hasUncategorized ? (
+              <li className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: "var(--color-chart-lain)" }}
+                />
+                Lainnya
+              </li>
+            ) : null}
+          </ul>
         </>
       )}
     </Card>
   )
 }
 
-export function TryoutTargetBulletChart({ data }: { data: DashboardData }) {
-  const [mode, setMode] = useState<"latest" | "overall">("latest")
-  const hasTryout = data.tryout.length > 0
+const BULLET_MAX = 1000
 
-  const activeScore =
-    mode === "latest" ? data.latestTryoutDateAvg : data.averageTryout
-  const targetScore = data.targetScore
-  const isInvalidTarget =
-    data.targetScoreRaw !== null && data.targetScore === null
-
-  const chartData = useMemo(
-    () => [
-      {
-        label: mode === "latest" ? "Tryout terakhir" : "Rata-rata semua",
-        fullScale: 1000,
-        score: activeScore ?? 0,
-      },
-    ],
-    [activeScore, mode]
-  )
-
-  const gap =
-    activeScore !== null && targetScore !== null
-      ? Math.round((activeScore - targetScore) * 10) / 10
-      : null
+export function TryoutTargetBar({
+  score,
+  targetScore,
+  caption,
+}: {
+  score: number | null
+  targetScore: number | null
+  caption: string
+}) {
+  const clamped = score === null ? 0 : Math.min(BULLET_MAX, Math.max(0, score))
+  const delta =
+    score !== null && targetScore !== null ? score - targetScore : null
 
   return (
-    <Card className="flex min-w-0 flex-col p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-bold text-foreground">
-            Skor tryout vs target PTN
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {data.latestTryout
-              ? `Tryout terakhir ${formatDateId(data.latestTryout.date)} (${data.latestTryoutDateCount} subtes).`
-              : "Bandingkan rata-rata skor tryout terakhir dengan target PTN."}
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">{caption}</p>
+        {delta !== null ? (
+          <p
+            className={cn(
+              "text-xs font-semibold tabular-nums",
+              delta >= 0 ? "text-success-strong" : "text-warning-strong"
+            )}
+          >
+            {delta >= 0 ? `+${Math.round(delta * 10) / 10}` : Math.round(delta * 10) / 10}{" "}
+            dari target
           </p>
-        </div>
-        {hasTryout ? (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setMode("latest")}
-              aria-pressed={mode === "latest"}
-              className={`inline-flex h-12 items-center rounded-md border px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                mode === "latest"
-                  ? "border-primary-strong bg-primary-strong text-white"
-                  : "border-border bg-background text-foreground hover:bg-primary-soft"
-              }`}
-            >
-              Tryout terakhir
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("overall")}
-              aria-pressed={mode === "overall"}
-              className={`inline-flex h-12 items-center rounded-md border px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                mode === "overall"
-                  ? "border-primary-strong bg-primary-strong text-white"
-                  : "border-border bg-background text-foreground hover:bg-primary-soft"
-              }`}
-            >
-              Semua tryout
-            </button>
-          </div>
         ) : null}
       </div>
 
-      {!hasTryout ? (
-        <EmptyChartState
-          title="Belum ada data tryout untuk dibandingkan"
-          description="Catat skor tryout dan isi skor aman di Target PTN untuk melihat jarak menuju target."
-          href="#tryout"
-          ctaLabel="Catat skor tryout"
+      <div className="relative mt-2.5 h-2 w-full rounded-full bg-progress-track">
+        <div
+          className="absolute inset-y-0 left-0 rounded-full bg-primary"
+          style={{ width: `${(clamped / BULLET_MAX) * 100}%` }}
         />
-      ) : (
-        <>
-          <div className="mt-5 h-32 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                layout="vertical"
-                margin={{ top: 28, right: 28, left: 8, bottom: 0 }}
-                barGap={-28}
-              >
-                <XAxis
-                  type="number"
-                  domain={[0, 1000]}
-                  ticks={[0, 250, 500, 750, 1000]}
-                  tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }}
-                  axisLine={{ stroke: "var(--color-border)" }}
-                  tickLine={false}
-                />
-                <YAxis type="category" dataKey="label" hide />
-                <Bar
-                  dataKey="fullScale"
-                  fill="var(--color-progress-track)"
-                  barSize={28}
-                  radius={[8, 8, 8, 8]}
-                  isAnimationActive={false}
-                />
-                <Bar
-                  dataKey="score"
-                  name="Skor kamu"
-                  fill={
-                    gap !== null && gap >= 0
-                      ? "var(--color-success)"
-                      : "var(--color-primary-strong)"
-                  }
-                  barSize={16}
-                  radius={[6, 6, 6, 6]}
-                />
-                {targetScore !== null ? (
-                  <ReferenceLine
-                    x={targetScore}
-                    stroke="var(--color-warning-strong)"
-                    strokeWidth={3}
-                    label={{
-                      value: `Target ${targetScore}`,
-                      position: "top",
-                      fill: "var(--color-warning-strong)",
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  />
-                ) : null}
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+        {targetScore !== null ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+            style={{
+              left: `${(Math.min(BULLET_MAX, Math.max(0, targetScore)) / BULLET_MAX) * 100}%`,
+            }}
+          />
+        ) : null}
+      </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-md bg-background p-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                {mode === "latest" ? "Tryout terakhir" : "Rata-rata semua"}
-              </p>
-              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-foreground">
-                {activeScore ?? "-"}
-                <span className="font-sans text-xs font-medium text-muted-foreground">
-                  {" "}
-                  / 1000
-                </span>
-              </p>
-            </div>
-            <div className="rounded-md bg-background p-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                Target PTN
-              </p>
-              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-foreground">
-                {targetScore !== null
-                  ? targetScore
-                  : isInvalidTarget
-                    ? "Di luar skala"
-                    : "Belum diisi"}
-              </p>
-              {isInvalidTarget ? (
-                <p className="text-[11px] text-warning-strong">
-                  Gunakan angka 1 sampai 1000
-                </p>
-              ) : targetScore !== null ? (
-                <p className="text-[11px] text-muted-foreground">
-                  Skala 0 sampai 1000
-                </p>
-              ) : null}
-            </div>
-            <div className="rounded-md bg-background p-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                Jarak ke target
-              </p>
-              {gap !== null ? (
-                <p
-                  className={`mt-1 font-mono text-xl font-bold tabular-nums ${
-                    gap >= 0 ? "text-success-strong" : "text-warning-strong"
-                  }`}
-                >
-                  {gap >= 0 ? `+${gap} poin` : `${gap} poin`}
-                </p>
-              ) : (
-                <a
-                  href="#target"
-                  className="mt-1 inline-block text-sm font-bold text-primary underline-offset-4 hover:underline"
-                >
-                  Atur skor aman
-                </a>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </Card>
+      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
+        <span>0</span>
+        <span>
+          {score !== null ? (
+            <span className="font-semibold text-foreground">{score}</span>
+          ) : (
+            "Belum ada skor"
+          )}
+          {targetScore !== null ? ` · target ${targetScore}` : null}
+        </span>
+        <span>{BULLET_MAX}</span>
+      </div>
+    </div>
   )
 }

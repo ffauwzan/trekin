@@ -5,7 +5,7 @@ export function activeStreak(
   stats: TimerStats,
   todayKey: string | null
 ): number {
-  if (!stats.lastStudyDate || !todayKey) return 0
+  if (!stats.lastActiveDate || !todayKey) return 0
   const today = parseDateKey(todayKey)
   if (!today) return 0
 
@@ -16,8 +16,8 @@ export function activeStreak(
   )
 
   if (
-    stats.lastStudyDate === todayKey ||
-    stats.lastStudyDate === localDateKey(yesterday)
+    stats.lastActiveDate === todayKey ||
+    stats.lastActiveDate === localDateKey(yesterday)
   ) {
     return stats.streak ?? 0
   }
