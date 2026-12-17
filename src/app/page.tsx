@@ -128,8 +128,6 @@ function nextRouteLabel(nextPath: string | null): string {
   return NEXT_ROUTE_LABEL[routeFromHash(hash)] ?? "Profil belajar"
 }
 
-// Task 3: rounded-xl → rounded-lg (8px), border-input → border-[#E2E5E9] dark:border-input
-// text-base (16px) wajib: di bawah 16px iOS Safari otomatis zoom saat fokus.
 const COMPACT_INPUT_CLASS =
   "h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 dark:border-input"
 
@@ -376,16 +374,9 @@ export default function LandingPage() {
       id="beranda"
       className="min-h-dvh overflow-x-hidden bg-[var(--color-landing)] font-sans text-foreground selection:bg-primary-soft"
     >
-      {/* ── Hero canvas: ilustrasi full-bleed selebar layar ────────────────
-          Navbar, card, dan teks duduk di atas satu ilustrasi yang menempel
-          dasar kanvas. Rasio aset 2548:1536 → di 1274px tingginya 768px.
-          lg:pb-56 menyisakan ruang bawah; lg:min-h menjaga ilustrasi utuh
-          di layar lebar saat tinggi konten lebih pendek dari gambar.
-      ─────────────────────────────────────────────────────────────────────── */}
+      {/* ── Hero canvas: ilustrasi full-bleed selebar layar ──────────────── */}
       <div className="relative w-full overflow-hidden bg-[var(--color-landing)] lg:min-h-[60.3vw] lg:pb-56">
         {/* ── Navbar ───────────────────────────────────────────────────────── */}
-        {/* Lebar header disamakan dengan konten (max-w-6xl) supaya logo dan
-            tombol tidak menggantung di tengah pada layar lebar. */}
         <header className="relative z-20 mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-5">
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -410,13 +401,18 @@ export default function LandingPage() {
                 </a>
               ))}
               <ThemeToggle />
-              <button
-                type="button"
-                onClick={handleHeaderAction}
+              <Link
+                href="/masuk"
                 className="inline-flex h-11 items-center justify-center rounded-lg border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                {isCompleted ? "Buka Dashboard" : "Masuk / Daftar"}
-              </button>
+                Masuk dengan Kunci
+              </Link>
+              <Link
+                href="/ajukan-akses"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Ajukan Akses
+              </Link>
             </nav>
 
             {/* Mobile controls — tampil di bawah 1024px */}
@@ -435,15 +431,19 @@ export default function LandingPage() {
                 )}
               </button>
               <ThemeToggle />
-              <button
-                type="button"
-                onClick={handleHeaderAction}
-                aria-label={isCompleted ? "Buka dashboard" : "Masuk atau daftar"}
+              <Link
+                href="/masuk"
                 className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <User className="size-4" aria-hidden="true" />
-                <span className="hidden min-[380px]:inline">{isCompleted ? "Dashboard" : "Masuk"}</span>
-              </button>
+                <span className="hidden min-[380px]:inline">Masuk</span>
+              </Link>
+              <Link
+                href="/ajukan-akses"
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Ajukan
+              </Link>
             </div>
           </div>
 
@@ -467,12 +467,9 @@ export default function LandingPage() {
           ) : null}
         </header>
 
-        {/* ── Konten hero: card form + teks ──────────────────────────────────
-            Mobile: teks → card. Desktop: card di atas, teks di kiri bawah.
-        ─────────────────────────────────────────────────────────────────────── */}
+        {/* ── Konten hero: card form + teks ────────────────────────────────── */}
         <main className="relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-col">
-
             {/* ── Card form: mobile order-2, desktop order-1 ───────────────── */}
             <section
               aria-label="Form target persiapan SNBT"
@@ -523,13 +520,8 @@ export default function LandingPage() {
                 </h2>
 
                 <form onSubmit={handleGoToDashboard} noValidate>
-                  {/*
-                    Form memakai satu kolom di ponsel, dua kolom di layar
-                    yang lebih lebar, lalu satu baris pada desktop.
-                  */}
                   <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.15fr_1.2fr_0.95fr_auto] lg:items-start lg:gap-3">
-
-                    {/* Nama Panggilan — col 1 mobile, col 1 desktop */}
+                    {/* Nama Panggilan */}
                     <div>
                       <label
                         htmlFor="onboarding-name"
@@ -572,7 +564,7 @@ export default function LandingPage() {
                       ) : null}
                     </div>
 
-                    {/* Kampus PTN — col 2 mobile, col 2 desktop */}
+                    {/* Kampus PTN */}
                     <div>
                       <label
                         htmlFor="onboarding-campus"
@@ -615,7 +607,7 @@ export default function LandingPage() {
                       ) : null}
                     </div>
 
-                    {/* Jurusan — col 1 mobile (baris 2), col 3 desktop */}
+                    {/* Jurusan */}
                     <div>
                       <label
                         htmlFor="onboarding-major"
@@ -658,7 +650,7 @@ export default function LandingPage() {
                       ) : null}
                     </div>
 
-                    {/* Target Skor — col 2 mobile (baris 2), col 4 desktop */}
+                    {/* Target Skor */}
                     <div>
                       <label
                         htmlFor="onboarding-score"
@@ -703,12 +695,7 @@ export default function LandingPage() {
                       ) : null}
                     </div>
 
-
-                    {/* Tombol Submit — col 2 mobile (baris 3, sejajar Tanggal), col 6 desktop
-                        Task 2: wrapper tidak memiliki col-span-2; flex flex-col justify-end
-                        memastikan tombol sejajar bawah dengan input date di desktop.
-                        Task 3: rounded-xl → rounded-lg pada tombol submit.
-                    */}
+                    {/* Tombol Submit */}
                     <div className="flex flex-col justify-end lg:pt-[22px]">
                       <button
                         id="onboarding-submit"
@@ -762,7 +749,8 @@ export default function LandingPage() {
             <div className="order-1 max-w-lg lg:order-2 lg:mt-10">
               <h1 className="text-[32px] font-extrabold leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-[46px]">
                 Persiapan SNBT{" "}
-                <span className="lg:block">{" "}
+                <span className="lg:block">
+                  {" "}
                   <span className="text-primary">lebih terarah</span>
                 </span>
               </h1>
@@ -784,11 +772,7 @@ export default function LandingPage() {
           </div>
         </main>
 
-        {/* ── Ilustrasi kampus full-bleed ────────────────────────────────────
-            Mobile: mengalir tepat di bawah card (urutan terakhir).
-            Desktop: menempel dasar kanvas, di belakang card & headline.
-            Mask atas memudarkan langit agar menyatu dengan latar.
-        ─────────────────────────────────────────────────────────────────────── */}
+        {/* ── Ilustrasi kampus full-bleed ──────────────────────────────────── */}
         <div
           aria-hidden="true"
           className="pointer-events-none z-0 w-full select-none lg:absolute lg:inset-x-0 lg:bottom-0"
@@ -810,40 +794,64 @@ export default function LandingPage() {
       <section
         id="fitur"
         aria-labelledby="fitur-heading"
-        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+        className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20"
       >
-        <div className="mb-6 max-w-2xl sm:mb-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Cara Kerja Trekin
-          </p>
-          <h2
-            id="fitur-heading"
-            className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-          >
-            Semua persiapan SNBT dalam satu alur yang jelas
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature) => {
-            const Icon = feature.icon
-            return (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6"
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Kolom Kiri: Header Section (Sticky di layar desktop) */}
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-24">
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Cara Kerja Trekin
+              </p>
+              <h2
+                id="fitur-heading"
+                className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
-                <div className="mb-4 inline-flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                  <Icon className="size-5" aria-hidden="true" />
-                </div>
-                <h3 className="text-base font-bold text-foreground">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {feature.description}
-                </p>
-              </div>
-            )
-          })}
+                Semua persiapan SNBT dalam satu alur yang jelas
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Lima langkah terstruktur untuk membantu kamu memantau kesiapan
+                dari nol hingga hari ujian tiba.
+              </p>
+            </div>
+          </div>
+
+          {/* Kolom Kanan: Daftar Langkah Tanpa Kotak (Alur Vertikal) */}
+          <div className="lg:col-span-7">
+            <ol className="space-y-2">
+              {FEATURES.map((feature, index) => {
+                const Icon = feature.icon
+                const isLast = index === FEATURES.length - 1
+
+                return (
+                  <li key={feature.title} className="group relative flex gap-4">
+                    {/* Kolom Ikon + Garis Penghubung */}
+                    <div className="flex flex-col items-center">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary-soft text-primary transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                        <Icon className="size-5" aria-hidden="true" />
+                      </div>
+                      {!isLast && (
+                        <div
+                          aria-hidden="true"
+                          className="my-1.5 h-full w-px bg-border transition-colors group-hover:bg-primary/40"
+                        />
+                      )}
+                    </div>
+
+                    {/* Kolom Teks: Judul sejajar ikon + Deskripsi di bawahnya */}
+                    <div className={cn("pt-1.5", !isLast && "pb-7")}>
+                      <h3 className="text-base font-bold leading-snug text-foreground sm:text-lg">
+                        {feature.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
         </div>
       </section>
 

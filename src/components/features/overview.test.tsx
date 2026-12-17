@@ -272,7 +272,7 @@ describe("Overview actions", () => {
     expect(
       screen.getByRole("heading", { name: "Pengetahuan Kuantitatif" })
     ).toBeDefined()
-    const materialLink = screen.getByRole("link", { name: "Buka Materi" })
+    const materialLink = screen.getByRole("link", { name: /Buka materi/i })
     expect(materialLink.getAttribute("href")).toBe("#materi/pk")
     expect(
       screen.getByRole("link", { name: "Sesi fokus PK" }).getAttribute("href")

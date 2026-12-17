@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowRight, CalendarDays, Flame } from "lucide-react"
-import { formatDateId } from "@/lib/utils"
+import { cn, formatDateId } from "@/lib/utils"
 import { type TargetState } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 
@@ -30,20 +30,20 @@ export function HeaderSection({
   return (
     <section
       aria-labelledby="ringkasan-heading"
-      className="rounded-xl bg-gradient-to-br from-surface to-cyan-500/10 p-3 sm:p-4"
+      className="rounded-xl bg-gradient-to-br from-surface to-cyan-500/10 p-3.5 sm:p-4"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl space-y-2">
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div className="min-w-0 max-w-2xl space-y-2">
           <h1
             id="ringkasan-heading"
             className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl"
           >
             {studiedToday ? "Pertahankan ritme belajarmu" : "Lets Study!"}
           </h1>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
             {headline}
           </p>
-          <div className="pt-2 flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-1 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:pt-2">
             <Button
               variant="primary"
               onClick={() =>
@@ -53,14 +53,14 @@ export function HeaderSection({
                     : "deep-learning"
                 )
               }
-              className="min-h-10 cursor-pointer"
+              className="min-h-11 w-full cursor-pointer sm:min-h-10 sm:w-auto"
             >
               <Flame aria-hidden="true" className="size-4" />
               Mulai sesi {focusLabel}
             </Button>
             <a
               href="#materi"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:w-auto sm:justify-start"
             >
               Cek daftar materi
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -72,7 +72,7 @@ export function HeaderSection({
           type="button"
           onClick={onOpenDateDialog}
           aria-label="Ubah tanggal UTBK"
-          className="flex min-h-10 shrink-0 cursor-pointer items-center gap-3 rounded-xl border border-border/60 bg-background px-3.5 py-2.5 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-11 w-full shrink-0 cursor-pointer items-center gap-3 rounded-xl border border-border/60 bg-background px-3.5 py-2.5 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-surface/80 lg:w-auto"
         >
           <span
             aria-hidden="true"
@@ -80,11 +80,18 @@ export function HeaderSection({
           >
             <CalendarDays className="size-5" />
           </span>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-muted-foreground">
               Menuju UTBK · {formatDateId(target.targetDate)}
             </p>
-            <p className="mt-0.5 font-mono text-4xl sm:text-5xl font-black tabular-nums text-foreground">
+            <p
+              className={cn(
+                "mt-1 font-mono font-black leading-none tabular-nums text-foreground",
+                utbkDaysLeft === null
+                  ? "text-xl sm:text-2xl"
+                  : "text-3xl sm:text-5xl"
+              )}
+            >
               {utbkDaysLeft === null
                 ? "Atur tanggal"
                 : utbkDaysLeft > 0

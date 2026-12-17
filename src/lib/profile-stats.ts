@@ -155,6 +155,7 @@ export function computeProfileStats({
     0
   )
   const totalPaham = SUBTES.reduce((sum, s) => sum + pahamCount(checklist, s), 0)
+  const totalMateriItems = SUBTES.reduce((sum, s) => sum + s.items.length, 0)
   const tryoutCount = (tryout.entries ?? []).length
 
   const xp =
@@ -212,16 +213,51 @@ export function computeProfileStats({
   })
   const unlockedSubtests = subtests.filter((s) => s.unlocked).length
 
-  // Coba cari tanggal tryout dengan 7 subtes berbeda
+  // Hitung jumlah hari tryout lengkap (7 subtes berbeda dalam satu tanggal)
   const entries = tryout.entries ?? []
   const byDate: Record<string, Set<string>> = {}
   for (const e of entries) {
     if (!byDate[e.date]) byDate[e.date] = new Set()
     byDate[e.date].add(e.subtes)
   }
-  const hasFullTryoutDay = Object.values(byDate).some((s) => s.size >= 7)
+  const fullTryoutDaysCount = Object.values(byDate).filter(
+    (s) => s.size >= 7
+  ).length
+  const hasTargetSet = Boolean(
+    campus.trim() && major.trim() && targetScore !== null && targetScore > 0
+  )
 
   const milestones: MilestoneStat[] = [
+    // --- Fondasi & Awal ---
+    {
+      id: "target-locked",
+      title: "Kompas Terkunci",
+      criteria: "Tetapkan kampus, jurusan, dan skor target UTBK",
+      unlocked: hasTargetSet,
+      progressLabel: hasTargetSet ? "Tercapai" : "Belum lengkap",
+      progressCurrent: hasTargetSet ? 1 : 0,
+      progressTarget: 1,
+    },
+    {
+      id: "deep-1",
+      title: "Inisiasi Fokus",
+      criteria: "Selesaikan 1 sesi fokus 25 menit pertama",
+      unlocked: totalSessions >= 1,
+      progressLabel: `${Math.min(totalSessions, 1)} / 1 sesi`,
+      progressCurrent: Math.min(totalSessions, 1),
+      progressTarget: 1,
+    },
+
+    // --- Konsistensi & Streak ---
+    {
+      id: "streak-3",
+      title: "Momentum Awal",
+      criteria: "Jaga streak belajar 3 hari berturut-turut",
+      unlocked: streak >= 3,
+      progressLabel: streak >= 3 ? "Tercapai" : `${streak} / 3 hari`,
+      progressCurrent: Math.min(streak, 3),
+      progressTarget: 3,
+    },
     {
       id: "streak-7",
       title: "Ritme 7 Hari",
@@ -232,27 +268,87 @@ export function computeProfileStats({
       progressTarget: 7,
     },
     {
-      id: "to-eval",
-      title: "Analis Tryout",
-      criteria: "Catat skor rata-rata & lengkapi 7 subtes TO dalam satu hari",
-      unlocked: hasFullTryoutDay,
-      progressLabel: hasFullTryoutDay ? "Tercapai" : "Belum lengkap",
-      progressCurrent: hasFullTryoutDay ? 1 : 0,
-      progressTarget: 1,
+      id: "streak-14",
+      title: "Disiplin Baja",
+      criteria: "Pertahankan streak belajar selama 14 hari tanpa putus",
+      unlocked: streak >= 14,
+      progressLabel: streak >= 14 ? "Tercapai" : `${streak} / 14 hari`,
+      progressCurrent: Math.min(streak, 14),
+      progressTarget: 14,
     },
+
+    // --- Deep Learning & Durasi Fokus ---
     {
       id: "deep-15",
       title: "Maraton Fokus",
       criteria: "Selesaikan 15 sesi fokus 25 menit",
       unlocked: totalSessions >= 15,
-      progressLabel: `${totalSessions} / 15 sesi`,
+      progressLabel: `${Math.min(totalSessions, 15)} / 15 sesi`,
       progressCurrent: Math.min(totalSessions, 15),
       progressTarget: 15,
     },
     {
+      id: "focus-1000",
+      title: "Seribu Menit Hening",
+      criteria: "Kumpulkan total 1.000 menit waktu fokus",
+      unlocked: focusMinutesTotal >= 1000,
+      progressLabel: `${Math.min(focusMinutesTotal, 1000)} / 1000 mnt`,
+      progressCurrent: Math.min(focusMinutesTotal, 1000),
+      progressTarget: 1000,
+    },
+
+    // --- Penguasaan Materi (Checklist) ---
+    {
+      id: "materi-10",
+      title: "Fondasi Konsep",
+      criteria: "Kuasai 10 materi belajar dengan status Paham",
+      unlocked: totalPaham >= 10,
+      progressLabel: `${Math.min(totalPaham, 10)} / 10 materi`,
+      progressCurrent: Math.min(totalPaham, 10),
+      progressTarget: 10,
+    },
+    {
+      id: "materi-35",
+      title: "Arsitek Kurikulum",
+      criteria: "Kuasai 35 materi belajar dengan status Paham",
+      unlocked: totalPaham >= 35,
+      progressLabel: `${Math.min(totalPaham, 35)} / 35 materi`,
+      progressCurrent: Math.min(totalPaham, 35),
+      progressTarget: 35,
+    },
+    {
+      id: "materi-all",
+      title: "Ensiklopedia SNBT",
+      criteria: "Kuasai seluruh materi di daftar checklist subtes",
+      unlocked: totalMateriItems > 0 && totalPaham >= totalMateriItems,
+      progressLabel: `${totalPaham} / ${totalMateriItems} materi`,
+      progressCurrent: totalPaham,
+      progressTarget: Math.max(1, totalMateriItems),
+    },
+
+    // --- Tryout & Penguasaan Lintas Subtes ---
+    {
+      id: "to-eval",
+      title: "Analis Tryout",
+      criteria: "Catat skor & lengkapi 7 subtes TO dalam satu hari",
+      unlocked: fullTryoutDaysCount >= 1,
+      progressLabel: fullTryoutDaysCount >= 1 ? "Tercapai" : "0 / 1 paket TO",
+      progressCurrent: Math.min(fullTryoutDaysCount, 1),
+      progressTarget: 1,
+    },
+    {
+      id: "to-veteran",
+      title: "Veteran Simulasi",
+      criteria: "Selesaikan pencatatan 3 paket tryout lengkap (7 subtes)",
+      unlocked: fullTryoutDaysCount >= 3,
+      progressLabel: `${Math.min(fullTryoutDaysCount, 3)} / 3 paket TO`,
+      progressCurrent: Math.min(fullTryoutDaysCount, 3),
+      progressTarget: 3,
+    },
+    {
       id: "all-subtest",
       title: "Penakluk 7 Subtes",
-      criteria: "Buka seluruh lencana subtes UTBK",
+      criteria: "Buka seluruh 7 lencana subtes UTBK",
       unlocked: unlockedSubtests >= 7,
       progressLabel: `${unlockedSubtests} / 7 subtes`,
       progressCurrent: unlockedSubtests,

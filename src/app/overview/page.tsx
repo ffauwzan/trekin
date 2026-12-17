@@ -8,6 +8,7 @@ import { Overview } from "@/components/features/overview"
 import { WeeklyPlanFull } from "@/components/features/weekly-plan-full"
 import { TodayPage } from "@/app/today/page"
 import { ChecklistMateri } from "@/components/features/checklist-materi"
+import { DeepLearningReview } from "@/components/features/deep-learning-review"
 import { TryoutTracker } from "@/components/features/tryout-tracker"
 import { StudyTimer } from "@/components/features/study-timer"
 import { JurnalPribadi } from "@/components/features/jurnal-pribadi"
@@ -19,6 +20,7 @@ import {
   subtesFromHash,
   type Route,
 } from "@/lib/routes"
+import { cn } from "@/lib/utils"
 
 const OVERVIEW_PATH = "/overview"
 
@@ -33,6 +35,64 @@ function nextPathAfterOnboarding(): string {
     : OVERVIEW_PATH
 }
 
+function DeepLearningPanel({ subtesId }: { subtesId?: string | null }) {
+  const [mode, setMode] = useState<"quiz" | "timer">(
+    subtesId ? "quiz" : "timer"
+  )
+
+  return (
+    <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label="Mode Deep Learning"
+        className="grid w-full grid-cols-2 rounded-lg border border-border bg-surface p-1 sm:inline-flex sm:w-auto"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "timer"}
+          onClick={() => setMode("timer")}
+          className={cn(
+            "inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-md px-2.5 text-center text-xs font-semibold leading-tight whitespace-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:px-3.5 sm:whitespace-nowrap",
+            mode === "timer"
+              ? "bg-background text-foreground ring-1 ring-border"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Timer Fokus
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "quiz"}
+          onClick={() => setMode("quiz")}
+          className={cn(
+            "inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-md px-2.5 text-center text-xs font-semibold leading-tight whitespace-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:px-3.5 sm:whitespace-nowrap",
+            mode === "quiz"
+              ? "bg-background text-foreground ring-1 ring-border"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Pendalaman &amp; Kuis HOTS
+        </button>
+      </div>
+
+      {mode === "quiz" ? (
+        <DeepLearningReview
+          subtesId={subtesId ?? "pu"}
+          onBackToChecklist={(focusSubtesId) => {
+            window.location.hash = focusSubtesId
+              ? `#materi/${focusSubtesId}`
+              : "#materi"
+          }}
+        />
+      ) : (
+        <StudyTimer subtesId={subtesId} />
+      )}
+    </div>
+  )
+}
+
 const ROUTE_META: Record<
   Route,
   { title: string; Component: ComponentType<{ subtesId?: string | null }> }
@@ -42,7 +102,7 @@ const ROUTE_META: Record<
   rencana: { title: "Rencana Belajar", Component: WeeklyPlanFull },
   materi: { title: "Progres materi", Component: ChecklistMateri },
   tryout: { title: "Tryout Tracker", Component: TryoutTracker },
-  "deep-learning": { title: "Deep Learning", Component: StudyTimer },
+  "deep-learning": { title: "Deep Learning", Component: DeepLearningPanel },
   catatan: { title: "Jurnal Pribadi", Component: JurnalPribadi },
   profil: { title: "Profil Belajar Trekin", Component: TrekinProfile },
   konsultasi: { title: "Konsultasi", Component: Consultation },

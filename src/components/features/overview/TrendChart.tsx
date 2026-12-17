@@ -75,7 +75,7 @@ function StudyHeatmap({
   return (
     <div>
       <div
-        className="grid grid-cols-10 gap-1.5 sm:grid-cols-15 sm:gap-2"
+        className="grid grid-cols-7 gap-2 sm:grid-cols-15 sm:gap-2"
         aria-label="Heatmap aktivitas belajar"
       >
         {days.map((day) => {
@@ -95,7 +95,7 @@ function StudyHeatmap({
                   ? "cursor-default bg-muted/40"
                   : cn(
                       intensityClass(day.total),
-                      "cursor-pointer hover:scale-105 hover:border-primary/50"
+                      "cursor-pointer active:scale-95 sm:hover:scale-105 sm:hover:border-primary/50"
                     ),
                 isToday && "ring-2 ring-primary ring-offset-2 ring-offset-surface"
               )}
@@ -112,13 +112,13 @@ function StudyHeatmap({
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <span>
           {firstDay && lastDay
             ? `${formatDateId(firstDay)} – ${formatDateId(lastDay)} · Klik kotak untuk detail sesi fokus`
             : "Klik kotak untuk detail sesi fokus"}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 self-end sm:self-auto">
           <span>Sepi</span>
           <span aria-hidden="true" className="size-3 rounded-[3px] bg-progress-track" />
           <span aria-hidden="true" className="size-3 rounded-[3px] bg-primary/25" />
@@ -178,9 +178,9 @@ export function TrendChart({
   }
 
   return (
-    <section aria-labelledby="heatmap-heading" className="space-y-4">
+    <section aria-labelledby="heatmap-heading" className="space-y-3 sm:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h2
             id="heatmap-heading"
             className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-base font-semibold tracking-tight text-transparent"
@@ -194,20 +194,20 @@ export function TrendChart({
             {heatmapStats.activeDays} dari {heatmapDays.length} hari aktif belajar.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
           <Button
             variant="secondary"
             size="sm"
             onClick={openHeatmapRangeEditor}
-            className="cursor-pointer"
+            className="min-h-11 cursor-pointer sm:min-h-9"
           >
             <CalendarDays aria-hidden="true" className="size-4" />
             Ubah tanggal
           </Button>
-          <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+          <div className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 sm:min-h-0">
             <span
               aria-hidden="true"
-              className="flex size-6 items-center justify-center rounded-md bg-yellow-400/10 text-yellow-400"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-yellow-400/10 text-yellow-400"
             >
               <Clock3 className="size-4" />
             </span>
@@ -227,9 +227,9 @@ export function TrendChart({
             event.preventDefault()
             applyHeatmapRange()
           }}
-          className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="grid gap-3 rounded-xl border border-border bg-surface p-3.5 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-4"
         >
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="activity-start-date"
               className="mb-1.5 block text-xs font-semibold text-foreground/85"
@@ -245,6 +245,7 @@ export function TrendChart({
               value={draftHeatmapRange.start}
               aria-invalid={heatmapRangeError ? true : undefined}
               aria-describedby={heatmapRangeError ? "activity-range-error" : undefined}
+              className="min-h-11 w-full min-w-0 text-base sm:min-h-10 sm:text-sm"
               onChange={(event) =>
                 setDraftHeatmapRange((range) => ({
                   ...range,
@@ -253,7 +254,7 @@ export function TrendChart({
               }
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="activity-end-date"
               className="mb-1.5 block text-xs font-semibold text-foreground/85"
@@ -269,6 +270,7 @@ export function TrendChart({
               value={draftHeatmapRange.end}
               aria-invalid={heatmapRangeError ? true : undefined}
               aria-describedby={heatmapRangeError ? "activity-range-error" : undefined}
+              className="min-h-11 w-full min-w-0 text-base sm:min-h-10 sm:text-sm"
               onChange={(event) =>
                 setDraftHeatmapRange((range) => ({
                   ...range,
@@ -277,16 +279,19 @@ export function TrendChart({
               }
             />
           </div>
-          <div className="flex gap-2 sm:justify-end">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
             <Button
               type="button"
               variant="secondary"
               onClick={() => setEditingHeatmapRange(false)}
-              className="cursor-pointer"
+              className="min-h-11 w-full cursor-pointer sm:min-h-10 sm:w-auto"
             >
               Batal
             </Button>
-            <Button type="submit" className="cursor-pointer">
+            <Button
+              type="submit"
+              className="min-h-11 w-full cursor-pointer sm:min-h-10 sm:w-auto"
+            >
               Terapkan
             </Button>
           </div>
@@ -302,7 +307,7 @@ export function TrendChart({
         </form>
       ) : null}
 
-      <div className="rounded-xl border border-border bg-surface p-3 sm:p-3">
+      <div className="rounded-xl border border-border bg-surface p-3.5 sm:p-4">
         <StudyHeatmap
           days={heatmapDays}
           todayKey={todayKey}

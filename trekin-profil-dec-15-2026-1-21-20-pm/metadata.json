@@ -1,0 +1,6 @@
+{
+  "name": "Trekin Profil",
+  "description": "Pusat profil belajar SNBT satu halaman dengan sistem XP, misi belajar, lencana subtes, pencapaian, dan cadangan data lokal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

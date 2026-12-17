@@ -72,7 +72,7 @@ export function JurnalPribadi() {
   const [date, setDate] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const [formOpen, setFormOpen] = useState(true)
+  const [formOpen, setFormOpen] = useState(false)
   const [activeReason, setActiveReason] = useState<Alasan | "Semua">("Semua")
   const [query, setQuery] = useState("")
   const [lastDeleted, setLastDeleted] = useState<ErrorEntry | null>(null)
@@ -312,11 +312,16 @@ export function JurnalPribadi() {
         actions={
           <Button
             variant="soft"
+            className="size-12 px-0 sm:h-12 sm:w-auto sm:px-6"
             onClick={() => (formOpen ? setFormOpen(false) : focusForm())}
             aria-expanded={formOpen}
             aria-controls="error-form"
+            aria-label={formOpen ? "Tutup form" : "Catat jurnal baru"}
           >
-            {formOpen ? "Tutup form" : "Catat jurnal baru"}
+            <NotebookPen aria-hidden="true" className="size-5 sm:hidden" />
+            <span className="hidden sm:inline">
+              {formOpen ? "Tutup form" : "Catat jurnal baru"}
+            </span>
           </Button>
         }
       />

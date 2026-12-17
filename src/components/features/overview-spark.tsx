@@ -3,8 +3,11 @@
 import { useState } from "react"
 import {
   ArrowRight,
+  BookOpen,
+  ChevronRight,
   Flame,
   Sparkles,
+  Timer,
 } from "lucide-react"
 import { SUBTES } from "@/lib/constants"
 import type { SubtesRecommendation } from "@/lib/recommendation"
@@ -22,34 +25,13 @@ const SUBTES_STARTER_GUIDE: Record<
   string,
   { focus: string; firstStep: string }
 > = {
-  PU: {
-    focus: "Deduksi dan Induksi.",
-    firstStep: "Kerjakan 8 soal penalaran.",
-  },
-  PPU: {
-    focus: "Makna kata konteks dan frasa idiomatik.",
-    firstStep: "Baca 2 paragraf dan catat istilah baru.",
-  },
-  PBM: {
-    focus: "PUEBI/EYD, kalimat efektif, dan struktur paragraf.",
-    firstStep: "Latihan 10 soal perbaikan kalimat dan periksa aturan bakunya.",
-  },
-  PK: {
-    focus: "Aljabar dasar dan logika angka cepat.",
-    firstStep: "Selesaikan 6 soal tanpa kalkulator dalam batas 10 menit.",
-  },
-  LBI: {
-    focus: "Ide pokok dan argumen penulis pada teks panjang.",
-    firstStep: "Baca 1 teks dan rangkum tiap paragraf dalam 1 kalimat.",
-  },
-  LBE: {
-    focus: "Main idea, vocabulary in context, dan tone penulis.",
-    firstStep: "Baca 1 teks lalu tandai kalimat kunci tiap paragraf.",
-  },
-  PM: {
-    focus: "Penerapan konsep matematika ke soal cerita.",
-    firstStep: "Pilih 3 soal cerita, gambar sketsa, lalu hitung angkanya.",
-  },
+  PU: { focus: "Deduksi dan induksi.", firstStep: "Kerjakan 8 soal penalaran." },
+  PPU: { focus: "Makna kata dan frasa idiomatik.", firstStep: "Baca 2 paragraf, catat istilah baru." },
+  PBM: { focus: "PUEBI, kalimat efektif, struktur paragraf.", firstStep: "10 soal perbaikan kalimat." },
+  PK: { focus: "Aljabar dasar, logika angka.", firstStep: "6 soal tanpa kalkulator, 10 menit." },
+  LBI: { focus: "Ide pokok, argumen penulis.", firstStep: "Baca 1 teks, rangkum tiap paragraf." },
+  LBE: { focus: "Main idea, vocabulary, tone.", firstStep: "Baca 1 teks, tandai kalimat kunci." },
+  PM: { focus: "Konsep matematika ke soal cerita.", firstStep: "3 soal cerita, sketsa dulu." },
 }
 
 type FlameStage = "off" | "spark" | "steady" | "blazing"
@@ -60,31 +42,15 @@ function getFlameStage(days: number): {
   caption: string
 } {
   if (days <= 0) {
-    return {
-      stage: "off",
-      label: "Api belum menyala",
-      caption: "Jalankan 1 sesi fokus hari ini untuk menyalakan streak pertamamu.",
-    }
+    return { stage: "off", label: "Belum menyala", caption: "Mulai 1 sesi fokus hari ini." }
   }
   if (days < 3) {
-    return {
-      stage: "spark",
-      label: "Nyala awal",
-      caption: "Langkah pertama sudah tercatat. Lanjutkan besok biar apinya stabil.",
-    }
+    return { stage: "spark", label: "Nyala awal", caption: "Lanjutkan besok biar stabil." }
   }
   if (days < 7) {
-    return {
-      stage: "steady",
-      label: "Nyala stabil",
-      caption: "Ritme belajarmu mulai terbentuk. Pertahankan satu sesi tiap hari.",
-    }
+    return { stage: "steady", label: "Nyala stabil", caption: "Pertahankan 1 sesi tiap hari." }
   }
-  return {
-    stage: "blazing",
-    label: "Konsisten penuh",
-    caption: "Tujuh hari atau lebih tanpa putus. Jaga tempo tanpa perlu memaksakan durasi.",
-  }
+  return { stage: "blazing", label: "Konsisten penuh", caption: "7 hari tanpa putus. Jaga tempo." }
 }
 
 export function StreakFlameIllustration({ days }: { days: number }) {
@@ -94,13 +60,13 @@ export function StreakFlameIllustration({ days }: { days: number }) {
   return (
     <div
       className={cn(
-        "relative flex size-16 shrink-0 items-center justify-center rounded-xl sm:size-20",
+        "relative flex size-14 shrink-0 items-center justify-center rounded-lg sm:size-16",
         isLit ? "bg-warning-soft" : "bg-background"
       )}
     >
       <svg
         viewBox="0 0 64 72"
-        className="h-12 w-12 transition-transform duration-200 motion-reduce:transition-none sm:h-14 sm:w-14"
+        className="h-10 w-10 transition-transform duration-200 motion-reduce:transition-none sm:h-12 sm:w-12"
         aria-hidden="true"
       >
         <ellipse
@@ -108,9 +74,7 @@ export function StreakFlameIllustration({ days }: { days: number }) {
           cy="64"
           rx={stage === "blazing" ? 17 : isLit ? 14 : 11}
           ry="3.5"
-          className={cn(
-            isLit ? "fill-warning/25" : "fill-muted-foreground/20"
-          )}
+          className={cn(isLit ? "fill-warning/25" : "fill-muted-foreground/20")}
         />
 
         {stage === "off" ? (
@@ -159,7 +123,6 @@ export function StreakFlameIllustration({ days }: { days: number }) {
   )
 }
 
-// --- PERUBAHAN 1: Menambahkan prop recommendations untuk Quick Actions ---
 export function StreakPanel({
   streakDays,
   studiedToday = false,
@@ -179,54 +142,44 @@ export function StreakPanel({
   return (
     <div
       className={cn(
-        "flex h-full flex-col justify-between gap-3 rounded-xl border p-3 sm:p-4",
-        isLit
-          ? "border-warning/30 bg-warning-soft/45"
-          : "border-border bg-surface"
+        "flex h-full flex-col gap-3 rounded-xl border p-3 sm:p-4",
+        isLit ? "border-warning/30 bg-warning-soft/45" : "border-border bg-surface"
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning-strong">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-warning-strong">
             <Flame className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>Streak Belajar · {label}</span>
+            <span className="truncate">{label}</span>
           </div>
-          <p className="font-mono text-4xl font-black leading-none tabular-nums text-foreground">
+          <p className="font-mono text-3xl font-black leading-none tabular-nums text-foreground sm:text-4xl">
             {streakDays}{" "}
-            <span className="font-sans text-sm font-semibold text-muted-foreground">
-              hari
-            </span>
+            <span className="font-sans text-sm font-semibold text-muted-foreground">hari</span>
           </p>
         </div>
-
         <StreakFlameIllustration days={streakDays} />
       </div>
 
-      {/* Weekly heatmap — 7 bar vertikal Mon–Sun */}
       {weekDays.length === 7 ? (
         <WeeklyHeatmap days={weekDays} todayKey={todayKey} />
       ) : null}
 
-      {/* Caption di bawah heatmap */}
       <p className="text-xs leading-5 text-muted-foreground">{caption}</p>
 
-      {/* PERUBAHAN 2: Mengganti link "Mulai timer" dengan Quick Actions (Tombol Belajar) */}
-      <div className="mt-auto border-t border-border/80 pt-4">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
-          {studiedToday
-            ? "Mau tambah sesi belajar lagi?"
-            : "Belum ada sesi hari ini. Ayo mulai:"}
+      <div className="mt-auto border-t border-border/80 pt-3">
+        <p className="mb-2 text-xs text-muted-foreground">
+          {studiedToday ? "Tambah sesi lagi?" : "Belum ada sesi. Ayo mulai:"}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:flex sm:flex-wrap">
           {recommendations.length > 0 ? (
             recommendations.map((sub) => (
               <a
                 key={sub.id}
                 href={`#deep-learning/${sub.id}`}
-                className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
+                className="inline-flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
               >
                 <span>
-                  Mulai Belajar <span className="font-mono font-bold">{sub.singkat}</span>
+                  Mulai <span className="font-mono font-bold">{sub.singkat}</span>
                 </span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </a>
@@ -234,9 +187,9 @@ export function StreakPanel({
           ) : (
             <a
               href="#deep-learning"
-              className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg bg-primary-strong px-4 py-2 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
+              className="inline-flex min-h-11 items-center justify-between gap-2 rounded-lg bg-primary-strong px-4 py-2 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
             >
-              <span>Mulai Sesi Fokus</span>
+              <span>Mulai sesi fokus</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </a>
           )}
@@ -253,13 +206,12 @@ export function OverviewSparkSection({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const recommended = recommendations?.[0] ?? null
   const activeId = selectedId ?? recommended?.id ?? SUBTES[0].id
-  const currentSubtes =
-    SUBTES.find((subtes) => subtes.id === activeId) ?? SUBTES[0]
+  const currentSubtes = SUBTES.find((s) => s.id === activeId) ?? SUBTES[0]
   const currentRecommendation =
     recommendations?.find((item) => item.id === currentSubtes.id) ?? null
   const guide = SUBTES_STARTER_GUIDE[currentSubtes.singkat] ?? {
-    focus: "Pahami konsep dasar lalu kerjakan latihan bertahap.",
-    firstStep: "Mulai dari 5-10 soal dan bahas bagian yang masih ragu.",
+    focus: "Pahami konsep dasar lalu latihan bertahap.",
+    firstStep: "Mulai 5-10 soal, bahas yang masih ragu.",
   }
   const statusTone = currentRecommendation
     ? currentRecommendation.status === "Sudah aman"
@@ -274,39 +226,36 @@ export function OverviewSparkSection({
   return (
     <section
       aria-labelledby="starter-subtes-heading"
-      className="rounded-xl border border-border bg-surface p-3 shadow-card sm:p-4"
+      className="rounded-xl border border-border bg-surface p-3 sm:p-4"
     >
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-        
-        {/* Sisi Kiri: Informasi & Pemilihan Subtes */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <span>
-              {recommended ? "Rekomendasi Hari Ini" : "Langkah Pertama"} · 1
-              dari {SUBTES.length} Subtes
-            </span>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
+        {/* Kiri: pilih subtes */}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+            <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{recommended ? "Rekomendasi hari ini" : "Langkah pertama"}</span>
           </div>
+
           <div>
             <h2
               id="starter-subtes-heading"
               className="text-base font-bold tracking-tight text-foreground sm:text-lg"
             >
               {recommended
-                ? `Mulai dari ${recommended.singkat}, satu langkah kecil hari ini`
+                ? `Mulai dari ${recommended.singkat}`
                 : "Bingung mulai dari mana?"}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            <p className="mt-1 text-sm leading-5 text-muted-foreground">
               {recommended
-                ? "Rekomendasi dihitung dari skor tryout, progres materi, dan ritme belajarmu. Alasan lengkapnya ada di panel kanan."
-                : "Pilih satu subtes dulu biar fokusmu tidak pecah."}
+                ? "Dihitung dari skor tryout, progres, dan ritme belajar."
+                : "Pilih satu dulu biar fokus."}
             </p>
           </div>
 
-          {/* PERUBAHAN 3: Membuat tombol pilihan subtes menjadi Pill/Badge kecil (Hanya Singkatan) */}
           <div
             role="group"
-            aria-label="Pilih salah satu dari 7 subtes SNBT"
-            className="flex flex-wrap gap-2"
+            aria-label="Pilih subtes SNBT"
+            className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap"
           >
             {SUBTES.map((item) => {
               const isSelected = item.id === currentSubtes.id
@@ -319,7 +268,7 @@ export function OverviewSparkSection({
                   onClick={() => setSelectedId(item.id)}
                   title={`${item.nama}${isRecommended ? " — direkomendasikan" : ""}`}
                   className={cn(
-                    "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     isSelected
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -327,11 +276,11 @@ export function OverviewSparkSection({
                 >
                   {item.singkat}
                   {isRecommended ? (
-                    <Sparkles
+                    <span
                       aria-hidden="true"
                       className={cn(
-                        "size-3",
-                        isSelected ? "text-primary-foreground" : "text-primary"
+                        "absolute right-1.5 top-1.5 size-1.5 rounded-full",
+                        isSelected ? "bg-primary-foreground" : "bg-primary"
                       )}
                     />
                   ) : null}
@@ -341,8 +290,8 @@ export function OverviewSparkSection({
           </div>
         </div>
 
-        {/* Sisi Kanan: Detail Materi yang Dipilih (dipisah dengan garis struktural, bukan nested card) */}
-        <div className="flex flex-col justify-between gap-4 border-t border-border pt-5 lg:col-span-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+        {/* Kanan: detail subtes */}
+        <div className="flex flex-col gap-3 border-t border-border pt-4 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold tracking-tight text-foreground">
@@ -367,21 +316,34 @@ export function OverviewSparkSection({
             {currentRecommendation ? (
               <>
                 <ul className="space-y-1.5">
-                  {currentRecommendation.reasons.map((reason) => (
+                  {currentRecommendation.reasons.slice(0, 2).map((reason) => (
                     <li
                       key={reason}
                       className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                        className="mt-1.5 size-1 shrink-0 rounded-full bg-primary"
                       />
                       <span>{reason}</span>
                     </li>
                   ))}
+                  {currentRecommendation.reasons.length > 2 ? (
+                    <li className="hidden text-xs text-muted-foreground sm:list-item">
+                      {currentRecommendation.reasons.slice(2).map((reason) => (
+                        <span key={reason} className="flex items-start gap-2 leading-5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-1.5 size-1 shrink-0 rounded-full bg-primary"
+                          />
+                          <span>{reason}</span>
+                        </span>
+                      ))}
+                    </li>
+                  ) : null}
                 </ul>
 
-                <dl className="grid grid-cols-3 divide-x divide-border border-y border-border py-2.5 text-center">
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 border-y border-border py-3 sm:grid-cols-3 sm:divide-x sm:divide-border sm:text-center">
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">
                       Rata-rata
@@ -402,26 +364,19 @@ export function OverviewSparkSection({
                           : currentRecommendation.scoreGap}
                     </dd>
                   </div>
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <dt className="text-xs font-medium text-muted-foreground">
                       Materi
                     </dt>
                     <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {currentRecommendation.masteryPct}%
                     </dd>
-                    {/* Mini progress bar dengan shimmer jika masih awal */}
                     <div
                       aria-hidden="true"
                       className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-progress-track"
                     >
                       <div
-                        className={cn(
-                          "h-full rounded-full bg-primary transition-all",
-                          currentRecommendation.masteryPct > 0 &&
-                            currentRecommendation.masteryPct < 25
-                            ? "animate-pulse motion-reduce:animate-none"
-                            : ""
-                        )}
+                        className="h-full rounded-full bg-primary transition-all"
                         style={{ width: `${currentRecommendation.masteryPct}%` }}
                       />
                     </div>
@@ -431,7 +386,7 @@ export function OverviewSparkSection({
                 {currentRecommendation.suggestedMaterials.length > 0 ? (
                   <div className="border-t border-border pt-3">
                     <p className="text-xs font-semibold text-foreground">
-                      Materi yang bisa dipelajari
+                      Materi terkait
                     </p>
                     <ul className="mt-1.5 space-y-1">
                       {currentRecommendation.suggestedMaterials.map((item) => (
@@ -449,17 +404,14 @@ export function OverviewSparkSection({
                   </div>
                 ) : (
                   <p className="border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
-                    Semua materi sudah paham. Jaga dengan latihan campuran dan
-                    cek konsistensi skor tryout.
+                    Semua materi sudah paham. Jaga dengan latihan campuran.
                   </p>
                 )}
               </>
             ) : (
               <dl className="grid gap-3 pt-1 text-sm leading-6 sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs font-semibold text-foreground">
-                    Fokus materi
-                  </dt>
+                  <dt className="text-xs font-semibold text-foreground">Fokus materi</dt>
                   <dd className="mt-1 text-xs leading-5 text-muted-foreground">
                     {guide.focus}
                   </dd>
@@ -476,46 +428,45 @@ export function OverviewSparkSection({
             )}
           </div>
 
-          <div className="mt-2 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span>Satu subtes tuntas lebih berdampak.</span>
-            </div>
-
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
-              {onPickSubtes ? (
-                <button
-                  type="button"
-                  onClick={() => onPickSubtes(currentSubtes.nama)}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-5 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:w-auto"
-                >
-                  <span>Buka Materi</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </button>
-              ) : (
-                <a
-                  href={`#materi/${currentSubtes.id}`}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-5 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:w-auto"
-                >
-                  <span>Buka Materi</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </a>
-              )}
-              <a
-                href={`#deep-learning/${currentSubtes.id}`}
-                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-5 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {onPickSubtes ? (
+              <button
+                type="button"
+                onClick={() => onPickSubtes(currentSubtes.nama)}
+                className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-4 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:flex-none"
               >
-                <span>Sesi fokus {currentSubtes.singkat}</span>
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                <span>Buka materi</span>
+              </button>
+            ) : (
+              <a
+                href={`#materi/${currentSubtes.id}`}
+                className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-4 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:flex-none"
+              >
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                <span>Buka materi</span>
               </a>
-            </div>
+            )}
+            <a
+              href={`#deep-learning/${currentSubtes.id}`}
+              className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-4 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
+            >
+              <Timer className="size-3.5" aria-hidden="true" />
+              <span>Sesi fokus {currentSubtes.singkat}</span>
+            </a>
           </div>
         </div>
       </div>
 
       {recommendations && recommendations.length > 1 ? (
-        <div className="mt-5 border-t border-border pt-4">
-          <p className="text-xs font-semibold text-foreground">
-            Cadangan kalau masih ada waktu
-          </p>
+        <details className="group mt-4 border-t border-border pt-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-foreground">
+            <span>Cadangan kalau ada waktu</span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90"
+            />
+          </summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {recommendations.slice(1, 3).map((item) => (
               <button
@@ -532,14 +483,14 @@ export function OverviewSparkSection({
                     {item.reasons[0]}
                   </span>
                 </span>
-                <ArrowRight
+                <ChevronRight
                   aria-hidden="true"
                   className="size-3.5 shrink-0 text-muted-foreground"
                 />
               </button>
             ))}
           </div>
-        </div>
+        </details>
       ) : null}
     </section>
   )

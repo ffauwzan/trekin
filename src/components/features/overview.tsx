@@ -302,7 +302,7 @@ export function Overview() {
       return "Buka halaman Progres materi, tandai materi pertamamu, lalu lanjutkan dengan sesi fokus."
     }
     if (weakest) {
-      return `Fokus berikutnya: sisihkan 20 menit untuk ${weakest.nama} (${weakest.singkat}) agar progresmu terus naik.`
+      return `Fokus berikutnya:`
     }
     return "Progresmu terus berjalan. Jaga konsistensi dengan satu sesi fokus hari ini."
   }, [studiedToday, totalPaham, weakest])
@@ -360,14 +360,14 @@ export function Overview() {
           if (event.target === event.currentTarget) setDateDialogOpen(false)
         }}
         className={cn(
-          "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 backdrop:bg-secondary/40",
+          "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-end justify-center border-none bg-transparent p-0 backdrop:bg-secondary/40 sm:items-center sm:p-4",
           dateDialogOpen ? "flex" : "hidden"
         )}
       >
         {dateDialogOpen ? (
-          <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 shadow-card sm:p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
+          <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-card sm:max-w-sm sm:rounded-xl sm:p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2
                   id="ubah-tanggal-utbk-heading"
                   className="text-lg font-bold tracking-tight text-foreground"
@@ -382,15 +382,15 @@ export function Overview() {
                 type="button"
                 onClick={() => setDateDialogOpen(false)}
                 aria-label="Tutup kalender"
-                className="size-9 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
               >
-                <X aria-hidden="true" className="mx-auto size-5" />
+                <X aria-hidden="true" className="size-5" />
               </button>
             </div>
 
             <label
               htmlFor="target-utbk-date"
-              className="mt-5 block text-xs font-semibold text-foreground/85"
+              className="mt-4 block text-xs font-semibold text-foreground/85 sm:mt-5"
             >
               Tanggal UTBK
             </label>
@@ -404,7 +404,7 @@ export function Overview() {
                 setDraftTargetDate(event.target.value)
                 setDateSaveError("")
               }}
-              className="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+              className="mt-1.5 min-h-11 w-full min-w-0 appearance-none rounded-md border border-border bg-background px-3 text-base text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
             />
             {dateSaveError ? (
               <p role="alert" className="mt-2 text-xs font-medium text-destructive-strong">
@@ -412,18 +412,18 @@ export function Overview() {
               </p>
             ) : null}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 variant="secondary"
                 onClick={() => setDateDialogOpen(false)}
-                className="cursor-pointer"
+                className="min-h-11 w-full cursor-pointer sm:min-h-9 sm:w-auto"
               >
                 Batal
               </Button>
               <Button
                 variant="primary"
                 onClick={saveTargetDate}
-                className="cursor-pointer"
+                className="min-h-11 w-full cursor-pointer sm:min-h-9 sm:w-auto"
               >
                 Simpan
               </Button>
@@ -475,24 +475,24 @@ function DayDetailDialog({
         if (event.target === event.currentTarget) onClose()
       }}
       className={cn(
-        "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 backdrop:bg-secondary/40",
+        "fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none items-end justify-center border-none bg-transparent p-0 backdrop:bg-secondary/40 sm:items-center sm:p-4",
         day ? "flex" : "hidden"
       )}
     >
       {day ? (
-        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-4 shadow-card sm:p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-card sm:max-w-md sm:rounded-xl sm:p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">
                 Detail sesi fokus
               </p>
               <h2
                 id="detail-hari-heading"
-                className="mt-1 text-lg font-bold tracking-tight text-foreground"
+                className="mt-1 flex flex-wrap items-center gap-2 text-lg font-bold tracking-tight text-foreground"
               >
-                {formatDateId(day.key)}
+                <span>{formatDateId(day.key)}</span>
                 {isToday ? (
-                  <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 align-middle text-[11px] font-semibold text-primary">
+                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
                     Hari ini
                   </span>
                 ) : null}
@@ -502,17 +502,17 @@ function DayDetailDialog({
               type="button"
               onClick={onClose}
               aria-label="Tutup detail hari"
-              className="size-9 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
             >
-              <X aria-hidden="true" className="mx-auto size-5" />
+              <X aria-hidden="true" className="size-5" />
             </button>
           </div>
 
-          <div className="mt-5 rounded-xl border border-border bg-background p-4">
+          <div className="mt-4 rounded-xl border border-border bg-background p-3.5 sm:mt-5 sm:p-4">
             <p className="text-xs font-medium text-muted-foreground">
               Total waktu belajar
             </p>
-            <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-foreground">
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
               {day.total} menit
             </p>
             {day.total > 0 ? (
@@ -527,18 +527,20 @@ function DayDetailDialog({
           </div>
 
           {breakdown.length > 0 ? (
-            <div className="mt-5">
+            <div className="mt-4 sm:mt-5">
               <p className="text-xs font-semibold text-foreground/85">
                 Materi yang dipelajari
               </p>
-              <ul className="mt-3 space-y-2.5">
+              <ul className="mt-2.5 space-y-2.5 sm:mt-3">
                 {breakdown.map((row) => {
                   const pct = day.total > 0 ? Math.round((row.value / day.total) * 100) : 0
                   return (
                     <li key={row.label}>
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-medium text-foreground">{row.label}</span>
-                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      <div className="flex items-baseline justify-between gap-2 text-sm">
+                        <span className="min-w-0 leading-snug font-medium text-foreground">
+                          {row.label}
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                           {row.value} menit · {pct}%
                         </span>
                       </div>
@@ -555,8 +557,12 @@ function DayDetailDialog({
             </div>
           ) : null}
 
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={onClose} className="cursor-pointer">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:mt-6 sm:flex-row sm:justify-end">
+            <Button
+              variant="secondary"
+              onClick={onClose}
+              className="min-h-11 w-full cursor-pointer sm:min-h-9 sm:w-auto"
+            >
               Tutup
             </Button>
             <Button
@@ -565,7 +571,7 @@ function DayDetailDialog({
                 onClose()
                 go("deep-learning")
               }}
-              className="cursor-pointer"
+              className="min-h-11 w-full cursor-pointer sm:min-h-9 sm:w-auto"
             >
               <Flame aria-hidden="true" className="size-4" />
               Mulai sesi fokus

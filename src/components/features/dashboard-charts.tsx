@@ -93,8 +93,8 @@ function ChartHeader({
   aside?: ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
         <h3 className="text-base font-semibold tracking-tight text-foreground">
           {title}
         </h3>
@@ -102,7 +102,7 @@ function ChartHeader({
           {description}
         </p>
       </div>
-      {aside}
+      {aside ? <div className="shrink-0">{aside}</div> : null}
     </div>
   )
 }
@@ -174,7 +174,7 @@ export function SubtesRadarChart({
   )
 
   return (
-    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+    <Card className="flex min-w-0 flex-col p-3.5 sm:p-4">
       <ChartHeader
         title="Peta kekuatan 7 subtes"
         description="Rata-rata skor tiap subtes dibanding target PTN kamu."
@@ -189,9 +189,15 @@ export function SubtesRadarChart({
         />
       ) : (
         <>
-          <div className="mt-4 h-60 w-full min-w-0 sm:h-64">
+          <div className="mt-3 h-60 w-full min-w-0 touch-pan-y select-none sm:mt-4 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="76%" data={chartData}>
+              <RadarChart
+                cx="50%"
+                cy="50%"
+                outerRadius="68%"
+                margin={{ top: 8, right: 16, bottom: 8, left: 16 }}
+                data={chartData}
+              >
                 <PolarGrid stroke="var(--color-border)" />
                 <PolarAngleAxis
                   dataKey="singkat"
@@ -225,14 +231,20 @@ export function SubtesRadarChart({
                   strokeWidth={2}
                   fill="var(--color-primary)"
                   fillOpacity={0.12}
+                  dot={{ r: 3, fill: "var(--color-primary)" }}
+                  activeDot={{ r: 5 }}
                 />
-                <Tooltip content={<RadarTooltip />} />
+                <Tooltip
+                  content={<RadarTooltip />}
+                  wrapperStyle={{ zIndex: 20, pointerEvents: "none" }}
+                  allowEscapeViewBox={{ x: false, y: false }}
+                />
               </RadarChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
               <span className="inline-flex items-center gap-2 font-medium text-foreground">
                 <span
                   aria-hidden="true"
@@ -253,7 +265,7 @@ export function SubtesRadarChart({
             {!hasTarget ? (
               <a
                 href="#catatan"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
+                className="-mr-2 inline-flex min-h-11 items-center px-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Atur target skor
               </a>
@@ -262,7 +274,7 @@ export function SubtesRadarChart({
                 type="button"
                 onClick={() => setShowTarget((prev) => !prev)}
                 aria-pressed={showTarget}
-                className="text-[11px] font-semibold text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-xs font-semibold text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {showTarget ? "Sembunyikan target" : "Tampilkan target"}
               </button>
@@ -329,13 +341,13 @@ export function ErrorCategoryDonutChart({
     [...chartData].sort((a, b) => b.count - a.count)[0]
 
   return (
-    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+    <Card className="flex min-w-0 flex-col p-3.5 sm:p-4">
       <ChartHeader
         title="Pola kesalahan tryout"
         description="Porsi penyebab salah dari catatan evaluasi soalmu."
         aside={
-          <span className="text-xs text-muted-foreground">
-            {totalErrors} catatan salah
+          <span className="text-xs font-medium tabular-nums text-muted-foreground">
+            {totalErrors} catatan
           </span>
         }
       />
@@ -348,8 +360,8 @@ export function ErrorCategoryDonutChart({
           ctaLabel="Catat kesalahan"
         />
       ) : (
-        <div className="mt-4 grid items-center gap-4 sm:grid-cols-[1fr_1.1fr]">
-          <div className="relative h-56 w-full min-w-0">
+        <div className="mt-3 grid items-center gap-4 sm:mt-4 sm:grid-cols-[1fr_1.1fr]">
+          <div className="relative h-52 w-full min-w-0 touch-pan-y select-none sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -384,20 +396,24 @@ export function ErrorCategoryDonutChart({
                     )
                   })}
                 </Pie>
-                <Tooltip content={<DonutTooltip />} />
+                <Tooltip
+                  content={<DonutTooltip />}
+                  wrapperStyle={{ zIndex: 20, pointerEvents: "none" }}
+                  allowEscapeViewBox={{ x: false, y: false }}
+                />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <span className="text-xl font-semibold leading-none tabular-nums text-foreground">
+              <span className="text-lg font-semibold leading-none tabular-nums text-foreground sm:text-xl">
                 {activeItem ? `${activeItem.pct}%` : "0%"}
               </span>
-              <span className="mt-1 max-w-[104px] text-[11px] font-medium leading-tight text-muted-foreground">
+              <span className="mt-1 max-w-[112px] text-xs font-medium leading-tight text-muted-foreground">
                 {activeItem ? activeItem.alasan : ""}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             {chartData.map((item) => {
               const isSelected = selectedReason === item.alasan
               return (
@@ -411,8 +427,10 @@ export function ErrorCategoryDonutChart({
                   }
                   aria-pressed={isSelected}
                   className={cn(
-                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                    isSelected ? "bg-primary-soft" : "hover:bg-background"
+                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    isSelected
+                      ? "bg-primary-soft"
+                      : "hover:bg-background active:bg-background"
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
@@ -433,7 +451,7 @@ export function ErrorCategoryDonutChart({
             })}
 
             {activeItem ? (
-              <p className="mt-2 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
                 <span className="font-semibold text-foreground">
                   Saran buat &ldquo;{activeItem.alasan}&rdquo;:
                 </span>{" "}
@@ -502,14 +520,44 @@ export function StudyDurationBarChart({
 }: {
   days: DailySubtesStudyPoint[]
 }) {
+  const [selectedDayLabel, setSelectedDayLabel] = useState<string | null>(null)
   const total7Days = days.reduce((sum, day) => sum + day.total, 0)
   const hasUncategorized = days.some((day) => day.umum > 0)
   const presentSeries = SUBTES_SERIES.filter((series) =>
     days.some((day) => day[series.id] > 0)
   )
 
+  const selectedDay = useMemo(
+    () =>
+      selectedDayLabel
+        ? days.find((day) => day.label === selectedDayLabel) ?? null
+        : null,
+    [days, selectedDayLabel]
+  )
+
+  const selectedDayBreakdown = useMemo(() => {
+    if (!selectedDay) return []
+    const items = SUBTES_SERIES.filter((s) => selectedDay[s.id] > 0).map(
+      (s) => ({
+        id: s.id,
+        label: s.label,
+        color: s.color,
+        minutes: selectedDay[s.id],
+      })
+    )
+    if (selectedDay.umum > 0) {
+      items.push({
+        id: "umum" as never,
+        label: "Lainnya",
+        color: "var(--color-chart-lain)",
+        minutes: selectedDay.umum,
+      })
+    }
+    return items
+  }, [selectedDay])
+
   return (
-    <Card className="flex min-w-0 flex-col p-3 sm:p-4">
+    <Card className="flex min-w-0 flex-col p-3.5 sm:p-4">
       <ChartHeader
         title="Waktu belajar 7 hari terakhir"
         description="Menit belajar per subtes dari sesi timer kamu."
@@ -518,7 +566,7 @@ export function StudyDurationBarChart({
             <span className="block text-xl font-semibold leading-none tabular-nums text-foreground">
               {total7Days}
             </span>
-            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+            <span className="mt-0.5 block text-xs text-muted-foreground">
               menit total
             </span>
           </span>
@@ -534,11 +582,18 @@ export function StudyDurationBarChart({
         />
       ) : (
         <>
-          <div className="mt-4 h-52 w-full min-w-0 sm:h-56">
+          <div className="mt-3 h-52 w-full min-w-0 touch-pan-y select-none sm:mt-4 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={days}
-                margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+                margin={{ top: 8, right: 4, left: -4, bottom: 0 }}
+                onClick={(state) => {
+                  if (state?.activeLabel === undefined) return
+                  const clicked = String(state.activeLabel)
+                  setSelectedDayLabel((prev) =>
+                    prev === clicked ? null : clicked
+                  )
+                }}
               >
                 <CartesianGrid
                   stroke="var(--color-border)"
@@ -546,6 +601,8 @@ export function StudyDurationBarChart({
                 />
                 <XAxis
                   dataKey="label"
+                  interval={0}
+                  tickMargin={6}
                   tick={{
                     fill: "var(--color-muted-foreground)",
                     fontSize: 11,
@@ -561,11 +618,13 @@ export function StudyDurationBarChart({
                   }}
                   axisLine={false}
                   tickLine={false}
-                  width={32}
+                  width={30}
                 />
                 <Tooltip
                   cursor={{ fill: "var(--color-background)", opacity: 0.6 }}
                   content={<StudyStackTooltip />}
+                  wrapperStyle={{ zIndex: 20, pointerEvents: "none" }}
+                  allowEscapeViewBox={{ x: false, y: false }}
                 />
                 {SUBTES_SERIES.map((series) => (
                   <Bar
@@ -575,6 +634,7 @@ export function StudyDurationBarChart({
                     stackId="study"
                     fill={series.color}
                     maxBarSize={28}
+                    className="cursor-pointer"
                   />
                 ))}
                 {hasUncategorized ? (
@@ -584,17 +644,52 @@ export function StudyDurationBarChart({
                     stackId="study"
                     fill="var(--color-chart-lain)"
                     maxBarSize={28}
+                    className="cursor-pointer"
                   />
                 ) : null}
               </BarChart>
             </ResponsiveContainer>
           </div>
 
+          {selectedDay ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold text-foreground">
+                  {selectedDay.label}: {selectedDay.total} mnt
+                </span>
+                {selectedDayBreakdown.length > 0 ? (
+                  selectedDayBreakdown.map((item) => (
+                    <span
+                      key={item.label}
+                      className="inline-flex items-center gap-1.5 text-muted-foreground"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      {item.label} {item.minutes}m
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-muted-foreground">Belum ada sesi</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDayLabel(null)}
+                className="-mr-1 inline-flex min-h-9 items-center px-2 font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Tutup
+              </button>
+            </div>
+          ) : null}
+
           <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-border pt-3">
             {presentSeries.map((series) => (
               <li
                 key={series.id}
-                className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
               >
                 <span
                   aria-hidden="true"
@@ -605,7 +700,7 @@ export function StudyDurationBarChart({
               </li>
             ))}
             {hasUncategorized ? (
-              <li className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <li className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span
                   aria-hidden="true"
                   className="size-2 rounded-full"
@@ -631,14 +726,14 @@ export function TryoutTargetBar({
   score: number | null
   targetScore: number | null
   caption: string
-}) {
+}): import("react").JSX.Element {
   const clamped = score === null ? 0 : Math.min(BULLET_MAX, Math.max(0, score))
   const delta =
     score !== null && targetScore !== null ? score - targetScore : null
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <p className="text-xs font-medium text-muted-foreground">{caption}</p>
         {delta !== null ? (
           <p
@@ -647,13 +742,15 @@ export function TryoutTargetBar({
               delta >= 0 ? "text-success-strong" : "text-warning-strong"
             )}
           >
-            {delta >= 0 ? `+${Math.round(delta * 10) / 10}` : Math.round(delta * 10) / 10}{" "}
+            {delta >= 0
+              ? `+${Math.round(delta * 10) / 10}`
+              : Math.round(delta * 10) / 10}{" "}
             dari target
           </p>
         ) : null}
       </div>
 
-      <div className="relative mt-2.5 h-2 w-full rounded-full bg-progress-track">
+      <div className="relative mt-2.5 h-2.5 w-full rounded-full bg-progress-track sm:h-2">
         <div
           className="absolute inset-y-0 left-0 rounded-full bg-primary"
           style={{ width: `${(clamped / BULLET_MAX) * 100}%` }}
@@ -661,7 +758,7 @@ export function TryoutTargetBar({
         {targetScore !== null ? (
           <span
             aria-hidden="true"
-            className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+            className="absolute -top-1 h-4.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground sm:h-4"
             style={{
               left: `${(Math.min(BULLET_MAX, Math.max(0, targetScore)) / BULLET_MAX) * 100}%`,
             }}
@@ -669,7 +766,7 @@ export function TryoutTargetBar({
         ) : null}
       </div>
 
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
+      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-xs tabular-nums text-muted-foreground">
         <span>0</span>
         <span>
           {score !== null ? (

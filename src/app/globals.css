@@ -288,3 +288,31 @@ html.dark {
     transition-duration: 0.01ms !important;
   }
 }
+@keyframes check-pop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.editorial-scroll-x {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+.editorial-scroll-x::-webkit-scrollbar {
+  height: 6px;
+}
+
+.editorial-scroll-x::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editorial-scroll-x::-webkit-scrollbar-thumb {
+  background-color: var(--input);
+  border-radius: 9999px;
+}

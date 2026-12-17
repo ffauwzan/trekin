@@ -33,10 +33,10 @@ const variants: Record<ButtonVariant, string> = {
 }
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-12 px-4 text-sm",
-  md: "h-12 px-6 text-sm",
-  lg: "h-14 px-7 text-base",
-  icon: "size-12 p-0",
+  sm: "min-h-[44px] h-12 px-4 text-sm",
+  md: "min-h-[44px] h-12 px-6 text-sm",
+  lg: "min-h-[44px] h-14 px-7 text-base",
+  icon: "min-h-[44px] size-12 p-0",
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -54,3 +54,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button"
 
 export { Button }
+

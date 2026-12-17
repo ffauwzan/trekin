@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -60,6 +59,8 @@ type TimerSession = {
 }
 
 const DEFAULT_TIMER_SETTINGS: TimerSettings = { workMin: 25, breakMin: 5 }
+const DEFAULT_ANNOUNCEMENT =
+  "Siap mulai? Pilih subtes, atur durasi, lalu tekan Mulai belajar."
 
 function parseTimerSession(value: unknown): TimerSession | null {
   if (typeof value !== "object" || value === null) return null
@@ -110,18 +111,6 @@ function writeTimerSession(session: TimerSession): void {
   }
 }
 
-/** Baca sesi timer dari localStorage sekali saat inisialisasi state. */
-function readStoredTimerSession(): TimerSession | null {
-  if (typeof window === "undefined") return null
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.timerSession)
-    if (!raw) return null
-    return parseTimerSession(JSON.parse(raw))
-  } catch {
-    return null
-  }
-}
-
 function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
@@ -153,10 +142,13 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
       DEFAULT_TIMER_SETTINGS,
       normalizeTimerSettings
     )
+
   const weekDays = lastNDays(7)
-  const [isZenMode, setIsZenMode] = useState(false) // STATE BARU: Zen Mode
+  const [isZenMode, setIsZenMode] = useState(false)
   const [selectionSubtesId, setSelectionSubtesId] = useState<string | null>(null)
-  const [selectionItemIndex, setSelectionItemIndex] = useState<number | null>(null)
+  const [selectionItemIndex, setSelectionItemIndex] = useState<number | null>(
+    null
+  )
   const [pickerOpen, setPickerOpen] = useState(false)
   const [autoPickerDismissed, setAutoPickerDismissed] = useState(false)
   const [selectionError, setSelectionError] = useState<string | null>(null)
@@ -164,6 +156,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
   const [planDraftError, setPlanDraftError] = useState<string | null>(null)
   const appliedSubtesRef = useRef<string | null>(null)
   const endAtRef = useRef<number | null>(null)
+  const sessionHydratedRef = useRef(false)
 
   const workMin = Math.max(1, settings.workMin || 25)
   const breakMin = Math.max(1, settings.breakMin || 5)
@@ -197,67 +190,15 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
       ? selectedMaterial.itemIndex
       : 0)
   const dialogOpen =
-    pickerOpen ||
-    (subtesId === "pilih-materi" && !autoPickerDismissed)
+    pickerOpen || (subtesId === "pilih-materi" && !autoPickerDismissed)
 
-  const [phase, setPhase] = useState<Phase>(
-    () => readStoredTimerSession()?.phase ?? "work"
-  )
-  const [stage, setStage] = useState<Stage>(
-    () => readStoredTimerSession()?.stage ?? "idle"
-  )
-  const [timeLeft, setTimeLeft] = useState(() => {
-    const session = readStoredTimerSession()
-    if (!session) return workMin * 60
-    if (session.stage === "active" && session.endAt !== null) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((session.endAt - Date.now()) / 1000)
-      )
-      if (remaining > 0) {
-        return remaining
-      }
-    }
-    if (session.stage === "paused") {
-      return Math.max(0, session.timeLeft)
-    }
-    return (session.phase === "work" ? workMin : breakMin) * 60
-  })
+  const [phase, setPhase] = useState<Phase>("work")
+  const [stage, setStage] = useState<Stage>("idle")
+  const [timeLeft, setTimeLeft] = useState(DEFAULT_TIMER_SETTINGS.workMin * 60)
+  const [announcement, setAnnouncement] = useState(DEFAULT_ANNOUNCEMENT)
 
-  useLayoutEffect(() => {
-    const session = readStoredTimerSession()
-    if (session?.stage === "active" && session?.endAt !== null) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((session.endAt - Date.now()) / 1000)
-      )
-      if (remaining > 0) {
-        endAtRef.current = session.endAt
-      }
-    }
-  }, [])
-  const [announcement, setAnnouncement] = useState(() => {
-    const session = readStoredTimerSession()
-    const defaultMsg =
-      "Siap mulai? Pilih subtes, atur durasi, lalu tekan Mulai belajar."
-    if (!session) return defaultMsg
-    if (session.stage === "active" && session.endAt !== null) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((session.endAt - Date.now()) / 1000)
-      )
-      if (remaining > 0) {
-        return session.phase === "work"
-          ? "Sesi fokus dilanjutkan."
-          : "Istirahat dilanjutkan."
-      }
-    }
-    if (session.stage === "paused") {
-      return "Sesi dijeda. Lanjutkan kalau sudah siap."
-    }
-    return defaultMsg
-  })
-
+  const allReady =
+    statsReady && settingsReady && selectedMaterialReady && checklistReady
   const running = stage === "active"
   const phaseSeconds = (phase === "work" ? workMin : breakMin) * 60
   const progress =
@@ -268,28 +209,66 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
         )
       : 0
 
-  const toggleZenMode = () => setIsZenMode((previous) => !previous)
+  const requestFullscreenSafely = useCallback(() => {
+    if (
+      typeof document !== "undefined" &&
+      !document.fullscreenElement &&
+      document.documentElement.requestFullscreen
+    ) {
+      document.documentElement.requestFullscreen().catch(() => {
+        // Abaikan jika browser/iframe menolak; Zen Mode tetap aktif sebagai fallback
+      })
+    }
+  }, [])
+
+  const exitFullscreenSafely = useCallback(() => {
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {})
+    }
+  }, [])
+
+  const toggleZenMode = () => {
+    setIsZenMode((previous) => {
+      const next = !previous
+      if (next) {
+        requestFullscreenSafely()
+      } else {
+        exitFullscreenSafely()
+      }
+      return next
+    })
+  }
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsZenMode(false)
+      }
+    }
+    document.addEventListener("fullscreenchange", handleFullscreenChange)
+    return () =>
+      document.removeEventListener("fullscreenchange", handleFullscreenChange)
+  }, [])
 
   useEffect(() => {
     if (!isZenMode) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsZenMode(false)
+      if (event.key === "Escape") {
+        setIsZenMode(false)
+        exitFullscreenSafely()
+      }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isZenMode])
+  }, [exitFullscreenSafely, isZenMode])
 
-  // ==========================================
-  // FITUR BARU 2: DYNAMIC TAB TITLE
-  // ==========================================
   useEffect(() => {
     if (stage === "active") {
       document.title = `⏳ ${formatClock(timeLeft)} - ${phase === "work" ? "Fokus" : "Istirahat"} | Trekin`
     } else {
       document.title = "Deep Learning | Trekin"
     }
-    
-    // Kembalikan title saat komponen di-unmount
+
     return () => {
       document.title = "Trekin"
     }
@@ -354,7 +333,8 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
         lastReviewDate: existing?.lastReviewDate ?? null,
         reviewCount: existing?.reviewCount ?? 0,
       }
-      message = "Materi dicatat sebagai Dipelajari. Review pertama dijadwalkan H+2."
+      message =
+        "Materi dicatat sebagai Dipelajari. Review pertama dijadwalkan H+2."
     } else {
       const review = calculateReviewStatus(
         existing.tanggalMulai,
@@ -409,6 +389,8 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
       setPhase(nextPhase)
       setStage("idle")
       setTimeLeft(nextTime)
+      setIsZenMode(false)
+      exitFullscreenSafely()
 
       if (!claimed) {
         setAnnouncement("Sesi sebelumnya sudah tercatat.")
@@ -435,8 +417,59 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
           : "Istirahat selesai. Lanjut ke sesi fokus berikutnya?"
       )
     },
-    [breakMin, logWorkSession, recordMaterialProgress, workMin]
+    [
+      breakMin,
+      exitFullscreenSafely,
+      logWorkSession,
+      recordMaterialProgress,
+      workMin,
+    ]
   )
+
+  useEffect(() => {
+    if (!allReady || sessionHydratedRef.current) return
+    sessionHydratedRef.current = true
+
+    const session = readTimerSession()
+    if (!session) {
+      setTimeLeft(workMin * 60)
+      return
+    }
+
+    if (session.stage === "active" && session.endAt !== null) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((session.endAt - Date.now()) / 1000)
+      )
+      if (remaining > 0) {
+        endAtRef.current = session.endAt
+        setPhase(session.phase)
+        setStage("active")
+        setTimeLeft(remaining)
+        setIsZenMode(true)
+        setAnnouncement(
+          session.phase === "work"
+            ? "Sesi fokus dilanjutkan."
+            : "Istirahat dilanjutkan."
+        )
+      } else {
+        applyCompletion(session)
+      }
+      return
+    }
+
+    if (session.stage === "paused") {
+      setPhase(session.phase)
+      setStage("paused")
+      setTimeLeft(Math.max(0, session.timeLeft))
+      setAnnouncement("Sesi dijeda. Lanjutkan kalau sudah siap.")
+      return
+    }
+
+    setPhase(session.phase)
+    setStage("idle")
+    setTimeLeft((session.phase === "work" ? workMin : breakMin) * 60)
+  }, [allReady, applyCompletion, breakMin, workMin])
 
   useEffect(() => {
     if (!statsReady || !requestedSubtes) return
@@ -466,7 +499,6 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
 
       if (remaining === 0) {
         window.clearInterval(interval)
-        setStage("idle")
         finishPhase()
       }
     }, 250)
@@ -480,6 +512,8 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     if (timeLeft <= 0) setTimeLeft(seconds)
     endAtRef.current = Date.now() + seconds * 1000
     setStage("active")
+    setIsZenMode(true)
+    requestFullscreenSafely()
     writeTimerSession({
       phase,
       stage: "active",
@@ -522,6 +556,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     })
     setAnnouncement("Timer direset ke sesi fokus.")
     setIsZenMode(false)
+    exitFullscreenSafely()
   }
 
   const openMaterialPicker = () => {
@@ -578,7 +613,9 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
 
     const selection = { subtesId: dialogSubtes.id, itemIndex }
     if (!saveSelectedMaterial(selection)) {
-      setSelectionError("Pilihan materi belum tersimpan. Periksa penyimpanan browser lalu coba lagi.")
+      setSelectionError(
+        "Pilihan materi belum tersimpan. Periksa penyimpanan browser lalu coba lagi."
+      )
       return
     }
 
@@ -633,12 +670,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
         ? "Mulai belajar"
         : "Mulai istirahat"
 
-  if (
-    !statsReady ||
-    !settingsReady ||
-    !selectedMaterialReady ||
-    !checklistReady
-  ) {
+  if (!allReady) {
     return (
       <Card className="p-4" role="status" aria-live="polite">
         <p className="text-sm font-semibold text-foreground">
@@ -652,34 +684,29 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
   }
 
   return (
-    // Container Utama dengan penyesuaian untuk Zen Mode
-    <div className={`space-y-4 transition-all duration-500 ${isZenMode ? "fixed inset-0 z-50 flex flex-col justify-center overflow-y-auto bg-background p-4 sm:p-4" : ""}`}>
-      
-      {/* Sembunyikan Header jika Zen Mode aktif */}
-      {!isZenMode && (
-        <PageHeader
-          title=""
-          description=""
-        />
-      )}
+    <div
+      className={`space-y-4 transition-all duration-500 ${isZenMode ? "fixed inset-0 z-50 flex flex-col justify-center overflow-y-auto bg-background p-4 sm:p-4" : ""}`}
+    >
+      {!isZenMode && <PageHeader title="" description="" />}
 
-      <div className={`grid gap-4 ${isZenMode ? "grid-cols-1 max-w-2xl mx-auto w-full" : "lg:grid-cols-[1.15fr_0.85fr]"}`}>
-        
+      <div
+        className={`grid gap-4 ${isZenMode ? "mx-auto w-full max-w-2xl grid-cols-1" : "lg:grid-cols-[1.15fr_0.85fr]"}`}
+      >
         {/* KARTU UTAMA TIMER */}
-        <Card className={`flex flex-col items-center p-3 text-center sm:p-4 relative ${isZenMode ? "border-none shadow-none bg-transparent" : ""}`}>
-          
-          {/* Tombol Keluar Zen Mode (Hanya muncul saat Zen Mode) */}
+        <div
+          className={`relative mx-auto flex w-full flex-col items-center text-center text-foreground ${isZenMode ? "p-3 sm:p-4" : "max-w-sm"}`}
+        >
           {isZenMode && (
-            <button 
+            <button
+              type="button"
               onClick={toggleZenMode}
               aria-label="Keluar dari mode fokus"
-              className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 text-muted-foreground transition-colors hover:text-foreground"
             >
               <Minimize className="size-6" />
             </button>
           )}
 
-          {/* Header dalam Kartu (Disembunyikan saat Zen Mode) */}
           {!isZenMode && (
             <>
               <div className="flex w-full items-center justify-between gap-3">
@@ -743,21 +770,31 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
                   </div>
                 ) : (
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Pilih subtes dan materi agar sesi fokusmu punya target yang jelas.
+                    Pilih subtes dan materi agar sesi fokusmu punya target yang
+                    jelas.
                   </p>
                 )}
                 {selectionError ? (
-                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                  <p
+                    className="mt-2 text-sm text-destructive-strong"
+                    role="alert"
+                  >
                     {selectionError}
                   </p>
                 ) : null}
                 {progressError ? (
-                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                  <p
+                    className="mt-2 text-sm text-destructive-strong"
+                    role="alert"
+                  >
                     {progressError}
                   </p>
                 ) : null}
                 {planDraftError ? (
-                  <p className="mt-2 text-sm text-destructive-strong" role="alert">
+                  <p
+                    className="mt-2 text-sm text-destructive-strong"
+                    role="alert"
+                  >
                     {planDraftError}
                   </p>
                 ) : null}
@@ -766,16 +803,17 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
           )}
 
           {/* Lingkaran Timer */}
-          <div className={`relative flex items-center justify-center transition-all duration-500 ${isZenMode ? "mt-0 size-56 min-[400px]:size-64 sm:size-96" : "mt-6 size-60 sm:size-64"}`}>
-            {/* Efek Glow di Zen Mode */}
+          <div
+            className={`relative flex items-center justify-center transition-all duration-500 ${isZenMode ? "mt-0 size-56 min-[400px]:size-64 sm:size-96" : "mt-6 size-60 sm:size-64"}`}
+          >
             {isZenMode && (
-               <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full z-0"></div>
+              <div className="absolute inset-0 z-0 rounded-full bg-primary/20 blur-[80px]" />
             )}
 
             <svg
               aria-hidden="true"
               viewBox="0 0 224 224"
-              className="absolute inset-0 size-full -rotate-90 z-10"
+              className="absolute inset-0 z-10 size-full -rotate-90"
             >
               <circle
                 cx="112"
@@ -798,31 +836,51 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
                 className="transition-[stroke-dashoffset] duration-500"
               />
             </svg>
-            
+
             <div
               role="timer"
               aria-label={`Sisa waktu ${formatClock(timeLeft)}`}
               className="relative z-20"
             >
-              <p className={`font-mono font-bold leading-none tabular-nums text-foreground transition-all duration-500 ${isZenMode ? "text-7xl sm:text-9xl" : "text-4xl sm:text-6xl"}`}>
+              <p
+                className={`font-mono leading-none font-bold text-foreground tabular-nums transition-all duration-500 ${isZenMode ? "text-7xl sm:text-9xl" : "text-4xl sm:text-6xl"}`}
+              >
                 {formatClock(timeLeft)}
               </p>
-              <p className={`mt-3 font-semibold text-muted-foreground ${isZenMode ? "text-lg" : "text-sm"}`}>
+              <p
+                className={`mt-3 font-semibold text-muted-foreground ${isZenMode ? "text-lg" : "text-sm"}`}
+              >
                 {phase === "work" ? "Waktu Fokus" : "Waktu Istirahat"}
               </p>
             </div>
           </div>
 
           {/* Tombol Kontrol */}
-          <div className={`flex flex-wrap items-center justify-center gap-3 ${isZenMode ? "mt-12" : "mt-7"}`}>
+          <div
+            className={`flex flex-wrap items-center justify-center gap-3 ${isZenMode ? "mt-12" : "mt-7"}`}
+          >
             {running ? (
-              <Button variant="primary" onClick={pause} className={isZenMode ? "py-6 px-10 text-lg rounded-xl" : ""}>
-                <Pause aria-hidden="true" className={isZenMode ? "size-6 mr-2" : "size-4"} />
+              <Button
+                variant="primary"
+                onClick={pause}
+                className={isZenMode ? "rounded-xl px-10 py-6 text-lg" : ""}
+              >
+                <Pause
+                  aria-hidden="true"
+                  className={isZenMode ? "mr-2 size-6" : "size-4"}
+                />
                 Jeda
               </Button>
             ) : (
-              <Button variant="primary" onClick={start} className={isZenMode ? "py-6 px-10 text-lg rounded-xl" : ""}>
-                <Play aria-hidden="true" className={isZenMode ? "size-6 mr-2" : "size-4"} />
+              <Button
+                variant="primary"
+                onClick={start}
+                className={isZenMode ? "rounded-xl px-10 py-6 text-lg" : ""}
+              >
+                <Play
+                  aria-hidden="true"
+                  className={isZenMode ? "mr-2 size-6" : "size-4"}
+                />
                 {startLabel}
               </Button>
             )}
@@ -853,11 +911,9 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
               </div>
             </>
           )}
-        </Card>
+        </div>
 
-        {/* ========================================== */}
-        {/* SIDEBAR KANAN (DISEMBUNYIKAN SAAT ZEN MODE) */}
-        {/* ========================================== */}
+        {/* SIDEBAR KANAN */}
         {!isZenMode && (
           <div className="space-y-4">
             <Card className="p-3">
@@ -876,7 +932,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
               </div>
 
               <div className="mt-6 flex items-baseline gap-2">
-                <span className="font-mono text-4xl font-black tabular-nums text-foreground sm:text-5xl">
+                <span className="font-mono text-4xl font-black text-foreground tabular-nums sm:text-5xl">
                   {streak}
                 </span>
                 <span className="text-sm font-semibold text-muted-foreground">
@@ -884,34 +940,36 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
                 </span>
               </div>
 
-              <dl className="mt-5 grid grid-cols-3 gap-3">
+              <dl className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 divide-y sm:divide-y-0 sm:divide-x">
                 <div className="rounded-md bg-background p-3">
-                  <dt className="text-xs text-muted-foreground">Fokus hari ini</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  <dt className="text-xs text-muted-foreground">
+                    Fokus hari ini
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold text-foreground tabular-nums">
                     {todayMinutes} mnt
                   </dd>
                 </div>
                 <div className="rounded-md bg-background p-3">
                   <dt className="text-xs text-muted-foreground">Sesi tuntas</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  <dd className="mt-1 text-lg font-bold text-foreground tabular-nums">
                     {todaySessions}
                   </dd>
                 </div>
                 <div className="rounded-md bg-background p-3">
-                  <dt className="text-xs text-muted-foreground">7 hari terakhir</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  <dt className="text-xs text-muted-foreground">
+                    7 hari terakhir
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold text-foreground tabular-nums">
                     {weekTotal} mnt
                   </dd>
                 </div>
               </dl>
             </Card>
 
-            <Card className="p-3">
+            <Card className="p-3 sm:p-4">
               <h2 className="text-lg font-bold text-foreground">
                 Set your focus
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-              </p>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <Field label="Focus" htmlFor="work-min">
@@ -946,7 +1004,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
         )}
       </div>
 
-      {/* CHART 7 HARI (DISEMBUNYIKAN SAAT ZEN MODE) */}
+      {/* CHART 7 HARI */}
       {!isZenMode && (
         <>
           <Card className="p-3">
@@ -965,7 +1023,10 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
             </div>
 
             <div className="mt-6">
-              <div aria-hidden="true" className="flex h-32 items-end gap-2 sm:gap-3">
+              <div
+                aria-hidden="true"
+                className="flex h-32 items-end gap-2 sm:gap-3"
+              >
                 {days.map((day, index) => {
                   const minutes = minutesByDay[index]
                   const height =
@@ -994,8 +1055,8 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
           </Card>
 
           <p className="text-xs leading-5 text-muted-foreground">
-            Menit tercatat saat satu sesi fokus selesai penuh. Data timer dan streak
-            tersimpan di perangkat ini saja.
+            Menit tercatat saat satu sesi fokus selesai penuh. Data timer dan
+            streak tersimpan di perangkat ini saja.
           </p>
         </>
       )}
@@ -1030,7 +1091,9 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
               id="study-material-item"
               value={String(dialogItemIndex)}
               disabled={running}
-              onChange={(event) => setSelectionItemIndex(Number(event.target.value))}
+              onChange={(event) =>
+                setSelectionItemIndex(Number(event.target.value))
+              }
             >
               {dialogSubtes.items.map((item, index) => (
                 <option key={index} value={index}>
@@ -1059,3 +1122,5 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     </div>
   )
 }
+
+

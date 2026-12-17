@@ -371,8 +371,8 @@ export function TrekinProfile() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <PageHeader
-        title=""
-        description=""
+        title="Profil Belajar Trekin"
+        description="Pantau progres level, target kampus, pencapaian, dan lencana belajarmu."
       />
 
       <section
@@ -397,16 +397,16 @@ export function TrekinProfile() {
                     {profileName || "Pengguna"}
                   </h2>
                   <span className="rounded-full bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
-                    Lv. {level} Â· {rankTitle}
+                    Lv. {level} · {rankTitle}
                   </span>
                 </div>
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">
                   Target{" "}
                   <span className="font-medium text-foreground">
-                    {profileTarget.university} Â· {profileTarget.major}
+                    {profileTarget.university} · {profileTarget.major}
                   </span>
                   {" "}
-                  <span aria-hidden="true">Â·</span>
+                  <span aria-hidden="true">·</span>
                   {" "}
                   Skor {profileTarget.score ?? "-"}
                 </p>
@@ -441,7 +441,7 @@ export function TrekinProfile() {
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 divide-x divide-border border-t border-border pt-4">
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border border-t border-border pt-4">
             <button
               type="button"
               onClick={() => setPanel("pencapaian")}
@@ -496,7 +496,7 @@ export function TrekinProfile() {
               </span>
             </button>
 
-            <div className="min-w-0 px-2 sm:px-4">
+            <div className="min-w-0 border-b border-border pb-4 px-2 sm:border-b-0 sm:pb-0 sm:px-4">
               <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                 <Timer
                   aria-hidden="true"
@@ -753,3 +753,4 @@ export function TrekinProfile() {
     </div>
   )
 }
+

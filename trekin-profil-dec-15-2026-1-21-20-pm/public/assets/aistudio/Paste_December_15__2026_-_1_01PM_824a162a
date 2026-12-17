@@ -1,0 +1,755 @@
+"use client"
+
+import type { ReactNode } from "react"
+import { useEffect, useState } from "react"
+import {
+  ArrowRight,
+  Award,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Pin,
+  Timer,
+  Trophy,
+  Upload,
+} from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { ProgressBar } from "@/components/ui/progress-bar"
+import { cn } from "@/lib/utils"
+import { LencanaPanel } from "@/components/features/lencana-panel"
+import { PencapaianPanel } from "@/components/features/pencapaian-panel"
+import { UndoToast } from "@/components/ui/undo-toast"
+import { MAX_BADGE_PINS } from "@/lib/badge-progress"
+import { usePinnedIds } from "@/lib/use-pinned"
+import { useLocalStorageState } from "@/lib/use-local-storage"
+import { normalizeStringList } from "@/lib/normalize"
+import { STORAGE_ERROR_EVENT, STORAGE_KEYS } from "@/lib/constants"
+import { loadFromStorage, localDateKey } from "@/lib/utils"
+import { computeProfileStats, type ProfileStats } from "@/lib/profile-stats"
+import { readDashboardData } from "@/lib/dashboard-data"
+
+
+const ONBOARDING_STORAGE_KEY = "trekin_onboarding"
+
+type OnboardingProfile = {
+  name: string
+  campus: string
+  major: string
+  score: number | null
+}
+
+function readOnboardingProfile(): OnboardingProfile {
+  const stored = loadFromStorage<unknown>(ONBOARDING_STORAGE_KEY, null)
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+    return { name: "", campus: "", major: "", score: null }
+  }
+  const data = (stored as { data?: unknown }).data
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return { name: "", campus: "", major: "", score: null }
+  }
+  const profile = data as {
+    name?: unknown
+    campus?: unknown
+    major?: unknown
+    score?: unknown
+  }
+  const score = Number(profile.score)
+  return {
+    name: typeof profile.name === "string" ? profile.name.trim() : "",
+    campus: typeof profile.campus === "string" ? profile.campus.trim() : "",
+    major: typeof profile.major === "string" ? profile.major.trim() : "",
+    score:
+      profile.score !== "" &&
+      profile.score !== null &&
+      profile.score !== undefined &&
+      Number.isFinite(score)
+        ? score
+        : null,
+  }
+}
+
+function ActionLink({
+  href,
+  children,
+  variant = "primary",
+  className,
+}: {
+  href: string
+  children: ReactNode
+  variant?: "primary" | "secondary"
+  className?: string
+}) {
+  return (
+    <a
+      href={href}
+      className={cn(
+        "inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:w-auto",
+        variant === "primary"
+          ? "bg-primary-strong text-white shadow-press hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm"
+          : "border border-input bg-surface text-foreground hover:bg-background active:bg-primary-soft",
+        className
+      )}
+    >
+      {children}
+    </a>
+  )
+}
+
+export function TrekinProfile() {
+  const [panel, setPanel] = useState<"lencana" | "pencapaian" | null>(null)
+  const [profileName, setProfileName] = useState("")
+  const [profileTarget, setProfileTarget] = useState({
+    university: "",
+    major: "",
+    score: null as number | null,
+  })
+  const [lastClaim, setLastClaim] = useState<{ xp: number } | null>(null)
+  const [lastEvicted, setLastEvicted] = useState<string | null>(null)
+  const [storageError, setStorageError] = useState<string | null>(null)
+  const [stats, setStats] = useState<ProfileStats | null>(null)
+  const [missionsExpanded, setMissionsExpanded] = useState(false)
+  const [backupStatus, setBackupStatus] = useState<{
+    type: "success" | "error"
+    message: string
+  } | null>(null)
+
+  /* today dan weekKey dihitung di useEffect agar tidak menyebabkan
+   * hydration mismatch antara SSR (server) dan render awal di klien. */
+  const [todayKey, setTodayKey] = useState<string | null>(null)
+  const [weekKeyValue, setWeekKeyValue] = useState<string | null>(null)
+
+  /* Kunci localStorage yang akan disertakan dalam cadangan data. */
+  const BACKUP_STORAGE_KEYS = [
+    ...Object.values(STORAGE_KEYS),
+    ONBOARDING_STORAGE_KEY,
+  ]
+
+  function exportAllData() {
+    const data: Record<string, string> = {}
+    let hasData = false
+
+    for (const key of BACKUP_STORAGE_KEYS) {
+      const value = localStorage.getItem(key)
+      if (value !== null) {
+        data[key] = value
+        hasData = true
+      }
+    }
+
+    if (!hasData) {
+      setBackupStatus({
+        type: "error",
+        message: "Tidak ada data yang dapat diekspor.",
+      })
+      return
+    }
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `trekin-backup-${localDateKey()}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+
+    setBackupStatus({
+      type: "success",
+      message: "Data berhasil diekspor ke file JSON.",
+    })
+    setTimeout(() => setBackupStatus(null), 4000)
+  }
+
+  async function importAllData(file: File) {
+    try {
+      const text = await file.text()
+      const data = JSON.parse(text)
+
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Format file cadangan tidak valid.")
+      }
+
+      let imported = 0
+      for (const [key, value] of Object.entries(
+        data as Record<string, unknown>
+      )) {
+        if (typeof value === "string") {
+          try {
+            JSON.parse(value) // validasi bahwa nilai adalah JSON yang valid
+            localStorage.setItem(key, value)
+            imported++
+          } catch {
+            // abaikan nilai yang bukan JSON valid
+          }
+        }
+      }
+
+      window.dispatchEvent(new CustomEvent("trekin:data-changed"))
+
+      setBackupStatus({
+        type: "success",
+        message: `Berhasil memulihkan ${imported} item data.`,
+      })
+      setTimeout(() => setBackupStatus(null), 4000)
+    } catch (error) {
+      setBackupStatus({
+        type: "error",
+        message:
+          error instanceof Error
+            ? `Gagal memulihkan data: ${error.message}`
+            : "Gagal memulihkan data.",
+      })
+      setTimeout(() => setBackupStatus(null), 4000)
+    }
+  }
+
+  const { pinnedIds, setPinnedIds, pinnedSet, togglePin, ready: pinsReady } =
+    usePinnedIds("profile:pinned-badges", { max: MAX_BADGE_PINS })
+
+  const [claimedIds, setClaimedIds, claimsReady] =
+    useLocalStorageState<string[]>("profile:claimed-missions", [], normalizeStringList)
+
+  useEffect(() => {
+    let mounted = true
+    const load = () => {
+      const data = readDashboardData()
+      const onboarding = readOnboardingProfile()
+      setProfileName(onboarding.name || "")
+      setProfileTarget({
+        university: onboarding.campus || "",
+        major: onboarding.major || "",
+        score: onboarding.score ?? null,
+      })
+      if (mounted) {
+        setStats(
+          computeProfileStats({
+            checklist: data.checklist,
+            tryout: { entries: data.tryout ?? [], sessions: [] },
+            timer: data.timer,
+            name: onboarding.name || "",
+            campus: onboarding.campus || "",
+            major: onboarding.major || "",
+            targetScore: onboarding.score ?? null,
+          })
+        )
+      }
+    }
+    load()
+    const handleStorage = (event: StorageEvent) => {
+      if (
+        event.key === ONBOARDING_STORAGE_KEY ||
+        event.key === "trekin-timer" ||
+        event.key === "trekin-checklist-v2" ||
+        event.key === "trekin-tryout-v2"
+      ) {
+        load()
+      }
+    }
+    const handleDataError = (event: Event) => {
+      const detail = (event as CustomEvent<{ key?: string }>).detail
+      if (!detail) return
+      setStorageError(
+        `Gagal menyimpan data ke browser Anda (${detail.key}). Pastikan mode pribadi tidak aktif dan coba muat ulang halaman.`
+      )
+    }
+    window.addEventListener("storage", handleStorage)
+    window.addEventListener(STORAGE_ERROR_EVENT, handleDataError)
+    window.addEventListener("trekin:data-changed", load)
+    return () => {
+      mounted = false
+      window.removeEventListener("storage", handleStorage)
+      window.removeEventListener(STORAGE_ERROR_EVENT, handleDataError)
+      window.removeEventListener("trekin:data-changed", load)
+    }
+  }, [])
+
+  /* eslint-disable react-hooks/set-state-in-effect -- tanggal hanya bisa dihitung di sisi klien setelah hidrasi */
+  useEffect(() => {
+    setTodayKey(localDateKey())
+    const d = new Date()
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    setWeekKeyValue(localDateKey(d))
+  }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  if (storageError) {
+    return (
+      <div className="py-10 text-center" role="status" aria-live="polite">
+        <p className="text-sm font-semibold text-destructive-strong">
+          Tidak bisa menyimpan data
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{storageError}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs font-semibold hover:bg-background transition-colors"
+        >
+          <ArrowRight aria-hidden="true" className="size-4" /> Muat ulang halaman
+        </button>
+      </div>
+    )
+  }
+
+  if (!stats || !pinsReady || !claimsReady) {
+    return (
+      <div className="py-10 text-center" role="status" aria-live="polite">
+        <p className="text-sm font-semibold text-foreground">Menyiapkan profil...</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Memuat data pribadi di browser ini.
+        </p>
+      </div>
+    )
+  }
+
+  const {
+    level,
+    rankTitle,
+    xp,
+    nextLevelXp,
+    focusMinutesTotal,
+    subtests,
+    milestones,
+    missions,
+    unlockedSubtests,
+    unlockedMilestones,
+    completedMissions,
+  } = stats
+
+  const profileInitials = profileName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
+
+  const xpPercent = Math.min(100, Math.round((xp / nextLevelXp) * 100))
+  const xpRemaining = Math.max(0, nextLevelXp - xp)
+  const claimKey = (mission: (typeof missions)[number]) => {
+    switch (mission.category) {
+      case "Harian":
+        return `${mission.id}:${todayKey ?? ""}`
+      case "Mingguan":
+        return `${mission.id}:${weekKeyValue ?? ""}`
+      default:
+        return mission.id
+    }
+  }
+
+  const isClaimed = (mission: (typeof missions)[number]) =>
+    claimedIds.includes(claimKey(mission))
+
+  const claimMission = (mission: (typeof missions)[number]) => {
+    if (isClaimed(mission)) return
+    setClaimedIds((prev) => [...prev, claimKey(mission)])
+    setLastClaim({ xp: mission.rewardXp })
+  }
+
+  const handleTogglePin = (code: string) => {
+    if (!pinnedSet.has(code) && pinnedIds.length >= MAX_BADGE_PINS) {
+      setLastEvicted(pinnedIds[0])
+    }
+    togglePin(code)
+  }
+
+  const handleUndoEviction = () => {
+    if (!lastEvicted) return
+    setPinnedIds((prev) => {
+      if (prev.includes(lastEvicted)) return prev
+      return [lastEvicted, ...prev.filter((id) => id !== lastEvicted)]
+    })
+    setLastEvicted(null)
+  }
+
+  const pinnedBadges = pinnedIds
+    .map((id) => subtests.find((badge) => badge.code === id))
+    .filter((badge): badge is (typeof subtests)[number] => Boolean(badge))
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <PageHeader
+        title=""
+        description=""
+      />
+
+      <section
+        aria-labelledby="profil-level-heading"
+        className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
+      >
+        <div className="p-3 sm:p-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <div
+                aria-hidden="true"
+                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-base font-bold text-primary"
+              >
+                {profileInitials || "-"}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2
+                    id="profil-level-heading"
+                    className="text-balance text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/60 sm:text-xl"
+                  >
+                    {profileName || "Pengguna"}
+                  </h2>
+                  <span className="rounded-full bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
+                    Lv. {level} Â· {rankTitle}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                  Target{" "}
+                  <span className="font-medium text-foreground">
+                    {profileTarget.university} Â· {profileTarget.major}
+                  </span>
+                  {" "}
+                  <span aria-hidden="true">Â·</span>
+                  {" "}
+                  Skor {profileTarget.score ?? "-"}
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full space-y-2 sm:max-w-xs">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-medium text-muted-foreground">
+                  Menuju level {level + 1}
+                </span>
+                <span className="font-mono font-bold tabular-nums text-primary">
+                  {xp} / {nextLevelXp} XP
+                </span>
+              </div>
+              <ProgressBar
+                value={xp}
+                max={nextLevelXp}
+                label="Progres XP menuju level berikutnya"
+              />
+              <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                {xpRemaining > 0
+                  ? `Butuh ${xpRemaining} XP lagi untuk naik level.`
+                  : "Level berikutnya terbuka."}
+                <span className="font-mono tabular-nums">{xpPercent}%</span>
+              </p>
+              {lastClaim && (
+                <p role="status" className="text-xs text-success-strong">
+                  +{lastClaim.xp} XP dari misi diklaim.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 divide-x divide-border border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={() => setPanel("pencapaian")}
+              aria-haspopup="dialog"
+              aria-expanded={panel === "pencapaian"}
+              className="min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+            >
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Trophy
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-primary"
+                />
+                Pencapaian
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              </span>
+              <span className="mt-1 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+                {unlockedMilestones}
+                <span className="text-sm font-medium text-muted-foreground">
+                  {" "}
+                  / {milestones.length}
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPanel("lencana")}
+              aria-haspopup="dialog"
+              aria-expanded={panel === "lencana"}
+              className="min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+            >
+              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Award
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-success-strong"
+                />
+                Lencana
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              </span>
+              <span className="mt-1 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+                {unlockedSubtests}
+                <span className="text-sm font-medium text-muted-foreground">
+                  {" "}
+                  / {subtests.length}
+                </span>
+              </span>
+            </button>
+
+            <div className="min-w-0 px-2 sm:px-4">
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Timer
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-primary"
+                />
+                Fokus
+              </p>
+              <p className="mt-1 font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+                {focusMinutesTotal}{" "}
+                <span className="text-xs font-medium">mnt</span>
+              </p>
+            </div>
+          </div>
+
+          {pinnedBadges.length > 0 && (
+            <div className="mt-4 border-t border-border pt-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                Unggulan
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {pinnedBadges.map((badge) => (
+                  <li key={badge.code}>
+                    <button
+                      type="button"
+                      aria-label={`Lepas pin ${badge.badgeTitle}`}
+                      aria-pressed={true}
+                      onClick={() => handleTogglePin(badge.code)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Pin
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 fill-current"
+                      />
+                      {badge.badgeTitle}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="misi-heading"
+        className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
+      >
+        <div className="flex flex-col gap-1 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <div>
+            <h2 id="misi-heading" className="text-balance text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/60">
+              <button
+                type="button"
+                aria-label={
+                  missionsExpanded
+                    ? "Sembunyikan misi belajar"
+                    : "Tampilkan misi belajar"
+                }
+                aria-expanded={missionsExpanded}
+                aria-controls="missions-list"
+                onClick={() => setMissionsExpanded((expanded) => !expanded)}
+                className="inline-flex min-h-12 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Misi belajar
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-4 transition-transform ${
+                    missionsExpanded ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            </h2>
+          </div>
+          <span className="text-xs font-medium tabular-nums text-muted-foreground">
+            {completedMissions} / {missions.length} misi selesai
+          </span>
+        </div>
+
+        <ul
+          id="missions-list"
+          aria-label="Daftar misi belajar"
+          hidden={!missionsExpanded}
+          className="divide-y divide-border"
+        >
+          {missions.map((mission) => {
+            const isDone = mission.isDone
+            const isDoneClaimed = isDone && isClaimed(mission)
+            return (
+              <li
+                key={mission.id}
+                className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-background px-2 py-1 text-xs font-medium text-muted-foreground">
+                      {mission.category}
+                    </span>
+                    <span className="font-mono text-xs font-bold tabular-nums text-primary">
+                      +{mission.rewardXp} XP
+                    </span>
+                    {isDone && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-strong">
+                        <Check aria-hidden="true" className="size-3.5" />
+                        Selesai
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h3 className="text-balance text-sm font-semibold text-foreground">
+                      {mission.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                      {mission.description}
+                    </p>
+                  </div>
+
+                  <div className="max-w-md space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Progres</span>
+                      <span className="font-mono font-semibold tabular-nums text-foreground">
+                        {mission.current} / {mission.target} {mission.unit}
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={mission.current}
+                      max={mission.target}
+                      label={`Progres ${mission.title}`}
+                      complete={isDone}
+                    />
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  {isDone && !isDoneClaimed ? (
+                    <button
+                      type="button"
+                      onClick={() => claimMission(mission)}
+                      className="min-h-12 w-full rounded-md bg-success-strong px-4 text-sm font-semibold text-white shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-success-strong active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none sm:w-auto"
+                    >
+                      Klaim +{mission.rewardXp} XP
+                    </button>
+                  ) : (
+                    <ActionLink
+                      href={
+                        mission.id === "tryout-sync"
+                          ? "#tryout"
+                          : mission.id === "weekly-pk"
+                            ? "#deep-learning/pilih-materi"
+                            : "#deep-learning"
+                      }
+                      variant={isDone ? "secondary" : "primary"}
+                    >
+                      {isDone
+                        ? "Terklaim"
+                        : mission.title === "Satu subtes, satu sesi fokus"
+                          ? "Sesi fokus"
+                          : mission.id === "weekly-pk"
+                            ? "Apa yang akan dipelajari?"
+                            : "Catat skor TO"}
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </ActionLink>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      {/* Backup Data - Preventive maintenance */}
+      <section
+        aria-labelledby="backup-data-heading"
+        className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
+      >
+        <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <div>
+            <h2
+              id="backup-data-heading"
+              className="text-balance text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/60"
+            >
+              Cadangan Data
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Cadangkan atau pulihkan seluruh data belajar disimpan di
+              browser ini.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={exportAllData}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Export Data
+            </button>
+            <label className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer">
+              <Upload aria-hidden="true" className="size-4" />
+              Import Data
+              <input
+                type="file"
+                accept=".json"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) {
+                    importAllData(file)
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </div>
+        {backupStatus && (
+          <p
+            role="status"
+            aria-live="polite"
+            className={`mt-2 text-xs font-medium px-3 py-2 rounded-md ${
+              backupStatus.type === "success"
+                ? "bg-success-soft text-success-strong border border-success-soft/30"
+                : "bg-destructive-soft text-destructive-strong border border-destructive-soft/30"
+            }`}
+          >
+            {backupStatus.message}
+          </p>
+        )}
+      </section>
+
+      {lastEvicted && (
+        <UndoToast
+          key={lastEvicted}
+          title={`Pin ${lastEvicted} digeser dari unggulan`}
+          description="Badge tertua terpin pindah ke posisi berikutnya untuk memberi ruang."
+          undoLabel="Kembalikan"
+          onUndo={handleUndoEviction}
+          onDismiss={() => setLastEvicted(null)}
+        />
+      )}
+
+      <LencanaPanel
+        open={panel === "lencana"}
+        onClose={() => setPanel(null)}
+        subtests={subtests}
+        unlockedSubtests={unlockedSubtests}
+        pinnedSet={pinnedSet}
+        onTogglePin={handleTogglePin}
+      />
+
+      <PencapaianPanel
+        open={panel === "pencapaian"}
+        onClose={() => setPanel(null)}
+        milestones={milestones}
+      />
+    </div>
+  )
+}

@@ -1,10 +1,15 @@
 export type Status = "belum" | "dipelajari" | "paham"
 
+export type SubtestCode = "PU" | "PPU" | "PBM" | "PK" | "LBI" | "LBE" | "PM"
+
 export type Subtes = {
   id: string
   nama: string
-  singkat: string
+  singkat: SubtestCode
   grup: "Tes Potensi Skolastik" | "Tes Literasi"
+  badgeTitle: string
+  badgeDescription: string
+  targetSessions: number
   items: readonly string[]
 }
 
@@ -22,6 +27,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Kemampuan Penalaran Umum",
     singkat: "PU",
     grup: "Tes Potensi Skolastik",
+    badgeTitle: "Logika Tajam",
+    badgeDescription: "Selesaikan sesi fokus penalaran induktif, deduktif, dan kuantitatif dasar.",
+    targetSessions: 4,
     items: [
       "Logika dasar dan proposisi.",
       "Penalaran deduktif: silogisme, modus ponens, dan modus tollens.",
@@ -37,6 +45,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Pengetahuan dan Pemahaman Umum",
     singkat: "PPU",
     grup: "Tes Potensi Skolastik",
+    badgeTitle: "Wawasan Kata",
+    badgeDescription: "Latih pemahaman makna kata, relasi konsep, dan keefektifan kalimat.",
+    targetSessions: 4,
     items: [
       "Ide pokok, topik, dan inti bacaan.",
       "Makna kata denotasi, konotasi, dan kontekstual.",
@@ -53,6 +64,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Kemampuan Memahami Bacaan dan Menulis",
     singkat: "PBM",
     grup: "Tes Potensi Skolastik",
+    badgeTitle: "Editor Cermat",
+    badgeDescription: "Kuasai PUEBI/EYD, struktur paragraf, dan inti bacaan panjang.",
+    targetSessions: 4,
     items: [
       "EYD V: huruf kapital, huruf miring, dan penulisan kata.",
       "EYD V: penggunaan tanda baca koma, titik, dan hubung.",
@@ -68,6 +82,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Pengetahuan Kuantitatif",
     singkat: "PK",
     grup: "Tes Potensi Skolastik",
+    badgeTitle: "Ahli Kuantitatif",
+    badgeDescription: "Asah konsep aljabar, geometri, dan kecukupan data secara konsisten.",
+    targetSessions: 5,
     items: [
       "Operasi hitung bilangan bulat, pecahan, dan desimal.",
       "Sifat bilangan, faktor, kelipatan, dan keterbagian.",
@@ -100,6 +117,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Literasi dalam Bahasa Indonesia",
     singkat: "LBI",
     grup: "Tes Literasi",
+    badgeTitle: "Kritis Teks ID",
+    badgeDescription: "Analisis teks sastra dan sains populer dengan pemahaman mendalam.",
+    targetSessions: 4,
     items: [
       "Menemukan informasi tersurat dan tersirat dalam teks panjang.",
       "Analisis teks eksplanasi dan teks ilmiah populer.",
@@ -115,6 +135,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Literasi dalam Bahasa Inggris",
     singkat: "LBE",
     grup: "Tes Literasi",
+    badgeTitle: "Pembaca Global",
+    badgeDescription: "Pahami main idea, tone penulis, dan inferensi teks berbahasa Inggris.",
+    targetSessions: 4,
     items: [
       "Main idea, topic, and purpose of the text.",
       "Explicit and implicit information or detail questions.",
@@ -131,6 +154,9 @@ export const SUBTES: readonly Subtes[] = [
     nama: "Penalaran Matematika",
     singkat: "PM",
     grup: "Tes Literasi",
+    badgeTitle: "Arsitek Solusi",
+    badgeDescription: "Pecahkan soal cerita terapan dengan pemodelan matematika sistematis.",
+    targetSessions: 5,
     items: [
       "Aritmetika sosial: diskon bertingkat, pajak, dan bunga tunggal.",
       "Aritmetika sosial: bunga majemuk, angsuran, dan untung rugi.",
@@ -179,7 +205,12 @@ export const STORAGE_KEYS = {
   theme: "trekin-theme",
   pinnedSubtes: "trekin-pinned-subtes",
   pinnedMateri: "trekin-pinned-materi",
+  pinnedBadges: "profile:pinned-badges",
+  claimedMissions: "profile:claimed-missions",
+  onboarding: "trekin_onboarding",
+  initialized: "trekin:initialized-v1",
 } as const
 
 export const DATA_EVENT = "trekin:data-changed"
+export const DATA_CHANGED_EVENT = DATA_EVENT
 export const STORAGE_ERROR_EVENT = "trekin:storage-error"

@@ -23,27 +23,28 @@ export function SubtestGrid({
   startDueReview: (material: StudiedMaterial) => void
   reviewLaunchError: string
 }) {
+  const dueCount = studiedMaterials.filter((item) => item.isDue).length
+
   return (
     <section
       aria-labelledby="materi-dipelajari-heading"
-      className="space-y-3 rounded-xl border border-border bg-surface p-3 sm:p-3"
+      className="space-y-3 rounded-xl border border-border bg-surface p-3.5 sm:p-4"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+        <div className="min-w-0">
           <h2
             id="materi-dipelajari-heading"
             className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-lg font-bold text-transparent"
           >
             Materi yang dipelajari
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {studiedMaterials.length} materi ·{" "}
-            {studiedMaterials.filter((item) => item.isDue).length} perlu diulang
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {studiedMaterials.length} materi · {dueCount} perlu diulang
           </p>
         </div>
         <a
           href="#materi"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
         >
           Buka checklist materi
           <ArrowRight aria-hidden="true" className="size-4" />
@@ -57,30 +58,32 @@ export function SubtestGrid({
       ) : null}
 
       {studiedMaterials.length === 0 ? (
-        <p className="rounded-md bg-background p-4 text-sm text-muted-foreground">
+        <p className="rounded-lg bg-background p-3.5 text-sm text-muted-foreground sm:p-4">
           Materi yang selesai dipelajari akan muncul di sini beserta jadwal
           pengulangannya.
         </p>
       ) : (
-        <ul className="max-h-96 divide-y divide-border/50 overflow-y-auto">
+        <ul className="max-h-80 divide-y divide-border/50 overflow-y-auto overscroll-y-contain sm:max-h-96">
           {studiedMaterials.map((material) => (
             <li
               key={`${material.subtesId}:${material.itemIndex}`}
-              className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+              className="flex flex-col gap-2.5 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-3.5"
             >
               <div className="min-w-0">
-                <span className="inline-flex items-center rounded-sm border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {material.singkat}
-                </span>
-                <p className="mt-1 text-sm font-semibold text-foreground">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-sm border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    {material.singkat}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {material.isPaham
+                      ? "Paham · 3/3"
+                      : material.isDue
+                        ? `Perlu diulang · ${material.reviewCount}/3`
+                        : `Dipelajari · ${material.reviewCount}/3 · review in ${material.nextReviewDays} days`}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm font-semibold leading-snug text-foreground">
                   {material.title}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {material.isPaham
-                    ? "Paham · 3/3"
-                    : material.isDue
-                      ? `Perlu diulang · ${material.reviewCount}/3`
-                      : `Dipelajari · ${material.reviewCount}/3 · review in ${material.nextReviewDays}days`}
                 </p>
               </div>
               {material.isDue ? (
@@ -88,7 +91,7 @@ export function SubtestGrid({
                   type="button"
                   variant="secondary"
                   onClick={() => startDueReview(material)}
-                  className="min-h-11 shrink-0"
+                  className="min-h-11 w-full shrink-0 cursor-pointer sm:min-h-10 sm:w-auto"
                 >
                   Review sekarang
                 </Button>

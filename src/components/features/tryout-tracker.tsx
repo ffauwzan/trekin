@@ -480,7 +480,7 @@ export function TryoutTracker() {
                     id={`session-toggle-${session.id}`}
                     variant="ghost"
                     size="sm"
-                    className="min-h-10 px-3"
+                    className="min-h-11 px-3"
                     onClick={() => {
                       setDialogSessionId(session.id)
                       setDialogOpen(true)
@@ -494,7 +494,7 @@ export function TryoutTracker() {
                     size="icon"
                     onClick={() => deleteSession(session)}
                     aria-label={`Hapus sesi ${session.label}`}
-                    className="size-10 text-destructive-strong hover:bg-destructive-soft"
+                    className="size-12 text-destructive-strong hover:bg-destructive-soft"
                   >
                     <Trash2 aria-hidden="true" className="size-4" />
                   </Button>
@@ -561,5 +561,6 @@ function Stat({
     </div>
   )
 }
+
 
 
