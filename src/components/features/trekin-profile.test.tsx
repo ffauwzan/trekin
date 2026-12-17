@@ -66,7 +66,7 @@ describe("TrekinProfile", () => {
     const achievementBtn = screen.getByRole("button", {
       name: /Pencapaian/i,
     })
-    expect(achievementBtn.textContent).toContain("0 / 4")
+    expect(achievementBtn.textContent).toContain("1 / 13")
 
     const lencanaBtn = screen.getByRole("button", { name: /Lencana/i })
     expect(lencanaBtn.textContent).toContain("0 / 7")
@@ -149,8 +149,9 @@ describe("TrekinProfile", () => {
     expect(await screen.findByText(/Lv\. 2/)).toBeDefined()
     // 175 menit + 7 sesi*5 + 8 materi*10 = 175+35+80 = 290 XP
     expect(screen.getByText("280 / 400 XP")).toBeDefined()
-    // streak 7 -> "Ritme 7 Hari" Tercapai
-    expect(screen.getByText("Tercapai")).toBeDefined()
+    // streak 7 -> "Ritme 7 Hari" Tercapai (target-locked, streak-3, streak-7;
+    // deep-1 shows "1 / 1 sesi" not "Tercapai")
+    expect(screen.getAllByText("Tercapai")).toHaveLength(3)
     // PU sessions = ceil(175/25) = 7 >= target 6 -> unlocked
     screen.getByRole("button", { name: /^Lencana/i }).click()
     expect(await screen.findByText("7/6")).toBeDefined()

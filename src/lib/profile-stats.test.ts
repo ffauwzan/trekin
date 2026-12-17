@@ -89,7 +89,7 @@ describe("computeProfileStats", () => {
     const m = stats.milestones.find((x) => x.id === "streak-7")
     expect(m?.unlocked).toBe(true)
     expect(m?.progressLabel).toBe("Tercapai")
-    expect(stats.unlockedMilestones).toBe(1)
+    expect(stats.unlockedMilestones).toBe(2)
   })
 
   it("milestone deep-15 mencakup total sesi", () => {

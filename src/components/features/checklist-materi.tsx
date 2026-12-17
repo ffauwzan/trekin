@@ -1184,6 +1184,7 @@ export function ChecklistMateri({
                       <button
                         type="button"
                         onClick={() => toggleSubtesOpen(subtes.id)}
+                        aria-label={`Buka materi ${subtes.nama}`}
                         aria-expanded={isExpanded}
                         aria-controls={`panel-materi-${subtes.id}`}
                         className={cn(
