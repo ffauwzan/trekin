@@ -17,6 +17,9 @@
 **/.next/
 /out/
 
+# wrangler pages build artifact
+.worker-next/
+
 # production
 /build
 
