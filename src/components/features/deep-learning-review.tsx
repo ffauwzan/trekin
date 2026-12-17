@@ -1,6 +1,6 @@
 "use client"
 
-import { JSXElementConstructor, Key, ReactElement, ReactNode, ReactPortal, JSXElementConstructor, Key, ReactElement, ReactNode, ReactPortal, JSXElementConstructor, Key, ReactElement, ReactNode, ReactPortal, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   AlertTriangle,
   ArrowLeft,
@@ -393,7 +393,7 @@ export function DeepLearningReview({
             </p>
 
             <ul className="space-y-2 border-t border-border pt-4">
-              {studyContent.keyPoints.map((point: string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | ReactPortal | Promise<string | number | bigint | boolean | ReactPortal | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | null | undefined, index: Key | null | undefined) => (
+              {studyContent.keyPoints.map((point, index) => (
                 <li
                   key={index}
                   className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
@@ -456,7 +456,7 @@ export function DeepLearningReview({
             </div>
 
             <div className="space-y-5">
-              {studyContent.questions.map((question: { id: Key | null | undefined; correctIndex: number; passage: string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | ReactPortal | Promise<string | number | bigint | boolean | ReactPortal | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | null | undefined; prompt: string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | ReactPortal | Promise<string | number | bigint | boolean | ReactPortal | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | null | undefined; options: any[]; explanation: string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | ReactPortal | Promise<string | number | bigint | boolean | ReactPortal | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | null | undefined }, qIndex: number) => {
+              {studyContent.questions.map((question, qIndex) => {
                 const chosen = selectedAnswers[question.id]
                 const isChecked = Boolean(checkedQuestions[question.id])
                 const isCorrect = isChecked && chosen === question.correctIndex
@@ -506,7 +506,7 @@ export function DeepLearningReview({
                       role="radiogroup"
                       aria-label={`Pilihan soal ${qIndex + 1}`}
                     >
-                      {question.options.map((optionText: string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | ReactPortal | Promise<string | number | bigint | boolean | ReactPortal | ReactElement<unknown, string | JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | null | undefined, optIndex: Key | null | undefined) => {
+                      {question.options.map((optionText, optIndex) => {
                         const selected = chosen === optIndex
                         const isRightOption = optIndex === question.correctIndex
 

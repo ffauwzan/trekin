@@ -537,17 +537,18 @@ export function StudyDurationBarChart({
 
   const selectedDayBreakdown = useMemo(() => {
     if (!selectedDay) return []
-    const items = SUBTES_SERIES.filter((s) => selectedDay[s.id] > 0).map(
-      (s) => ({
-        id: s.id,
-        label: s.label,
-        color: s.color,
-        minutes: selectedDay[s.id],
-      })
-    )
+    const items: { id: string; label: string; color: string; minutes: number }[] =
+      SUBTES_SERIES.filter((s) => selectedDay[s.id] > 0).map(
+        (s) => ({
+          id: s.id,
+          label: s.label,
+          color: s.color,
+          minutes: selectedDay[s.id],
+        })
+      )
     if (selectedDay.umum > 0) {
       items.push({
-        id: "umum" as never,
+        id: "umum",
         label: "Lainnya",
         color: "var(--color-chart-lain)",
         minutes: selectedDay.umum,

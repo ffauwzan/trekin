@@ -655,7 +655,7 @@ export function ChecklistMateri({
       nama: row.nama,
       total: row.total,
       paham: row.paham,
-      dipelajari: row.dipelajari,
+      dipelajari: row.sedang,
       pct: row.pct,
       due: dueBySubtes.get(row.id) ?? 0,
     }))
