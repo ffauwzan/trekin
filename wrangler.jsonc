@@ -3,7 +3,7 @@
   "$schema": "https://schemas.wrangler.dev/config.json",
   "name": "trekin",
   "compatibility_date": "2026-12-14",
-  "pages_build_output_dir": ".next",
+  "pages_build_output_dir": "out",
   "observability": {
     "enabled": true
   },
