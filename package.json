@@ -11,8 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "build:cf": "npx @opennextjs/cloudflare build",
-    "deploy:cf": "npx opennextjs-cloudflare deploy"
+    "build:cf": "next build",
+    "deploy:cf": "npx wrangler pages deploy .next --project-name=trekin"
   },
   "dependencies": {
     "@awesome.me/webawesome": "^3.16.0",
@@ -26,7 +26,6 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.21.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
