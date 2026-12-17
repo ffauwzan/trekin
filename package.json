@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "build:cf": "next build",
-    "deploy:cf": "npx wrangler pages deploy out --project-name=trekin"
+    "deploy:cf": "npx wrangler pages deploy .next --project-name=trekin --commit-dirty=true"
   },
   "dependencies": {
     "@awesome.me/webawesome": "^3.16.0",
