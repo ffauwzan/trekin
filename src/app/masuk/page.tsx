@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
+import Link from "next/link"
+import { safeNextPath } from "@/lib/routes"
 
 export default function MasukPage() {
   const [keyCode, setKeyCode] = useState("")
@@ -10,15 +12,37 @@ export default function MasukPage() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    const key = keyCode.trim()
+    if (key === "") {
+      setError("Masukkan kunci akses.")
+      return
+    }
+
     setError("")
     setLoading(true)
 
     try {
-      // Verifikasi kunci di-handle di sisi client (static export tidak ada server API route).
-      // Placeholder: ganti dengan logika client-side yang sesuai jika diperlukan.
-      window.location.href = "/overview#today"
+      const response = await fetch("/api/access/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      })
+
+      if (!response.ok) {
+        setError(
+          response.status === 401
+            ? "Kunci tidak valid."
+            : "Tidak bisa memeriksa kunci. Coba lagi."
+        )
+        return
+      }
+
+      const next = safeNextPath(
+        new URLSearchParams(window.location.search).get("next")
+      )
+      window.location.href = next ?? "/overview#today"
     } catch {
-      setError("Kunci tidak valid.")
+      setError("Tidak bisa memeriksa kunci. Coba lagi.")
     } finally {
       setLoading(false)
     }
@@ -54,7 +78,8 @@ export default function MasukPage() {
               type="text"
               value={keyCode}
               onChange={(e) => setKeyCode(e.target.value)}
-              placeholder="Cth: TRK-ABCD1234"
+              placeholder="Masukkan kunci dari admin"
+              autoComplete="off"
               disabled={loading}
               className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-70"
             />
@@ -65,15 +90,28 @@ export default function MasukPage() {
             disabled={loading}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70"
           >
-            {loading ? "Memverifikasi..." : "Masuk"}
+            {loading ? "Memeriksa kunci..." : "Masuk"}
           </button>
 
           <p className="mt-4 text-xs text-center text-muted-foreground">
-            Belum punya kunci? Hubungi admin atau ajukan akses.
+            Belum punya kunci?{" "}
+            <Link
+              href="/ajukan-akses"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Ajukan Akses
+            </Link>
+          </p>
+          <p className="mt-2 text-xs text-center">
+            <Link
+              href="/"
+              className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+            >
+              Kembali ke beranda
+            </Link>
           </p>
         </form>
       </div>
     </div>
   )
 }
-

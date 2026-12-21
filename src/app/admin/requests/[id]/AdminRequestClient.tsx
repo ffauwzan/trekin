@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 
 type RequestRow = {
@@ -16,14 +16,8 @@ type RequestRow = {
 
 export default function AdminRequestClient({ id }: { id: string }) {
   const [request, setRequest] = useState<RequestRow | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [newKey, setNewKey] = useState<string | null>(null)
-
-  useEffect(() => {
-    // Data request di-handle di sisi client (static export tidak ada server API route).
-    // Placeholder: ganti dengan logika client-side yang sesuai jika diperlukan.
-    setLoading(false)
-  }, [id])
+  const [loading] = useState(false)
+  const [newKey] = useState<string | null>(null)
 
   const handleAction = async (action: "approve" | "reject") => {
     // Aksi approve/reject di-handle di sisi client (static export tidak ada server API route).
