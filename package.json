@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "build:cf": "next build",
-    "deploy:cf": "npm run build:cf && npx wrangler pages deploy ./out --project-name=trekin --commit-dirty=true"
+    "deploy:cf": "npm run build:cf && npx wrangler pages deploy ./out --project-name=trekin-121 --commit-dirty=true"
   },
   "dependencies": {
     "@awesome.me/webawesome": "^3.16.0",
