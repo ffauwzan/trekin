@@ -1,5 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import LandingPage from "./page"
 
@@ -12,16 +18,56 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }))
 
+function makeResponse(status: number, body: unknown) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as Response
+}
+
+const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input)
+  if (url.includes("/api/access/session")) {
+    return makeResponse(200, { authenticated: false })
+  }
+  if (url.includes("/api/access/verify")) {
+    const body = JSON.parse(String(init?.body ?? "{}")) as { key?: string }
+    return body.key?.trim().toLowerCase() === "kunciuji123"
+      ? makeResponse(200, { ok: true })
+      : makeResponse(401, { error: "Kunci tidak valid." })
+  }
+  return makeResponse(404, {})
+})
+
 beforeEach(() => {
   localStorage.clear()
   router.push.mockClear()
   router.replace.mockClear()
+  fetchMock.mockClear()
+  vi.stubGlobal("fetch", fetchMock)
 })
 
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  vi.unstubAllGlobals()
 })
+
+function fillFields() {
+  fireEvent.change(screen.getByLabelText("Nama Panggilan"), {
+    target: { value: "Sari" },
+  })
+  fireEvent.change(screen.getByLabelText("Kampus PTN"), {
+    target: { value: "UI" },
+  })
+  fireEvent.change(screen.getByLabelText("Jurusan"), {
+    target: { value: "Ilmu Komputer" },
+  })
+  fireEvent.change(screen.getByLabelText("Target Skor"), {
+    target: { value: "750" },
+  })
+}
 
 describe("LandingPage onboarding", () => {
   it("does not allow native form submission before hydration", () => {
@@ -34,26 +80,53 @@ describe("LandingPage onboarding", () => {
     ).toBe(true)
   })
 
-  it("enters the dashboard after hydration and valid submission", () => {
+  it("enters the dashboard after hydration, valid key, and valid submission", async () => {
     render(<LandingPage />)
 
-    fireEvent.change(screen.getByLabelText("Nama Panggilan"), {
-      target: { value: "Sari" },
-    })
-    fireEvent.change(screen.getByLabelText("Kampus PTN"), {
-      target: { value: "UI" },
-    })
-    fireEvent.change(screen.getByLabelText("Jurusan"), {
-      target: { value: "Ilmu Komputer" },
-    })
-    fireEvent.change(screen.getByLabelText("Target Skor"), {
-      target: { value: "750" },
+    fillFields()
+    fireEvent.change(screen.getByLabelText("Kunci Akses"), {
+      target: { value: "KunciUji123" },
     })
 
     const submit = screen.getByRole("button", { name: "Mulai Sekarang" })
     expect(submit).not.toHaveProperty("disabled", true)
     fireEvent.click(submit)
 
-    expect(router.push).toHaveBeenCalledWith("/overview#today")
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/overview#today")
+    )
+  })
+
+  it("requires a key before entering the dashboard", async () => {
+    render(<LandingPage />)
+
+    fillFields()
+    fireEvent.click(screen.getByRole("button", { name: "Mulai Sekarang" }))
+
+    expect(await screen.findByText("Masukkan kunci akses.")).toBeTruthy()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it("shows an error for an invalid key", async () => {
+    render(<LandingPage />)
+
+    fillFields()
+    fireEvent.change(screen.getByLabelText("Kunci Akses"), {
+      target: { value: "salah" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Mulai Sekarang" }))
+
+    expect(
+      await screen.findByText("Kunci tidak valid. Periksa lagi atau ajukan akses.")
+    ).toBeTruthy()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it("provides an Ajukan Akses link in the onboarding card", () => {
+    render(<LandingPage />)
+    const links = screen.getAllByRole("link", { name: "Ajukan Akses" })
+    expect(
+      links.some((link) => link.getAttribute("href") === "/ajukan-akses")
+    ).toBe(true)
   })
 })

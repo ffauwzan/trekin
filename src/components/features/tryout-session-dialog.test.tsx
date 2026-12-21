@@ -70,7 +70,7 @@ describe("TryoutSessionDialog", () => {
       within(dialog).queryByRole("tab", { name: "Ringkasan" })
     ).toBeNull()
     expect(within(dialog).getByText("Kemampuan Penalaran Umum")).toBeDefined()
-    expect(within(dialog).getByText("Literasi dalam Bahasa Inggris")).toBeDefined()
+    expect(within(dialog).getByText("Literasi Bahasa Inggris")).toBeDefined()
   })
 
   it("opens a requested session in the session-values tab", () => {
@@ -134,3 +134,4 @@ describe("TryoutSessionDialog", () => {
     ).toBeDefined()
   })
 })
+

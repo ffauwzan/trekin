@@ -102,12 +102,17 @@ function PtnLogoBadge({ item }: { item: CollagePtnItem }) {
 // Komponen utama
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function TrekinFooter() {
+export function TrekinFooter({
+  showCampusLogos = true,
+}: {
+  showCampusLogos?: boolean
+}) {
   return (
     <footer className="w-full border-t border-border bg-background overflow-x-clip">
-      {/* Kolase 25 logo PTN */}
-      <div className="@container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:py-8">
-        {/*
+      {showCampusLogos ? (
+        /* Kolase 25 logo PTN */
+        <div className="@container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:py-8">
+          {/*
           Wadah < 900px      : flex-wrap dengan offset vertikal bergantian,
             ukuran 62% dari acuan (min 40 px), tanpa overflow horizontal.
           Wadah ≥ 900px      : kanvas bebas dengan tinggi mengikuti lebar acuan
@@ -115,36 +120,37 @@ export function TrekinFooter() {
             dan lebarnya persen dari kanvas, jadi tidak pernah bertumpuk.
           Ambang memakai container query karena lebar footer berbeda antara
           landing (tanpa sidebar) dan dashboard (pl-64).
-        */}
-        <div
-          role="group"
-          aria-label="Kolase logo 25 Perguruan Tinggi Negeri tujuan SNBT"
-          className={[
-            "relative w-full",
-            // Wadah sempit: baris flex dengan jarak organik
-            "flex flex-wrap items-center justify-center gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5",
-            // Wadah lega: kanvas berskala
-            "@min-[900px]:block @min-[900px]:aspect-[1216/340] @min-[900px]:h-auto",
-          ].join(" ")}
-        >
-          {COLLAGE_PTN_ITEMS.map((item, idx) => (
-            <div
-              key={item.id}
-              // Offset vertikal bergantian hanya di wadah sempit. Di kanvas
-              // offset dimatikan total: `translate: 0` masih membuat wrapper
-              // jadi containing block, sehingga top% badge dihitung terhadap
-              // tinggi wrapper (0) dan semua logo menumpuk di baris atas.
-              className={
-                idx % 2 === 1
-                  ? "translate-y-2 @min-[900px]:translate-none"
-                  : "-translate-y-1 @min-[900px]:translate-none"
-              }
-            >
-              <PtnLogoBadge item={item} />
-            </div>
-          ))}
+          */}
+          <div
+            role="group"
+            aria-label="Kolase logo 25 Perguruan Tinggi Negeri tujuan SNBT"
+            className={[
+              "relative w-full",
+              // Wadah sempit: baris flex dengan jarak organik
+              "flex flex-wrap items-center justify-center gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5",
+              // Wadah lega: kanvas berskala
+              "@min-[900px]:block @min-[900px]:aspect-[1216/340] @min-[900px]:h-auto",
+            ].join(" ")}
+          >
+            {COLLAGE_PTN_ITEMS.map((item, idx) => (
+              <div
+                key={item.id}
+                // Offset vertikal bergantian hanya di wadah sempit. Di kanvas
+                // offset dimatikan total: `translate: 0` masih membuat wrapper
+                // jadi containing block, sehingga top% badge dihitung terhadap
+                // tinggi wrapper (0) dan semua logo menumpuk di baris atas.
+                className={
+                  idx % 2 === 1
+                    ? "translate-y-2 @min-[900px]:translate-none"
+                    : "-translate-y-1 @min-[900px]:translate-none"
+                }
+              >
+                <PtnLogoBadge item={item} />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {/* Baris identitas */}
       <div className="border-t border-border">

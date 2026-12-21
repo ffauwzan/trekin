@@ -13,7 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "ECC/**",
+    "node_modules/**",
+    ".open-next/**",
+    "trekin/node_modules/**",
   ]),
 ]);
 
 export default eslintConfig;
+

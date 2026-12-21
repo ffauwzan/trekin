@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react"
-import Image from "next/image"
+import Image, { type ImageLoaderProps } from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -15,8 +15,10 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  KeyRound,
   Landmark,
   Menu,
+  ShieldCheck,
   TrendingUp,
   Trophy,
   Target,
@@ -32,6 +34,15 @@ import {
   safeNextPath,
   type Route,
 } from "@/lib/routes"
+
+const CAMPUS_HERO_WIDTHS = [640, 750, 828, 1080, 1200, 1920, 2048, 2548]
+
+function campusHeroLoader({ width }: ImageLoaderProps) {
+  const targetWidth =
+    CAMPUS_HERO_WIDTHS.find((candidate) => candidate >= width) ?? 2548
+
+  return `/images/campus-hero-${targetWidth}.webp`
+}
 import {
   DATE_KEY_MAX,
   DATE_KEY_MIN,
@@ -160,6 +171,10 @@ export default function LandingPage() {
     date: DEFAULT_TARGET_DATE,
   })
   const [errors, setErrors] = useState<FieldErrors>({})
+  const [keyCode, setKeyCode] = useState("")
+  const [keyError, setKeyError] = useState("")
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [accessActive, setAccessActive] = useState(false)
   const [saveError, setSaveError] = useState("")
   const [isEntering, setIsEntering] = useState(false)
   const [nextPath, setNextPath] = useState<string | null>(null)
@@ -230,6 +245,19 @@ export default function LandingPage() {
     }
   }, [router])
 
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/access/session")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { authenticated?: boolean } | null) => {
+        if (!cancelled && body?.authenticated) setAccessActive(true)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const handleChange = (field: keyof OnboardingData, rawValue: string) => {
     if (field === "score" && rawValue !== "" && !/^\d*$/.test(rawValue)) return
 
@@ -266,19 +294,60 @@ export default function LandingPage() {
     return next
   }
 
-  const handleGoToDashboard = (event: FormEvent<HTMLFormElement>) => {
+  const handleGoToDashboard = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     const nextErrors = validate()
-    if (Object.keys(nextErrors).length > 0) {
+    const trimmedKey = keyCode.trim()
+    const nextKeyError =
+      !accessActive && trimmedKey === "" ? "Masukkan kunci akses." : ""
+    if (Object.keys(nextErrors).length > 0 || nextKeyError) {
       setErrors(nextErrors)
-      const first = Object.keys(nextErrors)[0]
-      document.getElementById(`onboarding-${first}`)?.focus()
+      setKeyError(nextKeyError)
+      if (Object.keys(nextErrors).length > 0) {
+        const first = Object.keys(nextErrors)[0]
+        document.getElementById(`onboarding-${first}`)?.focus()
+      } else {
+        document.getElementById("onboarding-key")?.focus()
+      }
       return
     }
 
     setErrors({})
+    setKeyError("")
     setSaveError("")
+
+    if (!accessActive) {
+      setIsVerifying(true)
+      try {
+        const response = await fetch("/api/access/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: trimmedKey }),
+        })
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as {
+            error?: string
+          } | null
+          setKeyError(
+            response.status === 401
+              ? "Kunci tidak valid. Periksa lagi atau ajukan akses."
+              : (body?.error ?? "Tidak bisa memeriksa kunci. Coba lagi.")
+          )
+          setIsVerifying(false)
+          document.getElementById("onboarding-key")?.focus()
+          return
+        }
+        setAccessActive(true)
+        setKeyCode("")
+      } catch {
+        setKeyError("Tidak bisa memeriksa kunci. Coba lagi.")
+        setIsVerifying(false)
+        return
+      }
+      setIsVerifying(false)
+    }
+
     setIsEntering(true)
 
     const profile: OnboardingData = {
@@ -520,7 +589,7 @@ export default function LandingPage() {
                 </h2>
 
                 <form onSubmit={handleGoToDashboard} noValidate>
-                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.15fr_1.2fr_0.95fr_auto] lg:items-start lg:gap-3">
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.15fr_1.2fr_0.95fr] lg:items-start lg:gap-3">
                     {/* Nama Panggilan */}
                     <div>
                       <label
@@ -695,18 +764,84 @@ export default function LandingPage() {
                       ) : null}
                     </div>
 
-                    {/* Tombol Submit */}
-                    <div className="flex flex-col justify-end lg:pt-[22px]">
-                      <button
-                        id="onboarding-submit"
-                        type="submit"
-                        disabled={!isHydrated}
-                        className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:w-auto"
+                  </div>
+
+                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end lg:justify-end">
+                    {accessActive ? (
+                      <p
+                        role="status"
+                        className="inline-flex h-12 items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 text-sm font-medium text-foreground"
                       >
-                        <span>Mulai Sekarang</span>
-                        <ArrowRight className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
+                        <ShieldCheck
+                          className="size-4 text-primary"
+                          aria-hidden="true"
+                        />
+                        Akses aktif
+                      </p>
+                    ) : (
+                      <div className="w-full sm:flex-1 lg:max-w-xs">
+                        <label
+                          htmlFor="onboarding-key"
+                          className="mb-1.5 block text-xs font-semibold text-foreground/85"
+                        >
+                          Kunci Akses
+                        </label>
+                        <div className="relative">
+                          <KeyRound
+                            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="onboarding-key"
+                            type="text"
+                            value={keyCode}
+                            onChange={(event) => {
+                              setKeyCode(event.target.value)
+                              setKeyError("")
+                            }}
+                            placeholder="Masukkan kunci dari admin"
+                            autoComplete="off"
+                            aria-invalid={keyError ? true : undefined}
+                            aria-describedby={
+                              keyError ? "onboarding-key-error" : undefined
+                            }
+                            className={cn(
+                              COMPACT_INPUT_CLASS,
+                              "pl-9",
+                              keyError &&
+                                "border-destructive focus:border-destructive focus:ring-destructive/30"
+                            )}
+                          />
+                        </div>
+                        {keyError ? (
+                          <p
+                            id="onboarding-key-error"
+                            className="mt-1 text-xs font-medium text-destructive-strong"
+                          >
+                            {keyError}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+
+                    <button
+                      id="onboarding-submit"
+                      type="submit"
+                      disabled={!isHydrated || isVerifying}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 sm:w-auto"
+                    >
+                      <span>
+                        {isVerifying ? "Memeriksa kunci..." : "Mulai Sekarang"}
+                      </span>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </button>
+
+                    <Link
+                      href="/ajukan-akses"
+                      className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg border border-primary/70 bg-transparent px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      Ajukan Akses
+                    </Link>
                   </div>
 
                   {saveError ? (
@@ -782,8 +917,9 @@ export default function LandingPage() {
             alt=""
             width={2548}
             height={1536}
-            priority
-            unoptimized
+            loader={campusHeroLoader}
+            preload
+            fetchPriority="high"
             sizes="100vw"
             className="block h-auto w-full lg:[mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_100%)] dark:opacity-[0.18] dark:saturate-[1.2]"
           />

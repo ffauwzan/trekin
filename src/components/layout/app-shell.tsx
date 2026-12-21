@@ -374,7 +374,7 @@ export function AppShell({
           {children}
         </main>
 
-        <TrekinFooter />
+        <TrekinFooter showCampusLogos={false} />
       </div>
 
       <nav
