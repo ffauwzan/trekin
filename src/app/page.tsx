@@ -107,7 +107,7 @@ const FEATURES = [
 const FAQS = [
   {
     q: "Apakah data target dan progres saya tersimpan?",
-    a: "Ya, seluruh target PTN, progres materi, skor tryout, dan catatan soal tersimpan otomatis di penyimpanan lokal browser perangkatmu tanpa perlu akun berbayar.",
+    a: "Ya, seluruh target PTN, progres materi, skor tryout, dan catatan soal tersimpan otomatis di penyimpanan lokal browser perangkatmu tanpa perlu akun berbayar. Gunakan browser biasa (bukan mode Incognito atau webview WhatsApp) dan jangan hapus data situs, supaya progres tidak hilang.",
   },
   {
     q: "Bisakah saya mengubah target kampus atau skor nanti?",

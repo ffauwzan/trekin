@@ -7,53 +7,44 @@ import "./globals.css"
 import { SwipeNavigator } from "@/components/layout/swipe-navigator"
 import { PageIndicator } from "@/components/layout/page-indicator"
 
-const description =
-  "Platform belajar SNBT dengan sistem ekspedisi, timer fokus, dan pengulangan terjadwal."
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000")
-
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Trekin - Taklukkan SNBT",
-    template: "%s | Trekin",
-  },
-  description,
-  applicationName: "Trekin",
-  openGraph: {
-    type: "website",
-    locale: "id_ID",
-    siteName: "Trekin",
-    title: "Trekin - Taklukkan SNBT",
-    description,
-    images: [
-      {
-        url: "/images/campus-hero.webp",
-        width: 2548,
-        height: 1536,
-        alt: "Trekin - Platform belajar SNBT",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Trekin - Taklukkan SNBT",
-    description,
-    images: ["/images/campus-hero.webp"],
-  },
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF7EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#121513" },
+  ],
 }
 
-export const viewport: Viewport = {
-  viewportFit: "cover",
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f8f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#111315" },
-  ],
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "https://trekin-121.pages.dev")
+  ),
+  title: "Trekin — UTBK-SNBT Study Tracker",
+  description:
+    "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Trekin",
+    statusBarStyle: "default",
+  },
+  openGraph: {
+    type: "website",
+    url: "https://trekin-121.pages.dev",
+    title: "Trekin — UTBK-SNBT Study Tracker",
+    description:
+      "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
+    images: [{ url: "https://trekin-121.pages.dev/icon-512.png", width: 512, height: 512 }],
+  },
 }
 
 export default function RootLayout({

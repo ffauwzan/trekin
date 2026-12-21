@@ -218,7 +218,7 @@ const TOPIC_LIBRARY: Record<string, TopicStudyContent> = {
   },
   "lbi:0": {
     summary:
-      "Literasi Bahasa Indonesia mengukur kemampuan menyaring informasi faktual dari teks panjang sekaligus merumuskan ringkasan yang mencakup seluruh gagasan pokok tanpa bias.",
+      "Literasi Ilmu Pengetahuan mengukur kemampuan menyaring informasi faktual dari teks panjang sekaligus merumuskan ringkasan yang mencakup seluruh gagasan pokok tanpa bias.",
     keyPoints: [
       "Identifikasi topik utama di paragraf pembuka dan pergeseran fokus pada paragraf-paragraf berikutnya.",
       "Ringkasan yang tepat harus mewakili seluruh bagian penting bacaan, bukan hanya detail satu paragraf.",

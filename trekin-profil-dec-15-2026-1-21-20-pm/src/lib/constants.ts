@@ -11,7 +11,7 @@ export const INITIALIZED_FLAG_KEY = "trekin:initialized-v1"
 export const STORAGE_ERROR_EVENT = "trekin:storage-error"
 export const DATA_CHANGED_EVENT = "trekin:data-changed"
 
-export type SubtestCode = "PU" | "PPU" | "PBM" | "PK" | "LBI" | "LBE" | "PM"
+export type SubtestCode = "PU" | "PPU" | "PBM" | "PK" | "LIP" | "LBE" | "PM"
 
 export const SUBTEST_CATALOG: ReadonlyArray<{
   code: SubtestCode
@@ -49,8 +49,8 @@ export const SUBTEST_CATALOG: ReadonlyArray<{
     targetSessions: 5,
   },
   {
-    code: "LBI",
-    subtestName: "Literasi Bahasa Indonesia",
+    code: "LIP",
+    subtestName: "Literasi Ilmu Pengetahuan",
     badgeTitle: "Kritis Teks ID",
     description: "Analisis teks sastra dan sains populer dengan pemahaman mendalam.",
     targetSessions: 4,
@@ -70,3 +70,4 @@ export const SUBTEST_CATALOG: ReadonlyArray<{
     targetSessions: 5,
   },
 ]
+

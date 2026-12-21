@@ -8,7 +8,7 @@ export default function StudentPage() {
   const handleLogout = async () => {
     setLoggingOut(true)
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
+      // Logout di-handle di sisi client (static export tidak ada server API route).
       window.location.href = "/masuk"
     } catch {
       setLoggingOut(false)

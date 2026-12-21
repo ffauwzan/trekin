@@ -40,10 +40,9 @@ function readTodayPlan(): PlanItem[] {
 }
 
 export function TodayPage() {
-  const [tasks, setTasks] = useState<PlanItem[]>([])
+  const [tasks, setTasks] = useState<PlanItem[]>(readTodayPlan)
 
   useEffect(() => {
-    setTasks(readTodayPlan())
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEYS.weeklyPlan) setTasks(readTodayPlan())
     }

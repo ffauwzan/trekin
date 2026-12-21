@@ -3,7 +3,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 
-const WHATSAPP_ADMIN = "6281234567890" // Ganti dengan nomor WA admin Trekin
+const WHATSAPP_ADMIN = "62881080558047"
 
 export default function AjukanAksesPage() {
   const [name, setName] = useState("")
@@ -53,7 +53,7 @@ export default function AjukanAksesPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Cth: Budi Santoso"
-              className="h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </div>
 
@@ -70,7 +70,7 @@ export default function AjukanAksesPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Cth: budi@email.com"
-              className="h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </div>
 
@@ -87,7 +87,7 @@ export default function AjukanAksesPage() {
               value={school}
               onChange={(e) => setSchool(e.target.value)}
               placeholder="Cth: SMP Bimbel Cerdas"
-              className="h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </div>
 

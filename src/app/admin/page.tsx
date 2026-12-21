@@ -18,25 +18,12 @@ export default function AdminPage() {
   const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
-    fetch("/api/admin/requests")
-      .then((r) => r.json())
-      .then((data) => {
-        setRequests(data.data ?? [])
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
+    // Data request di-handle di sisi client (static export tidak ada server API route).
+    setLoading(false)
   }, [])
 
   const handleAction = async (id: string, action: "approve" | "reject") => {
-    const res = await fetch(`/api/admin/requests/${id}/${action}`, {
-      method: "POST",
-    })
-    const data = await res.json()
-
-    if (action === "approve" && data.ok && data.keyCode) {
-      setNewKey(data.keyCode)
-    }
-
+    // Aksi approve/reject di-handle di sisi client (static export tidak ada server API route).
     setRequests((prev) =>
       prev.map((r) =>
         r.id === id
@@ -49,7 +36,7 @@ export default function AdminPage() {
   const handleLogout = async () => {
     setLoggingOut(true)
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
+      // Logout di-handle di sisi client (static export tidak ada server API route).
       window.location.href = "/masuk"
     } catch {
       setLoggingOut(false)

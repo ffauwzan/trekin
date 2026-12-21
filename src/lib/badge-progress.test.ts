@@ -37,7 +37,7 @@ describe("filterSubtestBadges", () => {
     makeBadge({ code: "PPU", unlocked: true, sessionsCompleted: 5, targetSessions: 5 }),
     makeBadge({ code: "PBM", unlocked: true, sessionsCompleted: 5, targetSessions: 5 }),
     makeBadge({ code: "PK", unlocked: false, sessionsCompleted: 4, targetSessions: 6 }),
-    makeBadge({ code: "LBI", unlocked: true, sessionsCompleted: 5, targetSessions: 5 }),
+    makeBadge({ code: "LIP", unlocked: true, sessionsCompleted: 5, targetSessions: 5 }),
     makeBadge({ code: "LBE", unlocked: false, sessionsCompleted: 3, targetSessions: 5 }),
     makeBadge({ code: "PM", unlocked: false, sessionsCompleted: 2, targetSessions: 6 }),
   ]

@@ -319,9 +319,9 @@ export function AppShell({
           ))}
         </nav>
 
-        <p className="flex items-start gap-2 border-t border-border px-3 pt-3 text-[11px] leading-4 text-muted-foreground">
+          <p className="flex items-start gap-2 border-t border-border px-3 pt-3 text-[11px] leading-4 text-muted-foreground">
           <Database aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-          <span>Data hanya tersimpan di browser ini.</span>
+          <span>Data hanya tersimpan di browser ini. Jangan pakai Incognito atau hapus data situs.</span>
         </p>
       </aside>
 
@@ -503,7 +503,7 @@ export function AppShell({
 
           <p className="mt-5 flex items-start gap-2 border-t border-border pt-4 text-[11px] leading-4 text-muted-foreground">
             <Database aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            <span>Data hanya tersimpan di browser ini.</span>
+            <span>Data hanya tersimpan di browser ini. Jangan pakai Incognito atau hapus data situs.</span>
           </p>
 
           <div className="mt-3 flex items-center justify-between gap-3">

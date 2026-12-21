@@ -426,6 +426,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     ]
   )
 
+  /* eslint-disable react-hooks/set-state-in-effect -- data timer session baru bisa dibaca setelah hidrasi */
   useEffect(() => {
     if (!allReady || sessionHydratedRef.current) return
     sessionHydratedRef.current = true
@@ -470,6 +471,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     setStage("idle")
     setTimeLeft((session.phase === "work" ? workMin : breakMin) * 60)
   }, [allReady, applyCompletion, breakMin, workMin])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!statsReady || !requestedSubtes) return

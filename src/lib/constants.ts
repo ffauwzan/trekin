@@ -1,6 +1,6 @@
 export type Status = "belum" | "dipelajari" | "paham"
 
-export type SubtestCode = "PU" | "PPU" | "PBM" | "PK" | "LBI" | "LBE" | "PM"
+export type SubtestCode = "PU" | "PPU" | "PBM" | "PK" | "LIP" | "LBE" | "PM"
 
 export type Subtes = {
   id: string
@@ -114,25 +114,28 @@ export const SUBTES: readonly Subtes[] = [
   },
   {
     id: "lbi",
-    nama: "Literasi dalam Bahasa Indonesia",
-    singkat: "LBI",
+    nama: "Literasi Ilmu Pengetahuan",
+    singkat: "LIP",
     grup: "Tes Literasi",
-    badgeTitle: "Kritis Teks ID",
-    badgeDescription: "Analisis teks sastra dan sains populer dengan pemahaman mendalam.",
+    badgeTitle: "Kritis Lintas Disiplin",
+    badgeDescription: "Analisis literasi sains & teknologi (Saintek) serta sosial & humaniora (Soshum).",
     targetSessions: 4,
     items: [
-      "Menemukan informasi tersurat dan tersirat dalam teks panjang.",
-      "Analisis teks eksplanasi dan teks ilmiah populer.",
-      "Analisis teks argumentatif: fakta vs opini, klaim, dan bukti.",
-      "Membandingkan dua teks dan sintesis informasi.",
-      "Interpretasi data infografis, bagan, dan tabel dalam teks.",
-      "Pemahaman dan refleksi teks sastra: cerpen, novel, puisi, dan unsur intrinsik.",
-      "Evaluasi kualitas, keakuratan, dan relevansi isi bacaan.",
+      "Saintek: Pemahaman teks saintifik dan istilah teknis.",
+      "Saintek: Analisis data grafik, tabel, dan diagram ilmiah.",
+      "Saintek: Identifikasi variabel, metode, dan kesimpulan eksperimen.",
+      "Saintek: Penalaran sebab-akibat berbasis bukti dan fakta sains.",
+      "Saintek: Aplikasi konsep sains dan teknologi pada konteks masalah nyata.",
+      "Soshum: Analisis wacana sosial, ekonomi, sejarah, dan budaya.",
+      "Soshum: Evaluasi argumen, klaim, dan bias penulis dalam teks.",
+      "Soshum: Inferensi logika dari data statistik atau tren sosial.",
+      "Soshum: Keterkaitan antar-fenomena lintas disiplin ilmu.",
+      "Soshum: Pemahaman makna tersirat dan simpulan dari bacaan panjang.",
     ],
   },
   {
     id: "lbe",
-    nama: "Literasi dalam Bahasa Inggris",
+    nama: "Literasi Bahasa Inggris",
     singkat: "LBE",
     grup: "Tes Literasi",
     badgeTitle: "Pembaca Global",

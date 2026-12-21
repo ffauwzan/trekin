@@ -458,7 +458,7 @@ function DayDetailDialog({
     { label: "Pengetahuan & Pemahaman Umum (PPU)", value: day?.ppu ?? 0 },
     { label: "Pemahaman Bacaan & Menulis (PBM)", value: day?.pbm ?? 0 },
     { label: "Pengetahuan Kuantitatif (PK)", value: day?.pk ?? 0 },
-    { label: "Literasi Bahasa Indonesia (LBI)", value: day?.lbi ?? 0 },
+    { label: "Literasi Ilmu Pengetahuan (LIP)", value: day?.lbi ?? 0 },
     { label: "Literasi Bahasa Inggris (LBE)", value: day?.lbe ?? 0 },
     { label: "Penalaran Matematika (PM)", value: day?.pm ?? 0 },
     { label: "Sesi fokus umum", value: day?.umum ?? 0 },

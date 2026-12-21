@@ -98,7 +98,7 @@ export function ensureStarterData(): void {
       { id: "ses-7", subtest: "PK", minutes: 25, dateKey: daysAgoKey(0), note: "Kecukupan data" },
       { id: "ses-8", subtest: "PBM", minutes: 25, dateKey: daysAgoKey(2), note: "Ejaan & tanda baca" },
       { id: "ses-9", subtest: "PBM", minutes: 25, dateKey: daysAgoKey(1), note: "Kalimat efektif" },
-      { id: "ses-10", subtest: "LBI", minutes: 30, dateKey: daysAgoKey(2), note: "Teks opini & ilmiah" },
+      { id: "ses-10", subtest: "LIP", minutes: 30, dateKey: daysAgoKey(2), note: "Teks opini & ilmiah" },
       { id: "ses-11", subtest: "PPU", minutes: 20, dateKey: daysAgoKey(1), note: "Makna kata & asosiasi" },
     ],
   })
@@ -261,3 +261,4 @@ export function clearAllTrekinProgress(): void {
   saveToStorage(STORAGE_KEYS.CLAIMED_MISSIONS, [])
   notifyDataChanged()
 }
+

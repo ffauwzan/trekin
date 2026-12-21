@@ -33,7 +33,7 @@ const SUBTES_SERIES = [
   { id: "ppu", label: "PPU", color: "var(--color-chart-ppu)" },
   { id: "pbm", label: "PBM", color: "var(--color-chart-pbm)" },
   { id: "pk", label: "PK", color: "var(--color-chart-pk)" },
-  { id: "lbi", label: "LBI", color: "var(--color-chart-lbi)" },
+  { id: "lbi", label: "LIP", color: "var(--color-chart-lbi)" },
   { id: "lbe", label: "LBE", color: "var(--color-chart-lbe)" },
   { id: "pm", label: "PM", color: "var(--color-chart-pm)" },
 ] as const

@@ -29,7 +29,7 @@ const SUBTES_STARTER_GUIDE: Record<
   PPU: { focus: "Makna kata dan frasa idiomatik.", firstStep: "Baca 2 paragraf, catat istilah baru." },
   PBM: { focus: "PUEBI, kalimat efektif, struktur paragraf.", firstStep: "10 soal perbaikan kalimat." },
   PK: { focus: "Aljabar dasar, logika angka.", firstStep: "6 soal tanpa kalkulator, 10 menit." },
-  LBI: { focus: "Ide pokok, argumen penulis.", firstStep: "Baca 1 teks, rangkum tiap paragraf." },
+  LIP: { focus: "Ide pokok, argumen penulis.", firstStep: "Baca 1 teks, rangkum tiap paragraf." },
   LBE: { focus: "Main idea, vocabulary, tone.", firstStep: "Baca 1 teks, tandai kalimat kunci." },
   PM: { focus: "Konsep matematika ke soal cerita.", firstStep: "3 soal cerita, sketsa dulu." },
 }

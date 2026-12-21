@@ -150,12 +150,14 @@ export function DeepLearningReview({
     null | { type: "advanced" | "repeat"; newCount: number }
   >(null)
 
+  /* eslint-disable react-hooks/set-state-in-effect -- reset sesi ulasan saat topik/item berubah */
   useEffect(() => {
     setShowTrap(false)
     setSelectedAnswers({})
     setCheckedQuestions({})
     setSessionOutcome(null)
   }, [subtes.id, activeItemIndex])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const allQuestionsChecked = studyContent.questions.every(
     (q: { id: string | number }) => checkedQuestions[q.id]
@@ -182,7 +184,8 @@ export function DeepLearningReview({
       }
     }
     return null
-  }, [activeItemIndex, progress, subtes.id])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- SUBTES is a stable imported module constant
+  }, [activeItemIndex, progress, subtes.id, SUBTES])
 
   const topicLogs = useMemo(
     () =>

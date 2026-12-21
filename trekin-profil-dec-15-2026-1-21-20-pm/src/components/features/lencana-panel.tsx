@@ -29,7 +29,7 @@ export const subtestIcons: Record<string, LucideIcon> = {
   PPU: BookOpen,
   PBM: Sparkles,
   PK: Calculator,
-  LBI: Languages,
+  LIP: Languages,
   LBE: Languages,
   PM: Target,
 }
@@ -251,3 +251,4 @@ export function LencanaPanel({
     </Dialog>
   )
 }
+

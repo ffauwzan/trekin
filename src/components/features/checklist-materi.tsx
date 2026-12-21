@@ -529,6 +529,7 @@ export function ChecklistMateri({
     return () => window.clearTimeout(timer)
   }, [activeId])
 
+  /* eslint-disable react-hooks/set-state-in-effect -- navigasi ke subtes dari prop memerlukan sinkronisasi state */
   useEffect(() => {
     if (!ready || !subtesId) return
     if (!SUBTES.some((subtes) => subtes.id === subtesId)) return
@@ -547,6 +548,7 @@ export function ChecklistMateri({
     })
     return () => window.cancelAnimationFrame(frame)
   }, [ready, scrollToSubtesPanel, subtesId])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const setStatus = (targetSubtesId: string, index: number, status: Status) => {
     setProgress((prev) => {
@@ -769,6 +771,7 @@ export function ChecklistMateri({
     }).filter((entry) => entry.items.length > 0)
   }, [filter, isMateriPinned, progress, term])
 
+  /* eslint-disable react-hooks/set-state-in-effect -- sinkronisasi subtes aktif saat daftar materi berubah */
   useEffect(() => {
     if (visibleSubtests.length === 0) return
     if (!visibleSubtests.some((entry) => entry.subtes.id === activeSubtesId)) {
@@ -779,6 +782,7 @@ export function ChecklistMateri({
       })
     }
   }, [activeSubtesId, scrollToSubtesPanel, visibleSubtests])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleTrackScroll = () => {
     if (isProgrammaticScrollRef.current) {

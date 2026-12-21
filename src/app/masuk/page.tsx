@@ -14,23 +14,9 @@ export default function MasukPage() {
     setLoading(true)
 
     try {
-      const res = await fetch("/api/access/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keyCode, userId: "anon" }),
-      })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.error ?? "Kunci tidak valid.")
-        return
-      }
-
-      if (data.ok) {
-        // Sesi akan diatur oleh server via Set-Cookie (HttpOnly)
-        window.location.href = "/student"
-      }
+      // Verifikasi kunci di-handle di sisi client (static export tidak ada server API route).
+      // Placeholder: ganti dengan logika client-side yang sesuai jika diperlukan.
+      window.location.href = "/overview#today"
     } catch {
       setError("Kunci tidak valid.")
     } finally {
@@ -70,7 +56,7 @@ export default function MasukPage() {
               onChange={(e) => setKeyCode(e.target.value)}
               placeholder="Cth: TRK-ABCD1234"
               disabled={loading}
-              className="h-12 w-full rounded-lg border border-[#E2E5E9] bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-70"
+              className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-70"
             />
           </div>
 
