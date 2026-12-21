@@ -37,3 +37,11 @@ Rules:
 - Validate `design.md` after edits: `npx --yes --package @google/design.md designmd lint design.md` (expect 0 errors) and `npx --yes --package @google/design.md designmd export --format css-tailwind design.md` (all populated categories must emit).
 - Re-apply findings with this project's token-backed utilities and `src/components/ui` primitives — never paste another project's palette or style.
 <!-- UI-SKILLS:END -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

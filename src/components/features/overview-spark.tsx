@@ -21,13 +21,13 @@ type OverviewSparkSectionProps = {
   onPickSubtes?: (subtesName: string) => void
 }
 
-const SUBTES_STARTER_GUIDE: Record<
+export const SUBTES_STARTER_GUIDE: Record<
   string,
   { focus: string; firstStep: string }
 > = {
   PU: { focus: "Deduksi dan induksi.", firstStep: "Kerjakan 8 soal penalaran." },
   PPU: { focus: "Makna kata dan frasa idiomatik.", firstStep: "Baca 2 paragraf, catat istilah baru." },
-  PBM: { focus: "PUEBI, kalimat efektif, struktur paragraf.", firstStep: "10 soal perbaikan kalimat." },
+  PBM: { focus: "EYD V, kalimat efektif, struktur paragraf.", firstStep: "10 soal perbaikan kalimat." },
   PK: { focus: "Aljabar dasar, logika angka.", firstStep: "6 soal tanpa kalkulator, 10 menit." },
   LIP: { focus: "Ide pokok, argumen penulis.", firstStep: "Baca 1 teks, rangkum tiap paragraf." },
   LBE: { focus: "Main idea, vocabulary, tone.", firstStep: "Baca 1 teks, tandai kalimat kunci." },

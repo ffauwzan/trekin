@@ -61,11 +61,11 @@ export const SUBTES: readonly Subtes[] = [
   },
   {
     id: "pbm",
-    nama: "Kemampuan Memahami Bacaan dan Menulis",
+    nama: "Pemahaman Bacaan dan Menulis",
     singkat: "PBM",
     grup: "Tes Potensi Skolastik",
     badgeTitle: "Editor Cermat",
-    badgeDescription: "Kuasai PUEBI/EYD, struktur paragraf, dan inti bacaan panjang.",
+    badgeDescription: "Kuasai EYD V, struktur paragraf, dan inti bacaan panjang.",
     targetSessions: 4,
     items: [
       "EYD V: huruf kapital, huruf miring, dan penulisan kata.",

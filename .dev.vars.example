@@ -1,2 +1,2 @@
-ACCESS_KEY=your-access-key-here
-SESSION_SECRET=replace-with-a-long-random-string
+﻿ACCESS_KEY=ganti-dengan-kunci-akses
+SESSION_SECRET=ganti-dengan-string-acak-panjang-min-32-karakter

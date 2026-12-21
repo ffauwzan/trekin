@@ -35,6 +35,12 @@ afterEach(() => {
 })
 
 describe("Overview actions", () => {
+  it("does not render PUEBI or LBI label in overview", () => {
+    const { container } = render(<Overview />)
+    expect(container.textContent).not.toMatch(/PUEBI/)
+    expect(container.textContent).not.toMatch(/\bLBI\b/)
+  })
+
   it("shows today's plan and links to the plan page", async () => {
     const today = localDateKey()
     localStorage.setItem(

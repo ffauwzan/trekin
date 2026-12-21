@@ -35,11 +35,17 @@ import {
   type Route,
 } from "@/lib/routes"
 
-const CAMPUS_HERO_WIDTHS = [640, 750, 828, 1080, 1200, 1920, 2048, 2548]
+// Varian berkas yang benar-benar ada di public/images/.
+// 2548 px dihilangkan: berkasnya tidak ada (hindari 404 / berkas terlalu besar).
+const CAMPUS_HERO_WIDTHS = [640, 750, 828, 1080, 1200, 1920, 2048] as const
+
+// Aspek ras ilustrasi hero (lebar × tinggi) dari varian asli.
+const CAMPUS_HERO_ASPECT_WIDTH = 2048
+const CAMPUS_HERO_ASPECT_HEIGHT = 1235
 
 function campusHeroLoader({ width }: ImageLoaderProps) {
   const targetWidth =
-    CAMPUS_HERO_WIDTHS.find((candidate) => candidate >= width) ?? 2548
+    CAMPUS_HERO_WIDTHS.find((candidate) => candidate >= width) ?? 2048
 
   return `/images/campus-hero-${targetWidth}.webp`
 }
@@ -912,15 +918,22 @@ export default function LandingPage() {
           aria-hidden="true"
           className="pointer-events-none z-0 w-full select-none lg:absolute lg:inset-x-0 lg:bottom-0"
         >
+          {/* Preload varian desktop hanya di layar ≥ 1024px (mobile pakai 640w via loader) */}
+          <link
+            rel="preload"
+            as="image"
+            href="/images/campus-hero-1200.webp"
+            imageSizes="1200w"
+            media="(min-width: 1024px)"
+          />
           <Image
-            src="/images/campus-hero.webp"
+            src="/images/campus-hero-640.webp"
             alt=""
-            width={2548}
-            height={1536}
             loader={campusHeroLoader}
-            preload
+            width={CAMPUS_HERO_ASPECT_WIDTH}
+            height={CAMPUS_HERO_ASPECT_HEIGHT}
+            sizes="(max-width: 640px) 640px, (max-width: 1024px) 100vw, 1200px"
             fetchPriority="high"
-            sizes="100vw"
             className="block h-auto w-full lg:[mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_100%)] dark:opacity-[0.18] dark:saturate-[1.2]"
           />
         </div>
