@@ -28,7 +28,7 @@ jobs:
         run: npm run build
 
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy ./out --project-name=trekin-121 --commit-dirty=true
+        run: npx wrangler pages deploy ./out --project-name=trekin --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: c53fce81c4c9311f4effd13a68d5ef96
