@@ -1,6 +1,6 @@
 ﻿"use client"
 
-import { useState, type FormEvent } from "react"
+import { useState, useMemo, type FormEvent } from "react"
 import { AlertCircle, CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react"
 import { STORAGE_KEYS, SUBTES } from "@/lib/constants"
 import {
@@ -10,12 +10,34 @@ import {
   parseDateKey,
   saveToStorage,
 } from "@/lib/utils"
+import { buildRecommendations } from "@/lib/recommendation"
+import { OverviewSparkSection } from "@/components/features/overview-spark"
+import { useLocalStorageState } from "@/lib/use-local-storage"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { Dialog } from "@/components/ui/dialog"
+
+import {
+  DEFAULT_ERRORS,
+  DEFAULT_TARGET,
+  DEFAULT_TIMER,
+  DEFAULT_TRYOUT,
+  type ChecklistState,
+  type ErrorState,
+  type TargetState,
+  type TimerStats,
+  type TryoutState,
+} from "@/lib/types"
+import {
+  normalizeChecklistProgress,
+  normalizeErrorState,
+  normalizeTargetState,
+  normalizeTimerStats,
+  normalizeTryoutState,
+} from "@/lib/normalize"
 
 type PlanItem = {
   id: string
@@ -57,6 +79,8 @@ const ACTIVITY_DOT: Record<ActivityType, string> = {
   tryout: "bg-purple-500",
   review: "bg-muted-foreground",
 }
+
+const DEFAULT_CHECKLIST: ChecklistState = {}
 
 function isActivityType(value: string): value is ActivityType {
   return Object.prototype.hasOwnProperty.call(ACTIVITY_LABELS, value)
@@ -156,6 +180,33 @@ export function WeeklyPlanFull() {
   )
   const [pendingDelete, setPendingDelete] = useState<PlanItem | null>(null)
 
+  const [checklist] = useLocalStorageState<ChecklistState>(
+    STORAGE_KEYS.checklist,
+    DEFAULT_CHECKLIST,
+    normalizeChecklistProgress
+  )
+  const [tryout] = useLocalStorageState<TryoutState>(
+    STORAGE_KEYS.tryout,
+    DEFAULT_TRYOUT,
+    normalizeTryoutState
+  )
+  const [timer] = useLocalStorageState<TimerStats>(
+    STORAGE_KEYS.timer,
+    DEFAULT_TIMER,
+    normalizeTimerStats
+  )
+  const [target, , , persistTarget] = useLocalStorageState<TargetState>(
+    STORAGE_KEYS.target,
+    DEFAULT_TARGET,
+    normalizeTargetState
+  )
+  const [errors] = useLocalStorageState<ErrorState>(
+    STORAGE_KEYS.errors,
+    DEFAULT_ERRORS,
+    normalizeErrorState
+  )
+  const todayKey = localDateKey()
+
   const [weekDays] = useState<
     { key: string; label: string; date: number; accessibleLabel: string }[]
   >(() => {
@@ -249,12 +300,27 @@ export function WeeklyPlanFull() {
   const activeTasks = planData[activeDay] || []
   const activeDate = parseDateKey(activeDay) ?? new Date()
 
+  const recommendations = useMemo(
+    () =>
+      buildRecommendations({
+        checklist,
+        tryout,
+        timer,
+        target,
+        errors,
+        todayKey,
+      }),
+    [checklist, tryout, timer, target, errors, todayKey]
+  )
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Rencana Belajar"
         description="Susun misi untuk tujuh hari ke depan, lalu tandai selesai saat kamu mengerjakannya."
       />
+
+      <OverviewSparkSection recommendations={recommendations} />
 
       <div className="p-3 sm:p-4 rounded-xl border border-border/50 bg-surface/30">
         <div className="mb-2 flex items-center justify-end gap-1 text-xs font-medium text-muted-foreground sm:hidden">

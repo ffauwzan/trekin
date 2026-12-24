@@ -212,6 +212,8 @@ export const STORAGE_KEYS = {
   claimedMissions: "profile:claimed-missions",
   onboarding: "trekin_onboarding",
   initialized: "trekin:initialized-v1",
+  lastExport: "trekin-last-export",
+  exportReminderDismissed: "trekin-export-reminder-dismissed",
 } as const
 
 export const DATA_EVENT = "trekin:data-changed"

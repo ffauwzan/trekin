@@ -28,6 +28,8 @@ import { STORAGE_ERROR_EVENT, STORAGE_KEYS } from "@/lib/constants"
 import { loadFromStorage, localDateKey } from "@/lib/utils"
 import { computeProfileStats, type ProfileStats } from "@/lib/profile-stats"
 import { readDashboardData } from "@/lib/dashboard-data"
+import { clearDismissal, saveLastExport } from "@/lib/export-reminder"
+import { ExportReminderPopup } from "@/components/features/export-reminder"
 
 
 const ONBOARDING_STORAGE_KEY = "trekin_onboarding"
@@ -161,6 +163,8 @@ export function TrekinProfile() {
       type: "success",
       message: "Data berhasil diekspor ke file JSON.",
     })
+    saveLastExport(new Date())
+    clearDismissal()
     setTimeout(() => setBackupStatus(null), 4000)
   }
 
@@ -750,6 +754,8 @@ export function TrekinProfile() {
         onClose={() => setPanel(null)}
         milestones={milestones}
       />
+
+      <ExportReminderPopup />
     </div>
   )
 }

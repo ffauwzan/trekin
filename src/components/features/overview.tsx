@@ -4,16 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Flame, X } from "lucide-react"
 import { STORAGE_KEYS, SUBTES, TOTAL_MATERI } from "@/lib/constants"
 import {
-  DEFAULT_ERRORS,
   DEFAULT_TARGET,
   DEFAULT_TIMER,
-  DEFAULT_TRYOUT,
   type ChecklistState,
-  type ErrorState,
   type StudyMaterialSelection,
   type TargetState,
   type TimerStats,
-  type TryoutState,
 } from "@/lib/types"
 import {
   DATE_KEY_MAX,
@@ -32,20 +28,17 @@ import { useLocalStorageState } from "@/lib/use-local-storage"
 import { activeStreak } from "@/lib/streak"
 import {
   normalizeChecklistProgress,
-  normalizeErrorState,
   normalizeStudyMaterialSelection,
   normalizeTargetState,
   normalizeTimerStats,
-  normalizeTryoutState,
 } from "@/lib/normalize"
 import { buildStudyDays } from "@/lib/dashboard-data"
-import { buildRecommendations } from "@/lib/recommendation"
 import { Button } from "@/components/ui/button"
-import { OverviewSparkSection } from "./overview-spark"
 import { HeaderSection } from "./overview/HeaderSection"
 import { ActionCenter } from "./overview/ActionCenter"
 import { SubtestGrid } from "./overview/SubtestGrid"
 import { TrendChart, type StudyDayPoint } from "./overview/TrendChart"
+import { ExportReminderPopup } from "./export-reminder"
 
 const DEFAULT_CHECKLIST: ChecklistState = {}
 
@@ -76,11 +69,6 @@ export function Overview() {
       null,
       normalizeStudyMaterialSelection
     )
-  const [tryout] = useLocalStorageState<TryoutState>(
-    STORAGE_KEYS.tryout,
-    DEFAULT_TRYOUT,
-    normalizeTryoutState
-  )
   const [timer] = useLocalStorageState<TimerStats>(
     STORAGE_KEYS.timer,
     DEFAULT_TIMER,
@@ -90,11 +78,6 @@ export function Overview() {
     STORAGE_KEYS.target,
     DEFAULT_TARGET,
     normalizeTargetState
-  )
-  const [errors] = useLocalStorageState<ErrorState>(
-    STORAGE_KEYS.errors,
-    DEFAULT_ERRORS,
-    normalizeErrorState
   )
   const [nowMs, setNowMs] = useState<number | null>(null)
 
@@ -266,19 +249,6 @@ export function Overview() {
     todayKey !== null && (timer.dailyMinutes?.[todayKey] ?? 0) > 0
   const streak = activeStreak(timer, todayKey)
 
-  const recommendations = useMemo(
-    () =>
-      buildRecommendations({
-        checklist,
-        tryout,
-        timer,
-        target,
-        errors,
-        todayKey,
-      }),
-    [checklist, tryout, timer, target, errors, todayKey]
-  )
-
   const heatmapDays = useMemo(
     () =>
       buildStudyDays(
@@ -343,8 +313,6 @@ export function Overview() {
         onSelectDay={setSelectedDay}
         heatmapStats={heatmapStats}
       />
-
-      <OverviewSparkSection recommendations={recommendations} />
 
       <DayDetailDialog
         day={selectedDay}
@@ -431,6 +399,8 @@ export function Overview() {
           </div>
         ) : null}
       </dialog>
+
+      <ExportReminderPopup />
     </div>
   )
 }
