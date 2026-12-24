@@ -108,6 +108,12 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/overview/")).toBe("/overview");
   });
 
+  it("accepts the admin page as a login destination", () => {
+    expect(safeNextPath("/admin")).toBe("/admin");
+    expect(safeNextPath("/admin/")).toBe("/admin");
+    expect(safeNextPath("/admin/requests")).toBeNull();
+  });
+
   it("returns /overview with hash when hash is known", () => {
     expect(safeNextPath("/overview#materi")).toBe("/overview#materi");
     expect(safeNextPath("/overview#tryout/pu")).toBe("/overview#tryout/pu");

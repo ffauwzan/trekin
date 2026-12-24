@@ -44,6 +44,24 @@ describe("MasukPage", () => {
     expect(await screen.findByText("Kunci tidak valid.")).toBeTruthy()
   })
 
+  it("shows the server error message, such as a device-binding rejection", async () => {
+    fetchMock.mockImplementationOnce(async () =>
+      makeResponse(403, {
+        error: "Kunci sudah terikat ke perangkat lain. Minta admin reset.",
+      })
+    )
+    render(<MasukPage />)
+    fireEvent.change(screen.getByLabelText("Kunci Akses"), {
+      target: { value: "TRK-AAAAA-BBBBB-CCCCC-DDDDD" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }))
+    expect(
+      await screen.findByText(
+        "Kunci sudah terikat ke perangkat lain. Minta admin reset."
+      )
+    ).toBeTruthy()
+  })
+
   it("submits a valid key to the verification endpoint", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     render(<MasukPage />)

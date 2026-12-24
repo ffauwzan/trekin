@@ -1,5 +1,5 @@
 import {
-  isAuthenticated,
+  getRequestSession,
   type AccessEnv,
 } from "../../../src/lib/access-server"
 
@@ -11,11 +11,15 @@ type PagesContext = {
 export const onRequestGet = async (
   context: PagesContext
 ): Promise<Response> => {
-  const authenticated = await isAuthenticated(
-    context.request.headers.get("Cookie"),
-    context.env.SESSION_SECRET
-  )
-  return new Response(JSON.stringify({ authenticated }), {
+  const session = await getRequestSession(context.request, context.env)
+  const body = session
+    ? {
+        authenticated: true,
+        role: session.role,
+        user: { name: session.name, email: session.email },
+      }
+    : { authenticated: false }
+  return new Response(JSON.stringify(body), {
     status: 200,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   })

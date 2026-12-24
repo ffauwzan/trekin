@@ -67,6 +67,7 @@ export function isKnownHash(hash: string): boolean {
 export function safeNextPath(value: string | null): string | null {
   if (!value) return null
   const [pathname, hash = ""] = value.split("#")
+  if (pathname === "/admin" || pathname === "/admin/") return "/admin"
   if (pathname !== "/overview" && pathname !== "/overview/") return null
   if (hash === "") return "/overview"
   const nextHash = migrateLegacyHash(`#${hash}`)

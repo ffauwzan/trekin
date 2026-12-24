@@ -23,14 +23,19 @@ Buka `http://localhost:3000`.
 
 Rute dashboard (`/overview`, `/today`, `/rencana`, `/student`, `/admin`) dilindungi sesi cookie `trekin_access` (HttpOnly, SameSite=Lax, Secure di HTTPS, TTL 30 hari). Rute publik: `/`, `/masuk`, `/ajukan-akses`, `/privacy`, `/terms`.
 
-### Secrets wajib
+### Kunci akses
 
-- `ACCESS_KEY`: kunci akses yang dibagikan ke pengguna.
-- `SESSION_SECRET`: string acak panjang untuk tanda tangan sesi HMAC.
+- **Kunci pengguna:** admin menyetujui permintaan di `/admin` lalu sistem menerbitkan satu kunci unik per pengguna (disimpan sebagai hash di tabel `access_keys`). Kunci terikat ke perangkat pertama yang memakainya; perangkat lain ditolak sampai admin menekan **Reset Perangkat**. Satu pengguna hanya boleh punya satu kunci aktif. Kunci hanya ditampilkan sekali saat diterbitkan.
+- **`ADMIN_KEY`:** kunci rahasia khusus admin untuk membuka `/admin` dan API admin. Tidak disimpan di database.
+- **`ACCESS_KEY`:** kunci darurat bersama; hanya memberi akses dashboard biasa (bukan admin) dan tidak terikat perangkat.
+- **`SESSION_SECRET`:** string acak panjang untuk meng-hash token sesi di database. Mengganti nilainya membuat semua sesi harus login ulang (kunci pengguna tetap berlaku).
+
+### Secrets wajib
 
 Set di **Cloudflare Pages (production & preview)**:
 
 ```bash
+npx wrangler pages secret put ADMIN_KEY --project-name=trekin
 npx wrangler pages secret put ACCESS_KEY --project-name=trekin
 npx wrangler pages secret put SESSION_SECRET --project-name=trekin
 ```
@@ -45,16 +50,21 @@ npm run build:cf
 npx wrangler pages dev out
 ```
 
-### Rate limit kunci
-
-Endpoint `POST /api/access/verify` membatasi percobaan gagal per IP (D1 `trekin-db`, tabel `access_key_attempts`). Terapkan migrasi:
+### Migrasi database
 
 ```bash
 npx wrangler d1 migrations apply trekin-db --local
 npx wrangler d1 migrations apply trekin-db --remote
 ```
 
-Jika DB rate-limit tidak tersedia, verifikasi kunci ditolak (fail-closed).
+Migrasi `0002_user_keys.sql` mengganti skema `access_keys` lama (kunci mentah) dengan kunci per pengguna berbasis hash. Kunci lama perlu diterbitkan ulang lewat `/admin`. Migrasi `0003_seed_first_users.sql` menambahkan 10 pengguna pertama beserta hash kunci masing-masing; nilai kuncinya hanya diserahkan ke pemilik dan tidak disimpan di repo.
+
+### Rate limit
+
+- `POST /api/access/verify` membatasi percobaan gagal per IP (D1, tabel `access_key_attempts`).
+- `POST /api/access/request` membatasi pengajuan akses per IP (D1, tabel `access_request_attempts`).
+
+Jika DB tidak tersedia, verifikasi kunci dan pengajuan akses ditolak (fail-closed).
 
 ## Teknologi
 

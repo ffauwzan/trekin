@@ -1,5 +1,6 @@
 import {
-  isAuthenticated,
+  getRequestSession,
+  isAdminPath,
   isProtectedPath,
   type AccessEnv,
 } from "../src/lib/access-server"
@@ -14,7 +15,17 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
   const url = new URL(context.request.url)
   if (!isProtectedPath(url.pathname)) return context.next()
 
-  if (await isAuthenticated(context.request.headers.get("Cookie"), context.env.SESSION_SECRET)) {
+  const session = await getRequestSession(context.request, context.env)
+  if (session) {
+    if (isAdminPath(url.pathname) && session.role !== "admin") {
+      return new Response("Halaman ini khusus admin.", {
+        status: 403,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      })
+    }
     return context.next()
   }
 

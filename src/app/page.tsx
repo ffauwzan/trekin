@@ -336,9 +336,9 @@ export default function LandingPage() {
             error?: string
           } | null
           setKeyError(
-            response.status === 401
+            !body?.error || body.error === "Kunci tidak valid."
               ? "Kunci tidak valid. Periksa lagi atau ajukan akses."
-              : (body?.error ?? "Tidak bisa memeriksa kunci. Coba lagi.")
+              : body.error
           )
           setIsVerifying(false)
           document.getElementById("onboarding-key")?.focus()

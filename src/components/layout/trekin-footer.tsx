@@ -60,8 +60,6 @@ function PtnLogoBadge({ item }: { item: CollagePtnItem }) {
         <Image
           src={item.logoSrc}
           alt={`Logo resmi ${item.name}`}
-          width={item.size}
-          height={item.size}
           fill
           unoptimized
           sizes={`${item.size}px`}

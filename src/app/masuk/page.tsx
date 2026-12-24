@@ -5,6 +5,12 @@ import type { FormEvent } from "react"
 import Link from "next/link"
 import { safeNextPath } from "@/lib/routes"
 
+type VerifyResponse = {
+  ok?: boolean
+  error?: string
+  role?: "student" | "admin"
+}
+
 export default function MasukPage() {
   const [keyCode, setKeyCode] = useState("")
   const [error, setError] = useState("")
@@ -27,12 +33,16 @@ export default function MasukPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key }),
       })
+      const body = (await response.json().catch(() => null)) as
+        | VerifyResponse
+        | null
 
       if (!response.ok) {
         setError(
-          response.status === 401
-            ? "Kunci tidak valid."
-            : "Tidak bisa memeriksa kunci. Coba lagi."
+          body?.error ??
+            (response.status === 401
+              ? "Kunci tidak valid."
+              : "Tidak bisa memeriksa kunci. Coba lagi.")
         )
         return
       }
@@ -40,7 +50,8 @@ export default function MasukPage() {
       const next = safeNextPath(
         new URLSearchParams(window.location.search).get("next")
       )
-      window.location.href = next ?? "/overview#today"
+      window.location.href =
+        next ?? (body?.role === "admin" ? "/admin" : "/overview#today")
     } catch {
       setError("Tidak bisa memeriksa kunci. Coba lagi.")
     } finally {
@@ -49,15 +60,16 @@ export default function MasukPage() {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--color-landing)] px-4">
+    <main className="min-h-dvh flex items-center justify-center bg-[var(--color-landing)] px-4 py-8">
       <div className="max-w-md w-full rounded-2xl border border-border bg-card p-6 shadow-card">
-        <h2 className="mb-6 text-xl font-bold text-foreground">Masuk Trekin</h2>
+        <h1 className="mb-6 text-xl font-bold text-foreground">Masuk Trekin</h1>
         <p className="mb-4 text-sm text-muted-foreground">
           Masukkan kunci akses yang diberikan admin.
         </p>
 
         {error && (
           <div
+            id="key-code-error"
             role="alert"
             className="mb-4 rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive-strong"
           >
@@ -77,11 +89,18 @@ export default function MasukPage() {
               id="key-code"
               type="text"
               value={keyCode}
-              onChange={(e) => setKeyCode(e.target.value)}
-              placeholder="Masukkan kunci dari admin"
+              onChange={(e) => {
+                setKeyCode(e.target.value)
+                if (error) setError("")
+              }}
+              placeholder="Cth: TRK-ABCDE-FGHJK-MNPQR"
               autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "key-code-error" : undefined}
               disabled={loading}
-              className="h-12 w-full rounded-lg border border-input bg-surface pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-70"
+              className="h-12 w-full rounded-lg border border-input bg-surface px-3 font-mono text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-70"
             />
           </div>
 
@@ -112,6 +131,6 @@ export default function MasukPage() {
           </p>
         </form>
       </div>
-    </div>
+    </main>
   )
 }
