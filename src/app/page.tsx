@@ -56,6 +56,7 @@ import {
   isDateWithin,
 } from "@/lib/utils"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { TrekinMark } from "@/components/ui/trekin-mark"
 import { AboutSection } from "@/components/features/about-section"
 import { TrekinFooter } from "@/components/layout/trekin-footer"
 
@@ -456,9 +457,12 @@ export default function LandingPage() {
           <div className="flex items-center justify-between gap-2">
             <Link
               href="#beranda"
-              className="inline-flex min-h-11 items-center text-xl font-extrabold tracking-tight text-foreground sm:text-2xl"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xl font-extrabold tracking-tight text-foreground sm:gap-2.5 sm:text-2xl"
             >
-              Trekin<span className="text-primary">.</span>
+              <TrekinMark className="hidden size-7 shrink-0 rounded-md min-[360px]:block sm:size-9 sm:rounded-lg" />
+              <span>
+                Trekin<span className="text-primary">.</span>
+              </span>
             </Link>
 
             {/* Desktop nav — tampil mulai 1024px */}
@@ -511,7 +515,7 @@ export default function LandingPage() {
                 className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <User className="size-4" aria-hidden="true" />
-                <span className="hidden min-[380px]:inline">Masuk</span>
+                <span className="hidden min-[430px]:inline">Masuk</span>
               </Link>
               <Link
                 href="/ajukan-akses"

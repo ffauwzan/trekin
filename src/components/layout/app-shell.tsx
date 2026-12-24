@@ -27,6 +27,7 @@ import { clearLegacyStorage } from "@/lib/normalize"
 import type { Route } from "@/lib/routes"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { TrekinMark } from "@/components/ui/trekin-mark"
 import { TrekinFooter } from "@/components/layout/trekin-footer"
 
 type NavItem = {
@@ -113,21 +114,29 @@ function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <a
       href="#ringkasan"
-      className="flex min-h-11 flex-col justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <span
+      <TrekinMark
         className={cn(
-          "font-bold tracking-tight text-foreground",
-          compact ? "text-lg" : "text-xl"
+          "shrink-0 rounded-lg",
+          compact ? "size-8" : "size-9"
         )}
-      >
-        Trekin<span className="text-primary">.</span>
-      </span>
-      {!compact ? (
-        <span className="mt-0.5 text-xs font-medium text-muted-foreground">
-          Teman setia pejuang SNBT
+      />
+      <span className="flex flex-col justify-center">
+        <span
+          className={cn(
+            "font-bold leading-none tracking-tight text-foreground",
+            compact ? "text-lg" : "text-xl"
+          )}
+        >
+          Trekin<span className="text-primary">.</span>
         </span>
-      ) : null}
+        {!compact ? (
+          <span className="mt-1 text-xs font-medium text-muted-foreground">
+            Teman setia pejuang SNBT
+          </span>
+        ) : null}
+      </span>
     </a>
   )
 }
