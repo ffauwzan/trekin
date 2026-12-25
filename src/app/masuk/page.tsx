@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 import { safeNextPath } from "@/lib/routes"
 
 type VerifyResponse = {
@@ -114,20 +114,20 @@ export default function MasukPage() {
 
           <p className="mt-4 text-xs text-center text-muted-foreground">
             Belum punya kunci?{" "}
-            <Link
+            <AppLink
               href="/ajukan-akses"
               className="font-semibold text-primary underline-offset-4 hover:underline"
             >
               Ajukan Akses
-            </Link>
+            </AppLink>
           </p>
           <p className="mt-2 text-xs text-center">
-            <Link
+            <AppLink
               href="/"
               className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
             >
               Kembali ke beranda
-            </Link>
+            </AppLink>
           </p>
         </form>
       </div>

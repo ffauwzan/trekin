@@ -43,14 +43,14 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       {
         route: "today",
-        label: "Today",
-        shortLabel: "Today",
+        label: "Today's Focus",
+        shortLabel: "Today's Focus",
         icon: Sun,
       },
       {
         route: "ringkasan",
         label: "Ringkasan",
-        shortLabel: "Beranda",
+        shortLabel: "Ringkasan",
         icon: LayoutDashboard,
       },
       {
@@ -71,17 +71,17 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         shortLabel: "Tryout",
         icon: ChartLine,
       },
+    ],
+  },
+  {
+    label: "Menu lainnya",
+    items: [
       {
         route: "profil",
         label: "Profil Belajar",
         shortLabel: "Profil",
         icon: User,
       },
-    ],
-  },
-  {
-    label: "Rutinitas",
-    items: [
       {
         route: "catatan",
         label: "Jurnal Pribadi",
@@ -102,9 +102,9 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items)
 const MOBILE_ROUTES: Route[] = [
   "today",
   "ringkasan",
+  "rencana",
   "materi",
   "tryout",
-  "profil",
 ]
 const MOBILE_ITEMS = MOBILE_ROUTES.map(
   (route) => ALL_ITEMS.find((item) => item.route === route)!
@@ -390,7 +390,7 @@ export function AppShell({
         aria-label="Navigasi bawah"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {MOBILE_ITEMS.map((item) => {
             const active = activeRoute === item.route
             const isCenter = item.route === "today"
@@ -401,6 +401,7 @@ export function AppShell({
                 <a
                   href={`#${item.route}`}
                   aria-current={active ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}
                   className={cn(
                     "flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs leading-tight font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     active || isCenter
@@ -432,6 +433,24 @@ export function AppShell({
               </li>
             )
           })}
+          <li key="lainnya">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Buka menu lainnya"
+              className={cn(
+                "flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs leading-tight font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "text-muted-foreground"
+              )}
+            >
+              <span
+                className="flex h-7 w-10 items-center justify-center rounded-full bg-background"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </span>
+              Menu lainnya
+            </button>
+          </li>
         </ul>
       </nav>
 

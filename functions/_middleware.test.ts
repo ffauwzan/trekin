@@ -65,6 +65,10 @@ describe("functions/_middleware access gate", () => {
     expect(res.headers.get("Location")).toBe(
       "https://example.com/masuk?next=%2Foverview%2Fmateri%3Fx%3D1"
     )
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff")
+    expect(res.headers.get("Referrer-Policy")).toBe(
+      "strict-origin-when-cross-origin"
+    )
     expect(ctx.next).not.toHaveBeenCalled()
   })
 

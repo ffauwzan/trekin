@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import { AppShell } from "@/components/layout/app-shell"
 import { AppErrorBoundary } from "@/components/error-boundary"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Overview } from "@/components/features/overview"
 import { WeeklyPlanFull } from "@/components/features/weekly-plan-full"
 import { TodayPage } from "@/app/today/page"
@@ -182,13 +183,7 @@ export default function OverviewPage() {
   const Active = useMemo(() => ROUTE_META[route].Component, [route])
 
   if (!isReady) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-background">
-        <p className="animate-pulse text-muted-foreground">
-          Memuat dashboard...
-        </p>
-      </main>
-    )
+    return <Skeleton label="Memuat dashboard..." />
   }
 
   return (

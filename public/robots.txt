@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Disallow: /student
+Disallow: /wa-preview
+Disallow: /api/
+
+Sitemap: https://trekin-121.pages.dev/sitemap.xml

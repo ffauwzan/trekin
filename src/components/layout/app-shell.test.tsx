@@ -68,7 +68,7 @@ describe("AppShell mobile menu", () => {
     )
 
     expect(menuLinks).toEqual([
-      "Today",
+      "Today's Focus",
       "Ringkasan",
       "Rencana Belajar",
       "Checklist Materi",

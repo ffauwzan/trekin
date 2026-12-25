@@ -1,12 +1,46 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Flame,
+  CheckCircle2,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/ui/page-header"
-import { StudyTimer } from "@/components/features/study-timer"
 import { Card } from "@/components/ui/card"
-import { STORAGE_KEYS } from "@/lib/constants"
-import { localDateKey } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
+import { EmptyState } from "@/components/ui/empty-state"
+import { STORAGE_KEYS, SUBTES } from "@/lib/constants"
+import {
+  DEFAULT_ERRORS,
+  DEFAULT_TARGET,
+  DEFAULT_TIMER,
+  DEFAULT_TRYOUT,
+  type ChecklistState,
+  type ErrorState,
+  type TargetState,
+  type TimerStats,
+  type TryoutState,
+} from "@/lib/types"
+
+import { buildRecommendations } from "@/lib/recommendation"
+import { useLocalStorageState } from "@/lib/use-local-storage"
+import { localDateKey, getChecklistItemStatus } from "@/lib/utils"
+
+const DEFAULT_CHECKLIST: ChecklistState = {}
+import {
+  normalizeChecklistProgress,
+  normalizeErrorState,
+  normalizeStudyMaterialSelection,
+  normalizeTargetState,
+  normalizeTimerStats,
+  normalizeTryoutState,
+} from "@/lib/normalize"
 
 type PlanItem = {
   id: string
@@ -39,8 +73,90 @@ function readTodayPlan(): PlanItem[] {
   }
 }
 
+function readUserName(): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    const saved = window.localStorage.getItem("trekin_onboarding")
+    if (!saved) return null
+    const parsed = JSON.parse(saved)
+    const name = parsed?.data?.name
+    return typeof name === "string" && name.trim() !== "" ? name.trim() : null
+  } catch {
+    return null
+  }
+}
+
+function materialStatusFor(
+  checklist: ChecklistState,
+  subtesId: string,
+  materialText: string
+): { status: "belum" | "dipelajari" | "paham"; itemIndex: number } {
+  const subtes = SUBTES.find((s) => s.id === subtesId)
+  const itemIndex = subtes ? subtes.items.indexOf(materialText) : -1
+  const statuses = checklist[subtesId] ?? {}
+  const status =
+    itemIndex >= 0 ? getChecklistItemStatus(statuses[itemIndex]) : "belum"
+  return { status, itemIndex: itemIndex >= 0 ? itemIndex : 0 }
+}
+
+function statusLabel(status: string): string {
+  switch (status) {
+    case "paham":
+      return "Selesai"
+    case "dipelajari":
+      return "Berlangsung"
+    default:
+      return "Belum mulai"
+  }
+}
+
+function statusIcon(status: string): LucideIcon {
+  switch (status) {
+    case "paham":
+      return CheckCircle2
+    case "dipelajari":
+      return Clock
+    default:
+      return BookOpen
+  }
+}
+
 export function TodayPage() {
   const [tasks, setTasks] = useState<PlanItem[]>(readTodayPlan)
+
+  const [checklist] = useLocalStorageState<ChecklistState>(
+    STORAGE_KEYS.checklist,
+    DEFAULT_CHECKLIST,
+    normalizeChecklistProgress
+  )
+  const [tryout] = useLocalStorageState<TryoutState>(
+    STORAGE_KEYS.tryout,
+    DEFAULT_TRYOUT,
+    normalizeTryoutState
+  )
+  const [timer] = useLocalStorageState<TimerStats>(
+    STORAGE_KEYS.timer,
+    DEFAULT_TIMER,
+    normalizeTimerStats
+  )
+  const [target] = useLocalStorageState<TargetState>(
+    STORAGE_KEYS.target,
+    DEFAULT_TARGET,
+    normalizeTargetState
+  )
+  const [errors] = useLocalStorageState<ErrorState>(
+    STORAGE_KEYS.errors,
+    DEFAULT_ERRORS,
+    normalizeErrorState
+  )
+  const [, , , saveStudyMaterial] = useLocalStorageState<{
+    subtesId: string
+    itemIndex: number
+  } | null>(
+    STORAGE_KEYS.studyMaterial,
+    null,
+    normalizeStudyMaterialSelection
+  )
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -50,52 +166,262 @@ export function TodayPage() {
     return () => window.removeEventListener("storage", onStorage)
   }, [])
 
+  const todayKey = localDateKey()
+  const userName = readUserName()
   const completed = tasks.filter((task) => task.isCompleted).length
+  const totalMissions = tasks.length
+  const progressPct =
+    totalMissions > 0 ? Math.round((completed / totalMissions) * 100) : 0
+
+  const recommendations = useMemo(
+    () =>
+      buildRecommendations({
+        checklist,
+        tryout,
+        timer,
+        target,
+        errors,
+        todayKey,
+      }),
+    [checklist, tryout, timer, target, errors, todayKey]
+  )
+
+  const missions = recommendations
+    .slice(0, 3)
+    .map((rec) => {
+      const firstMaterial = rec.suggestedMaterials[0]
+      const { status, itemIndex } = materialStatusFor(
+        checklist,
+        rec.id,
+        firstMaterial ?? ""
+      )
+      return {
+        ...rec,
+        material: firstMaterial ?? rec.nama,
+        itemIndex,
+        status,
+        duration: "25 menit",
+      }
+    })
+
+  const hasTryoutData = tryout.entries.length > 0
+  const topRec = recommendations[0]
+  const conditionBadge = (() => {
+    switch (topRec?.priority) {
+      case "tinggi":
+        return {
+          label: "Prioritas Tinggi",
+          className: "border-destructive/30 bg-destructive-soft text-destructive-strong",
+        }
+      case "sedang":
+        return {
+          label: "Perlu Perhatian",
+          className: "border-warning/30 bg-warning-soft text-warning-strong",
+        }
+      default:
+        return {
+          label: "Kondisi Baik",
+          className: "border-success/30 bg-success-soft text-success-strong",
+        }
+    }
+  })()
+
+  const startMission = useCallback(
+    (subtesId: string, materialText: string, itemIndex: number) => {
+      const selection = { subtesId, itemIndex }
+      if (!saveStudyMaterial(selection)) return
+      window.location.hash = `#deep-learning/${subtesId}`
+    },
+    [saveStudyMaterial]
+  )
+
+  const progressMessage = useMemo(() => {
+    if (totalMissions === 0) {
+      return "Belum ada misi yang dijadwalkan untuk hari ini. Buat jadwal belajar di Rencana Belajar."
+    }
+    if (completed === 0) {
+      return "Mulai dengan satu misi kecil. Setiap langkah berharga bagi persiapan SNBT-mu."
+    }
+    if (completed === totalMissions) {
+      return "Luar biasa! Semua misi hari ini telah terselesaikan. Jaga konsistensi."
+    }
+    return `Bagus! Kamu telah menyelesaikan ${completed} dari ${totalMissions} misi hari ini. Teruskan semangatmu.`
+  }, [completed, totalMissions])
 
   return (
     <div className="space-y-3 sm:space-y-4">
       <PageHeader
         title="Today's Focus"
-        description="Selesaikan misi belajar hari ini dan jaga ritme fokus dengan timer."
+        description="Kondisi belajarmu hari ini dan misi yang perlu kamu kerjakan."
       />
-      <Card className="p-3 sm:p-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase text-primary">
-              Rencana Hari Ini
-            </p>
-            <h2 className="mt-1 text-lg font-bold text-balance text-foreground">
-              {completed} dari {tasks.length} misi selesai
-            </h2>
-          </div>
-        </div>
-        {tasks.length === 0 ? (
-          <p className="mt-3 text-pretty text-sm text-muted-foreground">
-            Belum ada jadwal untuk hari ini. Susun jadwal di Rencana Belajar.
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-2">
-            {tasks.slice(0, 5).map((task) => (
-              <li key={task.id} className="flex items-center gap-3 rounded-lg bg-background px-3 py-2">
-                <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                  {task.startTime}
-                </span>
+
+      {/* ================================================================
+         SECTION A – LEARNING CONDITION
+         ================================================================ */}
+      <section aria-label="Kondisi belajar">
+        {hasTryoutData ? (
+          <Card className="p-3 sm:p-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Halo, {userName ?? "Siswa Trekin"}!
+                </p>
+                <p className="mt-1 text-lg font-bold text-foreground">
+                  Persiapan SNBT-mu {conditionBadge.label}.
+                </p>
+                {topRec && (topRec.priority === "tinggi" || topRec.priority === "sedang") ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {topRec.reasons[0] ?? "Beberapa materi membutuhkan perhatian lebih berdasarkan hasil tryout terakhirmu."}
+                  </p>
+                ) : topRec ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Kondisi belajar kamu cukup baik. Terus pertahankan ritme konsistensi.
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex items-end gap-2">
                 <span
                   className={cn(
-                    "truncate text-sm font-medium",
-                    task.isCompleted
-                      ? "line-through text-muted-foreground"
-                      : "text-foreground"
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                    conditionBadge.className
                   )}
                 >
-                  {task.title}
+                  <Flame className="size-3.5" aria-hidden="true" />
+                  {conditionBadge.label}
                 </span>
-              </li>
-            ))}
+                <a
+                  href="#ringkasan"
+                  className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Lihat analisis lengkap <ArrowRight className="size-3.5 ml-1" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <EmptyState
+            title="Belum ada data evaluasi."
+            description={
+              "Masukkan hasil tryout pertamamu agar Trekin dapat membantu menentukan prioritas belajar."
+            }
+            action={
+              <Button
+                onClick={() => {
+                  window.location.hash = "#tryout"
+                }}
+              >
+                Catat Tryout Pertama
+              </Button>
+            }
+          />
+        )}
+      </section>
+
+      {/* ================================================================
+         SECTION B – TODAY'S LEARNING MISSION
+         ================================================================ */}
+      <section aria-label="Misi belajar hari ini">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-foreground">
+            Fokus Hari Ini
+          </h2>
+          {missions.length > 0 && (
+            <a
+              href="#rencana"
+              className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Lihat jadwal lengkap <ArrowRight className="size-3.5 ml-1" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+
+        {missions.length === 0 ? (
+          <EmptyState
+            title="Belum ada rekomendasi misi."
+            description={
+              "Susun rencana belajar terlebih dahulu di Rencana Belajar, sehingga Trekin dapat menampilkan misi harian untukmu."
+            }
+            action={
+              <Button onClick={() => { window.location.hash = "#rencana" }}>
+                Buka Rencana Belajar
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {missions.map((mission) => {
+              const Icon = statusIcon(mission.status)
+              return (
+                <li
+                  key={mission.id}
+                  className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4"
+                >
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span
+                      className={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-full",
+                        mission.status === "paham"
+                          ? "bg-success-soft text-success-strong"
+                          : mission.status === "dipelajari"
+                            ? "bg-primary-soft text-primary"
+                            : "bg-background text-muted-foreground"
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-4" />
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {mission.duration}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      {mission.nama}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground truncate" title={mission.material}>
+                      {mission.material}
+                    </p>
+                    <p className="mt-1 text-xs font-medium">
+                      <span className={cn("font-semibold", mission.status === "paham" ? "text-success-strong" : mission.status === "dipelajari" ? "text-primary" : "text-muted-foreground")}>
+                        {statusLabel(mission.status)}
+                      </span>
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() =>
+                      startMission(mission.id, mission.material, mission.itemIndex)
+                    }
+                    className="min-h-[44px] text-sm"
+                  >
+                    Mulai belajar
+                  </Button>
+                </li>
+              )
+            })}
           </ul>
         )}
-      </Card>
-      <StudyTimer />
+      </section>
+
+      {/* ================================================================
+         SECTION C – DAILY PROGRESS
+         ================================================================ */}
+      <section aria-label="Progres harian">
+        <Card className="p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {completed} dari {totalMissions} misi selesai
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Progres harian berdasarkan aktivitas aktual hari ini.
+              </p>
+            </div>
+            <Progress value={progressPct} label="Progres misi harian" />
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {progressMessage}
+          </p>
+        </Card>
+      </section>
     </div>
   )
 }

@@ -150,7 +150,9 @@ export function StreakPanel({
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-warning-strong">
             <Flame className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{label}</span>
+            <span className="truncate" title={label}>
+              {label}
+            </span>
           </div>
           <p className="font-mono text-3xl font-black leading-none tabular-nums text-foreground sm:text-4xl">
             {streakDays}{" "}
@@ -266,7 +268,7 @@ export function OverviewSparkSection({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedId(item.id)}
-                  title={`${item.nama}${isRecommended ? " — direkomendasikan" : ""}`}
+                  title={`${item.nama}${isRecommended ? " (direkomendasikan)" : ""}`}
                   className={cn(
                     "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     isSelected
@@ -349,7 +351,7 @@ export function OverviewSparkSection({
                       Rata-rata
                     </dt>
                     <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                      {currentRecommendation.averageScore ?? "—"}
+                      {currentRecommendation.averageScore ?? "-"}
                     </dd>
                   </div>
                   <div>
@@ -358,7 +360,7 @@ export function OverviewSparkSection({
                     </dt>
                     <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {currentRecommendation.scoreGap === null
-                        ? "—"
+                        ? "-"
                         : currentRecommendation.scoreGap >= 0
                           ? `+${currentRecommendation.scoreGap}`
                           : currentRecommendation.scoreGap}
@@ -476,10 +478,16 @@ export function OverviewSparkSection({
                 className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-left transition-colors hover:border-primary hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <span className="min-w-0">
-                  <span className="block text-xs font-bold text-foreground">
+                  <span
+                    className="block truncate text-xs font-bold text-foreground"
+                    title={`${item.singkat} · ${item.nama}`}
+                  >
                     {item.singkat} · {item.nama}
                   </span>
-                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                  <span
+                    className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground"
+                    title={item.reasons[0]}
+                  >
                     {item.reasons[0]}
                   </span>
                 </span>

@@ -72,7 +72,7 @@ export function SubtesProgressSummary({
               aria-label={`${row.nama}, ${row.paham} dari ${row.total} materi yakin`}
               aria-current={open ? "true" : undefined}
               className={cn(
-                "flex min-h-12 min-w-[66px] shrink-0 snap-start cursor-pointer flex-col items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-center transition-[border-color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                "flex min-h-14 min-w-[72px] shrink-0 snap-start cursor-pointer flex-col items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-center transition-[border-color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
                 highlighted
                   ? "border-primary bg-primary-soft/60 ring-1 ring-primary/30"
                   : open
@@ -122,7 +122,7 @@ export function SubtesProgressSummary({
             <div
               key={row.id}
               className={cn(
-                "group relative flex flex-col justify-between rounded-lg border bg-background p-3.5 transition-[border-color,background-color] duration-150",
+                "group relative flex h-full min-h-40 flex-col justify-between rounded-lg border bg-background p-3.5 transition-[border-color,background-color] duration-150",
                 highlighted
                   ? "border-primary bg-primary-soft/60 ring-1 ring-primary/30"
                   : open
@@ -144,7 +144,10 @@ export function SubtesProgressSummary({
                       {row.paham}/{row.total}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-foreground group-hover:text-primary">
+                  <p
+                    className="mt-1 min-h-[3.25rem] text-xs font-semibold leading-snug text-foreground group-hover:text-primary"
+                    title={row.nama}
+                  >
                     {row.nama}
                   </p>
                 </button>
@@ -158,7 +161,7 @@ export function SubtesProgressSummary({
                       : `Tandai prioritas subtes ${row.nama}`
                   }
                   aria-pressed={pinned}
-                  className="-mr-1 -mt-1 inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="-mr-1 -mt-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Star
                     aria-hidden="true"

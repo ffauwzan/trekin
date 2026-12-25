@@ -7,7 +7,7 @@ import {
   type FormEvent,
 } from "react"
 import Image, { type ImageLoaderProps } from "next/image"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 import { useRouter } from "next/navigation"
 import {
   ArrowRight,
@@ -56,6 +56,7 @@ import {
   isDateWithin,
 } from "@/lib/utils"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { Skeleton } from "@/components/ui/skeleton"
 import { TrekinMark } from "@/components/ui/trekin-mark"
 import { AboutSection } from "@/components/features/about-section"
 import { TrekinFooter } from "@/components/layout/trekin-footer"
@@ -437,11 +438,10 @@ export default function LandingPage() {
 
   if (isEntering) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[var(--color-landing)]">
-        <p className="animate-pulse text-muted-foreground">
-          Mempersiapkan dashboard...
-        </p>
-      </main>
+      <Skeleton
+        label="Mempersiapkan dashboard..."
+        className="bg-[var(--color-landing)]"
+      />
     )
   }
 
@@ -455,7 +455,7 @@ export default function LandingPage() {
         {/* ── Navbar ───────────────────────────────────────────────────────── */}
         <header className="relative z-20 mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-5">
           <div className="flex items-center justify-between gap-2">
-            <Link
+            <AppLink
               href="#beranda"
               className="inline-flex min-h-11 items-center gap-1.5 text-xl font-extrabold tracking-tight text-foreground sm:gap-2.5 sm:text-2xl"
             >
@@ -463,9 +463,9 @@ export default function LandingPage() {
               <span>
                 Trekin<span className="text-primary">.</span>
               </span>
-            </Link>
+            </AppLink>
 
-            {/* Desktop nav — tampil mulai 1024px */}
+            {/* Desktop nav: tampil mulai 1024px */}
             <nav
               aria-label="Navigasi utama"
               className="hidden items-center gap-7 lg:flex"
@@ -480,21 +480,21 @@ export default function LandingPage() {
                 </a>
               ))}
               <ThemeToggle />
-              <Link
+              <AppLink
                 href="/masuk"
                 className="inline-flex h-11 items-center justify-center rounded-lg border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Masuk dengan Kunci
-              </Link>
-              <Link
+              </AppLink>
+              <AppLink
                 href="/ajukan-akses"
                 className="inline-flex h-11 items-center justify-center rounded-lg border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Ajukan Akses
-              </Link>
+              </AppLink>
             </nav>
 
-            {/* Mobile controls — tampil di bawah 1024px */}
+            {/* Mobile controls: tampil di bawah 1024px */}
             <div className="flex items-center gap-1.5 lg:hidden">
               <button
                 type="button"
@@ -510,23 +510,23 @@ export default function LandingPage() {
                 )}
               </button>
               <ThemeToggle />
-              <Link
+              <AppLink
                 href="/masuk"
                 className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <User className="size-4" aria-hidden="true" />
                 <span className="hidden min-[430px]:inline">Masuk</span>
-              </Link>
-              <Link
+              </AppLink>
+              <AppLink
                 href="/ajukan-akses"
                 className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Ajukan
-              </Link>
+              </AppLink>
             </div>
           </div>
 
-          {/* Mobile dropdown menu — tampil di bawah 1024px */}
+          {/* Mobile dropdown menu: tampil di bawah 1024px */}
           {mobileMenuOpen ? (
             <nav
               aria-label="Navigasi mobile"
@@ -846,12 +846,12 @@ export default function LandingPage() {
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </button>
 
-                    <Link
+                    <AppLink
                       href="/ajukan-akses"
                       className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg border border-primary/70 bg-transparent px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       Ajukan Akses
-                    </Link>
+                    </AppLink>
                   </div>
 
                   {saveError ? (
@@ -869,12 +869,12 @@ export default function LandingPage() {
                         ? "Targetmu sudah tersimpan."
                         : "Sudah pernah mengisi target?"}{" "}
                       {isCompleted ? (
-                        <Link
+                        <AppLink
                           href={onboardingDestination(nextPath)}
                           className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
                         >
                           Lanjutkan ke {nextRouteLabel(nextPath)}
-                        </Link>
+                        </AppLink>
                       ) : (
                         <button
                           type="button"
@@ -922,14 +922,6 @@ export default function LandingPage() {
           aria-hidden="true"
           className="pointer-events-none z-0 w-full select-none lg:absolute lg:inset-x-0 lg:bottom-0"
         >
-          {/* Preload varian desktop hanya di layar ≥ 1024px (mobile pakai 640w via loader) */}
-          <link
-            rel="preload"
-            as="image"
-            href="/images/campus-hero-1200.webp"
-            imageSizes="1200w"
-            media="(min-width: 1024px)"
-          />
           <Image
             src="/images/campus-hero-640.webp"
             alt=""
@@ -937,6 +929,8 @@ export default function LandingPage() {
             width={CAMPUS_HERO_ASPECT_WIDTH}
             height={CAMPUS_HERO_ASPECT_HEIGHT}
             sizes="(max-width: 640px) 640px, (max-width: 1024px) 100vw, 1200px"
+            preload
+            loading="eager"
             fetchPriority="high"
             className="block h-auto w-full lg:[mask-image:linear-gradient(to_bottom,transparent_0%,black_22%,black_100%)] dark:opacity-[0.18] dark:saturate-[1.2]"
           />

@@ -1,11 +1,11 @@
 {
-  "name": "Trekin — UTBK-SNBT Study Tracker",
+  "name": "Trekin: UTBK-SNBT Study Tracker",
   "short_name": "Trekin",
   "description": "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF7EE",
-  "theme_color": "#116D51",
+  "theme_color": "#FAF7EE",
   "icons": [
     {
       "src": "/icon-192.png",

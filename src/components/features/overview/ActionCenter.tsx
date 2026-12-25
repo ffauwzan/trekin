@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 import { ArrowRight, Flame } from "lucide-react"
 import { STORAGE_KEYS, TOTAL_MATERI } from "@/lib/constants"
 import { cn, localDateKey } from "@/lib/utils"
@@ -72,7 +72,7 @@ function TodayPlanWidget() {
   const completedCount = tasks?.filter((task) => task.isCompleted).length ?? 0
 
   return (
-    <Link
+    <AppLink
       href="/overview#rencana"
       aria-label="Buka rencana belajar hari ini"
       className="block rounded-xl border border-border bg-surface p-3.5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-background/60 sm:p-4"
@@ -108,6 +108,7 @@ function TodayPlanWidget() {
                   "min-w-0 flex-1 truncate text-sm font-medium text-foreground",
                   task.isCompleted && "line-through text-muted-foreground"
                 )}
+                title={task.title}
               >
                 {task.title}
               </span>
@@ -119,7 +120,7 @@ function TodayPlanWidget() {
           Susun jadwal belajar agar progres hari ini lebih terarah.
         </p>
       ) : null}
-    </Link>
+    </AppLink>
   )
 }
 

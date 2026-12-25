@@ -470,8 +470,8 @@ export function TryoutTracker() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Skor sesi {session.overallScore ?? "—"} · Rata-rata subtes{" "}
-                    {session.subtesAvg ?? "—"} · {session.filledCount}/{SUBTES.length} terisi
+                    Skor sesi {session.overallScore ?? "-"} · Rata-rata subtes{" "}
+                    {session.subtesAvg ?? "-"} · {session.filledCount}/{SUBTES.length} terisi
                   </p>
                 </div>
 
@@ -546,14 +546,18 @@ function Stat({
   const isNumeric = /^-?\d/.test(value)
   return (
     <div className="min-w-0 bg-surface p-3.5 sm:p-4">
-      <p className="truncate text-xs font-medium text-muted-foreground">
+      <p
+        className="truncate text-xs font-medium text-muted-foreground"
+        title={label}
+      >
         {label}
       </p>
       <p
         className={cn(
-          "mt-1 truncate text-xl font-black tabular-nums text-foreground sm:text-2xl",
+          "mt-1 whitespace-nowrap text-lg font-black tabular-nums text-foreground sm:text-2xl",
           mono && isNumeric && "font-mono"
         )}
+        title={value}
       >
         {value}
       </p>

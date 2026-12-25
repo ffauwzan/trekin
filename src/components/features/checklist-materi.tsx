@@ -85,7 +85,7 @@ function isReviewDue(item?: ChecklistProgress): boolean {
 }
 
 function formatIndonesianDate(dateKey: string | null): string {
-  if (!dateKey) return "—"
+  if (!dateKey) return "-"
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey)
   if (!parts) return dateKey
   const date = new Date(
@@ -971,7 +971,7 @@ export function ChecklistMateri({
           <div className="space-y-3">
             <div className="relative min-w-0">
               <label htmlFor="cari-materi" className="sr-only">
-                Cari topik atau subtes
+                Cari Materi
               </label>
               <Search
                 aria-hidden="true"

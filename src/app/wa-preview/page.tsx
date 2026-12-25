@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
 import { WaPreviewIsland } from "@/components/features/wa-preview-island"
@@ -30,9 +30,9 @@ export default function WaPreviewPage() {
           ketukan, tombol mengatur ulang keduanya. Coba juga Tab, Enter, dan
           Space tanpa mouse.
         </p>
-        <Link href="/" className="w-fit font-medium text-primary underline-offset-4 hover:underline">
+        <AppLink href="/" className="w-fit font-medium text-primary underline-offset-4 hover:underline">
           Kembali ke beranda
-        </Link>
+        </AppLink>
       </div>
     </main>
   )

@@ -11,7 +11,7 @@ type MarathonLoadingProps = {
 
 export function MarathonLoading({
   label = "Menyiapkan ruang belajarmu...",
-  caption = "Belajar SNBT itu marathon—ritme konsisten hari ini mengantar ke garis finis.",
+  caption = "Belajar SNBT itu marathon: ritme konsisten hari ini mengantar ke garis finis.",
   className,
   compact = false,
 }: MarathonLoadingProps) {
@@ -20,7 +20,7 @@ export function MarathonLoading({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center text-center",
+        "flex flex-col items-center justify-center bg-background text-center",
         compact ? "gap-2.5 py-6" : "min-h-[60dvh] gap-4 px-4 py-10",
         className
       )}

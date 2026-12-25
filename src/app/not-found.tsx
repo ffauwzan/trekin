@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 
 export const metadata: Metadata = {
   title: "Halaman tidak ditemukan",
@@ -18,12 +18,12 @@ export default function NotFound() {
           Alamat yang kamu buka tidak ada. Kembali ke halaman awal untuk mulai
           dari ringkasan.
         </p>
-        <Link
+        <AppLink
           href="/"
           className="mt-6 inline-flex h-12 items-center justify-center rounded-md bg-primary-strong px-6 text-sm font-semibold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Kembali ke awal
-        </Link>
+        </AppLink>
       </div>
     </main>
   )

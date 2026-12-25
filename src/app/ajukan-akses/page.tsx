@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
-import Link from "next/link"
+import { AppLink } from "@/components/ui/app-link"
 
 const WHATSAPP_ADMIN = "62881080558047"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -91,12 +91,12 @@ export default function AjukanAksesPage() {
             </a>
             <p className="text-xs text-muted-foreground">
               Admin akan membalas dengan kunci akses. Setelah dapat kuncinya,{" "}
-              <Link
+              <AppLink
                 href="/masuk"
                 className="font-semibold text-primary underline-offset-4 hover:underline"
               >
                 masuk di sini
-              </Link>
+              </AppLink>
               .
             </p>
           </div>
@@ -185,12 +185,12 @@ export default function AjukanAksesPage() {
 
               <p className="mt-4 text-xs text-center text-muted-foreground">
                 Sudah punya kunci?{" "}
-                <Link
+                <AppLink
                   href="/masuk"
                   className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   Masuk
-                </Link>
+                </AppLink>
               </p>
             </form>
           </>

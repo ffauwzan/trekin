@@ -6,6 +6,7 @@ import "./globals.css"
 // IMPORT KOMPONEN SWIPE & INDIKATOR
 import { SwipeNavigator } from "@/components/layout/swipe-navigator"
 import { PageIndicator } from "@/components/layout/page-indicator"
+import { ServiceWorkerRegistrar } from "@/components/layout/service-worker-registrar"
 
 export const viewport: Viewport = {
   themeColor: [
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
         : "https://trekin-121.pages.dev")
   ),
-  title: "Trekin — UTBK-SNBT Study Tracker",
+  title: "Trekin: UTBK-SNBT Study Tracker",
   description:
     "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
   manifest: "/manifest.json",
@@ -41,10 +42,21 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://trekin-121.pages.dev",
-    title: "Trekin — UTBK-SNBT Study Tracker",
+    title: "Trekin: UTBK-SNBT Study Tracker",
     description:
       "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
-    images: [{ url: "https://trekin-121.pages.dev/icon-512.png", width: 512, height: 512 }],
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Trekin, persiapan SNBT lebih terarah",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og-image.png"],
   },
 }
 
@@ -90,6 +102,8 @@ export default function RootLayout({
 
         {/* TITIK INDIKATOR HALAMAN */}
         <PageIndicator />
+
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   )
