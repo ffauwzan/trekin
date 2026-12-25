@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ArrowRight,
   Award,
@@ -9,7 +9,9 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  Flame,
   Pin,
+  Plus,
   Timer,
   Trophy,
   Upload,
@@ -19,8 +21,11 @@ import { ProgressBar } from "@/components/ui/progress-bar"
 import { cn } from "@/lib/utils"
 import { LencanaPanel } from "@/components/features/lencana-panel"
 import { PencapaianPanel } from "@/components/features/pencapaian-panel"
+import { SubtestBadgeEmblem } from "@/components/features/subtest-badge-emblem"
 import { UndoToast } from "@/components/ui/undo-toast"
+import { TrekinToast } from "@/components/ui/trekin-toast"
 import { MAX_BADGE_PINS } from "@/lib/badge-progress"
+import { SUBTEST_BADGE_THEME } from "@/lib/milestone-theme"
 import { usePinnedIds } from "@/lib/use-pinned"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { normalizeStringList } from "@/lib/normalize"
@@ -100,6 +105,7 @@ function ActionLink({
 
 export function TrekinProfile() {
   const [panel, setPanel] = useState<"lencana" | "pencapaian" | null>(null)
+  const [lencanaInitialFilter, setLencanaInitialFilter] = useState<"all" | "unlocked">("all")
   const [profileName, setProfileName] = useState("")
   const [profileTarget, setProfileTarget] = useState({
     university: "",
@@ -115,6 +121,10 @@ export function TrekinProfile() {
     type: "success" | "error"
     message: string
   } | null>(null)
+
+  const [toastOpen, setToastOpen] = useState(false)
+  const [toastTitle, setToastTitle] = useState("")
+  const [toastDescription, setToastDescription] = useState("")
 
   /* today dan weekKey dihitung di useEffect agar tidak menyebabkan
    * hydration mismatch antara SSR (server) dan render awal di klien. */
@@ -315,6 +325,7 @@ export function TrekinProfile() {
     xp,
     nextLevelXp,
     focusMinutesTotal,
+    streak,
     subtests,
     milestones,
     missions,
@@ -322,6 +333,22 @@ export function TrekinProfile() {
     unlockedMilestones,
     completedMissions,
   } = stats
+
+  const handleMilestoneUnlocked = (milestoneId: string, title: string) => {
+    setToastOpen(true)
+    setToastTitle("Pencapaian baru terbuka")
+    setToastDescription(title)
+  }
+
+  const handleBadgeUnlocked = (badgeCode: string, badgeTitle: string) => {
+    setToastOpen(true)
+    setToastTitle("Lencana baru terbuka")
+    setToastDescription(badgeTitle)
+  }
+
+  const dismissToast = () => {
+    setToastOpen(false)
+  }
 
   const profileInitials = profileName
     .split(/\s+/)
@@ -445,6 +472,57 @@ export function TrekinProfile() {
             </div>
           </div>
 
+          {/* Slot showcase lencana (3 slot) di header profil */}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {[0, 1, 2].map((slotIndex) => {
+              const pinnedBadge = pinnedBadges[slotIndex]
+              return (
+                <button
+                  key={slotIndex}
+                  type="button"
+                  onClick={() => {
+                    if (!pinnedBadge) {
+                      setLencanaInitialFilter("unlocked")
+                      setPanel("lencana")
+                    }
+                  }}
+                  aria-label={
+                    pinnedBadge
+                      ? `Lencana unggulan ${pinnedBadge.badgeTitle}`
+                      : "Tambah badge ke profil"
+                  }
+                  aria-pressed={Boolean(pinnedBadge)}
+                  className={cn(
+                    "relative min-w-[44px] h-12 shrink-0 rounded-lg border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    pinnedBadge
+                      ? `border-[${SUBTEST_BADGE_THEME[pinnedBadge.code]?.color}]/50 bg-surface`
+                      : "border-border border-dashed bg-surface hover:bg-background"
+                  )}
+                >
+                  {pinnedBadge ? (
+                    <SubtestBadgeEmblem
+                      badge={{
+                        code: pinnedBadge.code,
+                        name: pinnedBadge.name,
+                        badgeTitle: pinnedBadge.badgeTitle,
+                        sessionsCompleted: pinnedBadge.sessionsCompleted,
+                        targetSessions: pinnedBadge.targetSessions,
+                        unlocked: true,
+                        icon: Award,
+                      }}
+                      size={20}
+                    />
+                  ) : (
+                    <Plus
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
           <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border border-t border-border pt-4">
             <button
               type="button"
@@ -512,6 +590,26 @@ export function TrekinProfile() {
                 {focusMinutesTotal}{" "}
                 <span className="text-xs font-medium">mnt</span>
               </p>
+              {streak >= 1 && (
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      "trekin-flame-active"
+                    )}
+                    style={{ color: "#F59E0B" }}
+                  >
+                    <Flame />
+                  </span>
+                  <span className="font-mono tabular-nums text-foreground">
+                    {streak} hari
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    streak
+                  </span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -742,17 +840,30 @@ export function TrekinProfile() {
 
       <LencanaPanel
         open={panel === "lencana"}
-        onClose={() => setPanel(null)}
+        onClose={() => {
+          setLencanaInitialFilter("all")
+          setPanel(null)
+        }}
         subtests={subtests}
         unlockedSubtests={unlockedSubtests}
         pinnedSet={pinnedSet}
         onTogglePin={handleTogglePin}
+        initialFilter={lencanaInitialFilter}
+        onBadgeUnlocked={handleBadgeUnlocked}
       />
 
       <PencapaianPanel
         open={panel === "pencapaian"}
         onClose={() => setPanel(null)}
         milestones={milestones}
+        onMilestoneUnlocked={handleMilestoneUnlocked}
+      />
+
+      <TrekinToast
+        open={toastOpen}
+        title={toastTitle}
+        description={toastDescription}
+        onClose={dismissToast}
       />
 
       <ExportReminderPopup />

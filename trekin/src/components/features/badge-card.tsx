@@ -2,6 +2,7 @@ import { Check, Pin } from "lucide-react"
 import type { SubtestBadge } from "@/src/lib/badge-progress"
 import { cn } from "@/src/lib/utils"
 import { ProgressBar } from "@/src/components/ui/progress-bar"
+import { SUBTEST_BADGE_THEME } from "@/src/lib/milestone-theme"
 
 type BadgeCardProps = {
   badge: SubtestBadge
@@ -14,6 +15,8 @@ export function BadgeCard({
   isPinnedBadge,
   onToggleExpand,
 }: BadgeCardProps) {
+  const theme = SUBTEST_BADGE_THEME[badge.code]
+  const color = theme?.color ?? "#94a3b8"
   const Icon = badge.icon
 
   return (
@@ -28,7 +31,7 @@ export function BadgeCard({
           className={cn(
             "relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl border",
             badge.unlocked
-              ? "border-success-strong/25 bg-success-soft text-success-strong"
+              ? `border-[${color}]/25 bg-[${color}]/10 text-[${color}]`
               : "border-border bg-background text-primary"
           )}
         >
@@ -61,7 +64,7 @@ export function BadgeCard({
               badge.unlocked ? "text-success-strong" : "text-muted-foreground"
             )}
           >
-            {badge.sessionsCompleted}/{badge.targetSessions}
+            {badge.sessionsCompleted}/{badge.targetSessions} sesi
           </span>
         </div>
 
@@ -71,6 +74,7 @@ export function BadgeCard({
           label={`Progres lencana ${badge.code}`}
           complete={badge.unlocked}
           className="h-1.5"
+          color={color}
         />
       </div>
     </button>

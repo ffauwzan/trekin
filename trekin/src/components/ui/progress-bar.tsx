@@ -6,6 +6,7 @@ type ProgressBarProps = {
   label: string
   complete?: boolean
   className?: string
+  color?: string
 }
 
 export function ProgressBar({
@@ -14,10 +15,17 @@ export function ProgressBar({
   label,
   complete = false,
   className,
+  color,
 }: ProgressBarProps) {
   const safeMax = Math.max(1, max)
   const clamped = Math.min(safeMax, Math.max(0, value))
   const percent = Math.round((clamped / safeMax) * 100)
+
+  const barColor = complete
+    ? "bg-success-strong"
+    : color
+      ? `bg-[${color}]`
+      : "bg-primary"
 
   return (
     <div
@@ -34,7 +42,7 @@ export function ProgressBar({
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none",
-          complete ? "bg-success-strong" : "bg-primary"
+          barColor
         )}
         style={{ width: `${percent}%` }}
       />

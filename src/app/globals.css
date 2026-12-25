@@ -234,6 +234,36 @@ html.dark {
   }
 }
 
+/* Animasi api halus untuk indikator streak (hanya saat streak >= 1). */
+@keyframes trekin-flame-pulse {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.06); }
+}
+
+/* Pop ringan saat badge/milestone baru terbuka. */
+@keyframes trekin-badge-pop {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  65% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.trekin-flame-active {
+  transform-origin: center bottom;
+  animation: trekin-flame-pulse 2.4s ease-in-out infinite;
+  display: inline-block;
+}
+
+.animate-badge-pop {
+  animation: trekin-badge-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trekin-flame-active,
+  .animate-badge-pop {
+    animation: none !important;
+  }
+}
+
 /* Panel masuk 220ms sesuai design.md; durasi dipangkas oleh blok reduced-motion. */
 @keyframes dialog-in {
   from {

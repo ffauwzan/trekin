@@ -6,25 +6,26 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  Flame,
   Pencil,
   Pin,
+  Plus,
   Timer,
   Trophy,
   Upload,
 } from "lucide-react"
 import {
-  LencanaCatalog,
   LencanaPanel,
   subtestIcons,
 } from "@/src/components/features/lencana-panel"
-import {
-  PencapaianList,
-  PencapaianPanel,
-} from "@/src/components/features/pencapaian-panel"
+import { PencapaianPanel } from "@/src/components/features/pencapaian-panel"
+import { SubtestBadgeEmblem } from "@/src/components/features/subtest-badge-emblem"
 import { ProfileTargetModal } from "@/src/components/features/profile-target-modal"
 import { ProgressBar } from "@/src/components/ui/progress-bar"
+import { TrekinToast } from "@/src/components/ui/trekin-toast"
 import { UndoToast } from "@/src/components/ui/undo-toast"
 import { MAX_BADGE_PINS } from "@/src/lib/badge-progress"
+import { SUBTEST_BADGE_THEME } from "@/src/lib/milestone-theme"
 import {
   DATA_CHANGED_EVENT,
   ONBOARDING_STORAGE_KEY,
@@ -53,6 +54,9 @@ const MISSION_REWARD_MAP: Record<string, number> = {
 export function TrekinProfile() {
   const [panel, setPanel] = useState<"lencana" | "pencapaian" | null>(null)
   const [targetModalOpen, setTargetModalOpen] = useState(false)
+  const [toastOpen, setToastOpen] = useState(false)
+  const [toastTitle, setToastTitle] = useState("")
+  const [toastDescription, setToastDescription] = useState("")
 
   const [profile, setProfile] = useState<OnboardingProfile>({
     name: "",
@@ -307,6 +311,31 @@ export function TrekinProfile() {
     completedMissions,
   } = stats
 
+  /* Deteksi unlock badge baru untuk toast + animasi pop kartu. */
+  const prevUnlockedCodes = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    const currentCodes = new Set(
+      subtests.filter((s) => s.unlocked).map((s) => s.code)
+    )
+    const prevCodes = prevUnlockedCodes.current
+    if (prevCodes.size === 0) {
+      prevUnlockedCodes.current = currentCodes
+      return
+    }
+    const newCode = [...currentCodes].find((c) => !prevCodes.has(c))
+    if (newCode) {
+      const b = subtests.find((x) => x.code === newCode)
+      setToastOpen(true)
+      setToastTitle("Lencana baru terbuka")
+      setToastDescription(b?.badgeTitle ?? "")
+    }
+    prevUnlockedCodes.current = currentCodes
+  }, [subtests])
+
+  const dismissToast = () => {
+    setToastOpen(false)
+  }
+
   const profileInitials = profile.name
     .split(/\s+/)
     .filter(Boolean)
@@ -516,6 +545,56 @@ export function TrekinProfile() {
             </div>
           </div>
 
+          {/* Slot showcase lencana (3 slot) di header profil */}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {[0, 1, 2].map((slotIndex) => {
+              const pinnedBadge = pinnedBadges[slotIndex]
+              return (
+                <button
+                  key={slotIndex}
+                  type="button"
+                  onClick={() => {
+                    if (!pinnedBadge) setPanel("lencana")
+                  }}
+                  aria-label={
+                    pinnedBadge
+                      ? `Lencana unggulan ${pinnedBadge.badgeTitle}`
+                      : "Tambah badge ke profil"
+                  }
+                  aria-pressed={Boolean(pinnedBadge)}
+                  className={cn(
+                    "relative min-w-[44px] h-12 shrink-0 rounded-lg border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    pinnedBadge
+                      ? `border-[${SUBTEST_BADGE_THEME[pinnedBadge.code]?.color}]/50 bg-surface`
+                      : "border-border border-dashed bg-surface hover:bg-background"
+                  )}
+                >
+                  {pinnedBadge ? (
+                    <SubtestBadgeEmblem
+                      badge={{
+                        code: pinnedBadge.code,
+                        subtestName: pinnedBadge.subtestName,
+                        badgeTitle: pinnedBadge.badgeTitle,
+                        description: pinnedBadge.description,
+                        sessionsCompleted: pinnedBadge.sessionsCompleted,
+                        targetSessions: pinnedBadge.targetSessions,
+                        focusMinutes: pinnedBadge.focusMinutes,
+                        unlocked: true,
+                        icon: Award,
+                      }}
+                      size={20}
+                    />
+                  ) : (
+                    <Plus
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
           {/* 3-Column Metric Strip */}
           <div className="mt-5 grid grid-cols-3 divide-x divide-border border-t border-border pt-3.5 sm:mt-6 sm:pt-4">
             <button
@@ -593,6 +672,23 @@ export function TrekinProfile() {
                   </span>
                 </span>
               </p>
+              {streakDays >= 1 && (
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      "trekin-flame-active"
+                    )}
+                    style={{ color: "#F59E0B" }}
+                  >
+                    <Flame />
+                  </span>
+                  <span className="font-mono tabular-nums text-foreground">
+                    streak {streakDays} hari
+                  </span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -812,13 +908,9 @@ export function TrekinProfile() {
                   {unlockedSubtests} / {subtests.length} terbuka
                 </span>
               </div>
-
-              <LencanaCatalog
-                subtests={subtests}
-                unlockedSubtests={unlockedSubtests}
-                pinnedSet={pinnedSet}
-                onTogglePin={handleTogglePin}
-              />
+              <p className="text-sm text-muted-foreground">
+                Buka modal Lencana untuk mengelola dan memasang badge.
+              </p>
             </section>
           </div>
 
@@ -847,7 +939,9 @@ export function TrekinProfile() {
                 </span>
               </div>
 
-              <PencapaianList milestones={milestones} slideMode />
+              <p className="text-sm text-muted-foreground">
+                Buka modal Pencapaian untuk melihat detail milestone.
+              </p>
             </section>
 
             {/* Backup Data */}
@@ -952,6 +1046,13 @@ export function TrekinProfile() {
         onClose={() => setTargetModalOpen(false)}
         profile={profile}
         onSaved={showNotice}
+      />
+
+      <TrekinToast
+        open={toastOpen}
+        title={toastTitle}
+        description={toastDescription}
+        onClose={dismissToast}
       />
     </div>
   )

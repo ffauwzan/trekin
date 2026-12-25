@@ -10,6 +10,12 @@ import { SUBTES, type Subtes } from "@/lib/constants"
 import { getChecklistItemStatus } from "@/lib/spaced-repetition"
 import { localDateKey } from "@/lib/utils"
 import type { ChecklistState, TimerStats, TryoutState } from "@/lib/types"
+import {
+  MILESTONE_THEME,
+  SUBTEST_BADGE_THEME,
+  formatIdNumber,
+  type MilestoneCategory,
+} from "@/lib/milestone-theme"
 
 const XP_PER_MINUTE = 1
 const XP_PER_SESSION = 5
@@ -33,6 +39,8 @@ type MilestoneStat = {
   id: string
   title: string
   criteria: string
+  category: MilestoneCategory
+  binary: boolean
   unlocked: boolean
   progressLabel: string
   progressCurrent: number
@@ -74,13 +82,13 @@ export type ProfileStats = {
 }
 
 const SUBTEST_TARGETS: Record<string, { badgeTitle: string; target: number }> = {
-  pu: { badgeTitle: "Logika Tajam", target: 6 },
-  ppu: { badgeTitle: "Wawasan Luas", target: 5 },
-  pbm: { badgeTitle: "Penyunting Rapi", target: 5 },
-  pk: { badgeTitle: "Eksekutor Angka", target: 6 },
-  lbi: { badgeTitle: "Pembaca Kritis", target: 5 },
-  lbe: { badgeTitle: "Global Reader", target: 5 },
-  pm: { badgeTitle: "Arsitek Pola", target: 6 },
+  pu: { badgeTitle: SUBTEST_BADGE_THEME.PU.label, target: 6 },
+  ppu: { badgeTitle: SUBTEST_BADGE_THEME.PPU.label, target: 5 },
+  pbm: { badgeTitle: SUBTEST_BADGE_THEME.PBM.label, target: 5 },
+  pk: { badgeTitle: SUBTEST_BADGE_THEME.PK.label, target: 6 },
+  lbi: { badgeTitle: SUBTEST_BADGE_THEME.LIP.label, target: 5 },
+  lbe: { badgeTitle: SUBTEST_BADGE_THEME.LBE.label, target: 5 },
+  pm: { badgeTitle: SUBTEST_BADGE_THEME.PM.label, target: 6 },
 }
 
 const RANKS: [number, string][] = [
@@ -228,60 +236,36 @@ export function computeProfileStats({
   )
 
   const milestones: MilestoneStat[] = [
-    // --- Fondasi & Awal ---
+    // --- Setup / Target ---
     {
       id: "target-locked",
-      title: "Kompas Terkunci",
-      criteria: "Tetapkan kampus, jurusan, dan skor target UTBK",
+      title: "Target Terpasang",
+      criteria: "Atur kampus, jurusan, dan skor target UTBK",
+      category: "setup",
+      binary: true,
       unlocked: hasTargetSet,
-      progressLabel: hasTargetSet ? "Tercapai" : "Belum lengkap",
+      progressLabel: hasTargetSet ? "Tercapai" : "Belum",
       progressCurrent: hasTargetSet ? 1 : 0,
       progressTarget: 1,
     },
+    // --- Fokus ---
     {
       id: "deep-1",
-      title: "Inisiasi Fokus",
-      criteria: "Selesaikan 1 sesi fokus 25 menit pertama",
+      title: "Sesi Pertama",
+      criteria: "Selesaikan 1 sesi fokus 25 menit",
+      category: "focus",
+      binary: false,
       unlocked: totalSessions >= 1,
       progressLabel: `${Math.min(totalSessions, 1)} / 1 sesi`,
       progressCurrent: Math.min(totalSessions, 1),
       progressTarget: 1,
     },
-
-    // --- Konsistensi & Streak ---
-    {
-      id: "streak-3",
-      title: "Momentum Awal",
-      criteria: "Jaga streak belajar 3 hari berturut-turut",
-      unlocked: streak >= 3,
-      progressLabel: streak >= 3 ? "Tercapai" : `${streak} / 3 hari`,
-      progressCurrent: Math.min(streak, 3),
-      progressTarget: 3,
-    },
-    {
-      id: "streak-7",
-      title: "Ritme 7 Hari",
-      criteria: "Jaga streak belajar 7 hari berturut-turut",
-      unlocked: streak >= 7,
-      progressLabel: streak >= 7 ? "Tercapai" : `${streak} / 7 hari`,
-      progressCurrent: Math.min(streak, 7),
-      progressTarget: 7,
-    },
-    {
-      id: "streak-14",
-      title: "Disiplin Baja",
-      criteria: "Pertahankan streak belajar selama 14 hari tanpa putus",
-      unlocked: streak >= 14,
-      progressLabel: streak >= 14 ? "Tercapai" : `${streak} / 14 hari`,
-      progressCurrent: Math.min(streak, 14),
-      progressTarget: 14,
-    },
-
-    // --- Deep Learning & Durasi Fokus ---
     {
       id: "deep-15",
-      title: "Maraton Fokus",
+      title: "15 Sesi Fokus",
       criteria: "Selesaikan 15 sesi fokus 25 menit",
+      category: "focus",
+      binary: false,
       unlocked: totalSessions >= 15,
       progressLabel: `${Math.min(totalSessions, 15)} / 15 sesi`,
       progressCurrent: Math.min(totalSessions, 15),
@@ -289,19 +273,60 @@ export function computeProfileStats({
     },
     {
       id: "focus-1000",
-      title: "Seribu Menit Hening",
-      criteria: "Kumpulkan total 1.000 menit waktu fokus",
+      title: "1.000 Menit",
+      criteria: "Kumpulkan 1.000 menit total waktu fokus",
+      category: "focus",
+      binary: false,
       unlocked: focusMinutesTotal >= 1000,
-      progressLabel: `${Math.min(focusMinutesTotal, 1000)} / 1000 mnt`,
+      progressLabel: `${formatIdNumber(
+        Math.min(focusMinutesTotal, 1000)
+      )} / ${formatIdNumber(1000)} mnt · ${Math.round(
+        (Math.min(focusMinutesTotal, 1000) / 1000) * 100
+      )}%`,
       progressCurrent: Math.min(focusMinutesTotal, 1000),
       progressTarget: 1000,
     },
-
-    // --- Penguasaan Materi (Checklist) ---
+    // --- Streak ---
+    {
+      id: "streak-3",
+      title: "Streak 3 Hari",
+      criteria: "Belajar 3 hari berturut-turut",
+      category: "streak",
+      binary: false,
+      unlocked: streak >= 3,
+      progressLabel: streak >= 3 ? "Tercapai" : `${streak} / 3 hari`,
+      progressCurrent: Math.min(streak, 3),
+      progressTarget: 3,
+    },
+    {
+      id: "streak-7",
+      title: "Streak 7 Hari",
+      criteria: "Belajar 7 hari berturut-turut",
+      category: "streak",
+      binary: false,
+      unlocked: streak >= 7,
+      progressLabel: streak >= 7 ? "Tercapai" : `${streak} / 7 hari`,
+      progressCurrent: Math.min(streak, 7),
+      progressTarget: 7,
+    },
+    {
+      id: "streak-14",
+      title: "Streak 14 Hari",
+      criteria: "Belajar 14 hari berturut-turut",
+      category: "streak",
+      binary: false,
+      unlocked: streak >= 14,
+      progressLabel: streak >= 14 ? "Tercapai" : `${streak} / 14 hari`,
+      progressCurrent: Math.min(streak, 14),
+      progressTarget: 14,
+    },
+    // --- Materi ---
     {
       id: "materi-10",
-      title: "Fondasi Konsep",
-      criteria: "Kuasai 10 materi belajar dengan status Paham",
+      title: "10 Materi Paham",
+      criteria: "Tandai 10 materi dengan status Paham",
+      category: "material",
+      binary: false,
       unlocked: totalPaham >= 10,
       progressLabel: `${Math.min(totalPaham, 10)} / 10 materi`,
       progressCurrent: Math.min(totalPaham, 10),
@@ -309,8 +334,10 @@ export function computeProfileStats({
     },
     {
       id: "materi-35",
-      title: "Arsitek Kurikulum",
-      criteria: "Kuasai 35 materi belajar dengan status Paham",
+      title: "35 Materi Paham",
+      criteria: "Tandai 35 materi dengan status Paham",
+      category: "material",
+      binary: false,
       unlocked: totalPaham >= 35,
       progressLabel: `${Math.min(totalPaham, 35)} / 35 materi`,
       progressCurrent: Math.min(totalPaham, 35),
@@ -318,37 +345,47 @@ export function computeProfileStats({
     },
     {
       id: "materi-all",
-      title: "Ensiklopedia SNBT",
-      criteria: "Kuasai seluruh materi di daftar checklist subtes",
+      title: "Semua Materi Paham",
+      criteria: "Selesaikan seluruh 80 materi checklist",
+      category: "material",
+      binary: false,
       unlocked: totalMateriItems > 0 && totalPaham >= totalMateriItems,
-      progressLabel: `${totalPaham} / ${totalMateriItems} materi`,
+      progressLabel: `${totalPaham} / ${formatIdNumber(
+        totalMateriItems
+      )} materi · ${Math.round((totalPaham / Math.max(1, totalMateriItems)) * 100)}%`,
       progressCurrent: totalPaham,
       progressTarget: Math.max(1, totalMateriItems),
     },
-
-    // --- Tryout & Penguasaan Lintas Subtes ---
+    // --- Tryout ---
     {
       id: "to-eval",
-      title: "Analis Tryout",
-      criteria: "Catat skor & lengkapi 7 subtes TO dalam satu hari",
+      title: "Tryout Pertama",
+      criteria: "Catat skor 7 subtes dalam 1 paket TO",
+      category: "tryout",
+      binary: true,
       unlocked: fullTryoutDaysCount >= 1,
-      progressLabel: fullTryoutDaysCount >= 1 ? "Tercapai" : "0 / 1 paket TO",
+      progressLabel: fullTryoutDaysCount >= 1 ? "Tercapai" : "Belum",
       progressCurrent: Math.min(fullTryoutDaysCount, 1),
       progressTarget: 1,
     },
     {
       id: "to-veteran",
-      title: "Veteran Simulasi",
-      criteria: "Selesaikan pencatatan 3 paket tryout lengkap (7 subtes)",
+      title: "3 Paket Tryout",
+      criteria: "Selesaikan pencatatan 3 paket tryout lengkap",
+      category: "tryout",
+      binary: false,
       unlocked: fullTryoutDaysCount >= 3,
       progressLabel: `${Math.min(fullTryoutDaysCount, 3)} / 3 paket TO`,
       progressCurrent: Math.min(fullTryoutDaysCount, 3),
       progressTarget: 3,
     },
+    // --- Badge ---
     {
       id: "all-subtest",
-      title: "Penakluk 7 Subtes",
-      criteria: "Buka seluruh 7 lencana subtes UTBK",
+      title: "7 Subtes Aktif",
+      criteria: "Buka seluruh 7 badge subtes UTBK",
+      category: "badge",
+      binary: false,
       unlocked: unlockedSubtests >= 7,
       progressLabel: `${unlockedSubtests} / 7 subtes`,
       progressCurrent: unlockedSubtests,

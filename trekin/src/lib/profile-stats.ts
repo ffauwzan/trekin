@@ -161,28 +161,28 @@ export function computeProfileStats(input: {
   const milestones: MilestoneItem[] = [
     {
       id: "streak-7",
-      title: "Konsisten 7 Hari",
+      title: "Streak 7 Hari",
       criteria: "Catat minimal 1 sesi fokus setiap hari selama 7 hari beruntun.",
       unlocked: streakDays >= 7,
       progressLabel: `${Math.min(7, streakDays)}/7 hr`,
     },
     {
       id: "to-eval",
-      title: "Evaluasi Tryout Perdana",
-      criteria: "Catat dan evaluasi minimal 1 hasil skor tryout SNBT.",
+      title: "Tryout Pertama",
+      criteria: "Catat skor 7 subtes dalam 1 paket TO",
       unlocked: evaluatedTryouts >= 1,
       progressLabel: `${Math.min(1, evaluatedTryouts)}/1 TO`,
     },
     {
       id: "deep-15",
-      title: "15 Sesi Fokus Mendalam",
+      title: "15 Sesi Fokus",
       criteria: "Selesaikan 15 sesi belajar berdurasi minimal 25 menit.",
       unlocked: deepSessions >= 15,
       progressLabel: `${Math.min(15, deepSessions)}/15 sesi`,
     },
     {
       id: "all-subtest",
-      title: "Penjelajah 7 Subtes",
+      title: "7 Subtes Aktif",
       criteria: "Latih seluruh 7 subtes SNBT minimal 1 sesi fokus tiap subtes.",
       unlocked: exploredSubtests >= SUBTEST_CATALOG.length,
       progressLabel: `${exploredSubtests}/7 subtes`,

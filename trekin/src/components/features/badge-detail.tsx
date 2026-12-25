@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Clock, Pin } from "lucide-react"
 import type { SubtestBadge } from "@/src/lib/badge-progress"
 import { cn } from "@/src/lib/utils"
 import { ProgressBar } from "@/src/components/ui/progress-bar"
+import { SUBTEST_BADGE_THEME } from "@/src/lib/milestone-theme"
 
 type BadgeDetailProps = {
   badge: SubtestBadge
@@ -16,7 +17,8 @@ export function BadgeDetail({
   onTogglePin,
   onBack,
 }: BadgeDetailProps) {
-  const Icon = badge.icon
+  const theme = SUBTEST_BADGE_THEME[badge.code]
+  const color = theme?.color ?? "#94a3b8"
   const remaining = Math.max(0, badge.targetSessions - badge.sessionsCompleted)
 
   return (
@@ -37,11 +39,11 @@ export function BadgeDetail({
               className={cn(
                 "inline-flex size-12 shrink-0 items-center justify-center rounded-xl border",
                 badge.unlocked
-                  ? "border-success-strong/25 bg-success-soft text-success-strong"
+                  ? `border-[${color}]/25 bg-[${color}]/10 text-[${color}]`
                   : "border-primary/20 bg-primary-soft text-primary"
               )}
             >
-              <Icon aria-hidden="true" className="size-5" />
+              <badge.icon aria-hidden="true" className="size-5" />
             </span>
             <div>
               <p className="text-xs font-medium text-muted-foreground">
@@ -75,7 +77,7 @@ export function BadgeDetail({
               aria-hidden="true"
               className={cn("size-3.5", isPinned && "fill-current")}
             />
-            {isPinned ? "Terpin di Unggulan" : "Sematkan ke Unggulan"}
+            {isPinned ? "Terpin di Unggulan" : "Pasang ke Unggulan"}
           </button>
         </div>
 
@@ -93,6 +95,7 @@ export function BadgeDetail({
             max={badge.targetSessions}
             label={`Detail progres ${badge.badgeTitle}`}
             complete={badge.unlocked}
+            color={color}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">

@@ -149,11 +149,16 @@ describe("TrekinProfile", () => {
     expect(await screen.findByText(/Lv\. 2/)).toBeDefined()
     // 175 menit + 7 sesi*5 + 8 materi*10 = 175+35+80 = 290 XP
     expect(screen.getByText("280 / 400 XP")).toBeDefined()
-    // streak 7 -> "Ritme 7 Hari" Tercapai (target-locked, streak-3, streak-7;
-    // deep-1 shows "1 / 1 sesi" not "Tercapai")
-    expect(screen.getAllByText("Tercapai")).toHaveLength(3)
-    // PU sessions = ceil(175/25) = 7 >= target 6 -> unlocked
+    // Buka dialog pencapaian, pindah ke tab Tercapai, lalu verifikasi milestone biner tercapai
+    fireEvent.click(screen.getByRole("button", { name: /^Pencapaian/i }))
+    fireEvent.click(screen.getByRole("tab", { name: "Tercapai" }))
+    // Hanya target-locked (biner) yang menampilkan teks "Tercapai"; streak milestone menampilkan rasio
+    expect(screen.getAllByText("Tercapai", { selector: "span" })).toHaveLength(1)
+    expect(screen.getByText("3/3")).toBeDefined()
+    expect(screen.getByText("7/7")).toBeDefined()
+    // Tutup dialog pencapaian, buka lencana
+    fireEvent.click(screen.getByRole("button", { name: "Tutup pencapaian" }))
     screen.getByRole("button", { name: /^Lencana/i }).click()
-    expect(await screen.findByText("7/6")).toBeDefined()
+    expect(await screen.findByText(/7\/6/)).toBeDefined()
   })
 })

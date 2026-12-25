@@ -1,213 +1,29 @@
-import { useMemo, useRef, useState } from "react"
-import {
-  BookOpen,
-  Calculator,
-  Compass,
-  Languages,
-  Sparkles,
-  Target,
-  type LucideIcon,
-} from "lucide-react"
-import { BadgeCard } from "@/src/components/features/badge-card"
-import { BadgeDetail } from "@/src/components/features/badge-detail"
-import {
-  EmptyNearestIllustration,
-  EmptyUnlockedIllustration,
-} from "@/src/components/features/badge-illustrations"
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ChevronRight, type LucideIcon } from "lucide-react"
+import { cn } from "@/src/lib/utils"
 import { Dialog } from "@/src/components/ui/dialog"
-import { SlideDeck } from "@/src/components/ui/slide-deck"
+import { SubtestBadgeEmblem } from "@/src/components/features/subtest-badge-emblem"
+import { ProgressBar } from "@/src/components/ui/progress-bar"
+import { AppLink } from "@/src/components/ui/app-link"
 import type { SubtestBadge } from "@/src/lib/badge-progress"
+import type { SubtestCode } from "@/src/lib/constants"
 import {
   badgeFilterLabel,
   filterSubtestBadges,
   type BadgeFilter,
 } from "@/src/lib/badge-progress"
-import { cn } from "@/src/lib/utils"
+import { SUBTEST_BADGE_THEME } from "@/src/lib/milestone-theme"
 
 export const subtestIcons: Record<string, LucideIcon> = {
-  PU: Compass,
-  PPU: BookOpen,
-  PBM: Sparkles,
-  PK: Calculator,
-  LIP: Languages,
-  LBE: Languages,
-  PM: Target,
-}
-
-type LencanaCatalogProps = {
-  subtests: Omit<SubtestBadge, "icon">[]
-  unlockedSubtests: number
-  pinnedSet: Set<string>
-  onTogglePin: (code: string) => void
-  selectedCode?: string | null
-  onSelectCode?: (code: string | null) => void
-}
-
-export function LencanaCatalog({
-  subtests,
-  unlockedSubtests,
-  pinnedSet,
-  onTogglePin,
-  selectedCode: controlledSelectedCode,
-  onSelectCode,
-}: LencanaCatalogProps) {
-  const [filter, setFilter] = useState<BadgeFilter>("all")
-  const [internalSelectedCode, setInternalSelectedCode] = useState<string | null>(
-    null
-  )
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-
-  const selectedCode =
-    controlledSelectedCode !== undefined
-      ? controlledSelectedCode
-      : internalSelectedCode
-
-  const setSelectedCode = (code: string | null) => {
-    if (onSelectCode) {
-      onSelectCode(code)
-    } else {
-      setInternalSelectedCode(code)
-    }
-  }
-
-  const badges = useMemo(
-    () =>
-      subtests.map((badge) => ({
-        ...badge,
-        icon: subtestIcons[badge.code] ?? Sparkles,
-      })),
-    [subtests]
-  )
-  const filtered = filterSubtestBadges(badges, filter)
-
-  const tabs: [BadgeFilter, string][] = [
-    ["all", `Semua (${badges.length})`],
-    ["unlocked", badgeFilterLabel("unlocked", unlockedSubtests)],
-    ["nearest", badgeFilterLabel("nearest", 0)],
-  ]
-
-  const emptyUnlocked = filter === "unlocked" && filtered.length === 0
-  const emptyNearest = filter === "nearest" && filtered.length === 0
-
-  const selected = selectedCode
-    ? badges.find((badge) => badge.code === selectedCode) ?? null
-    : null
-
-  if (selected) {
-    return (
-      <BadgeDetail
-        badge={selected}
-        isPinned={pinnedSet.has(selected.code)}
-        onTogglePin={onTogglePin}
-        onBack={() => setSelectedCode(null)}
-      />
-    )
-  }
-
-  const filterBar = (
-    <div
-      role="tablist"
-      aria-label="Filter lencana subtes"
-      className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface-muted p-1"
-    >
-      {tabs.map(([key, label], index) => (
-        <button
-          key={key}
-          ref={(el) => {
-            tabRefs.current[index] = el
-          }}
-          type="button"
-          role="tab"
-          aria-selected={filter === key}
-          tabIndex={filter === key ? 0 : -1}
-          onClick={() => setFilter(key)}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowRight") {
-              event.preventDefault()
-              const nextIndex = (index + 1) % tabs.length
-              setFilter(tabs[nextIndex][0])
-              tabRefs.current[nextIndex]?.focus()
-            } else if (event.key === "ArrowLeft") {
-              event.preventDefault()
-              const prevIndex = (index - 1 + tabs.length) % tabs.length
-              setFilter(tabs[prevIndex][0])
-              tabRefs.current[prevIndex]?.focus()
-            } else if (event.key === " " || event.key === "Enter") {
-              event.preventDefault()
-              setFilter(key)
-            }
-          }}
-          className={cn(
-            "min-h-9 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap shrink-0 sm:px-3",
-            filter === key
-              ? "bg-surface text-primary shadow-sm ring-1 ring-border"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-
-  return (
-    <div className="space-y-3">
-      {emptyUnlocked ? (
-        <div className="space-y-3">
-          {filterBar}
-          <div
-            className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-background/60 px-4 py-6 text-center"
-            role="status"
-            aria-live="polite"
-          >
-            <EmptyUnlockedIllustration />
-            <p className="text-sm text-muted-foreground">
-              Belum ada lencana yang terbuka. Kumpulkan lebih banyak sesi fokus.
-            </p>
-          </div>
-        </div>
-      ) : emptyNearest ? (
-        <div className="space-y-3">
-          {filterBar}
-          <div
-            className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-background/60 px-4 py-6 text-center"
-            role="status"
-            aria-live="polite"
-          >
-            <EmptyNearestIllustration />
-            <p className="text-sm text-muted-foreground">
-              Semua lencana sudah terbuka. Kembali ke filter Semua.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <SlideDeck
-          itemCount={filtered.length}
-          label="Lencana subtes"
-          resetKey={filter}
-          headerExtra={filterBar}
-        >
-          {filtered.map((badge) => (
-            <BadgeCard
-              key={badge.code}
-              badge={badge}
-              isPinnedBadge={pinnedSet.has(badge.code)}
-              onToggleExpand={(code) => setSelectedCode(code)}
-            />
-          ))}
-        </SlideDeck>
-      )}
-    </div>
-  )
-}
-
-type LencanaPanelProps = {
-  open: boolean
-  onClose: () => void
-  subtests: Omit<SubtestBadge, "icon">[]
-  unlockedSubtests: number
-  pinnedSet: Set<string>
-  onTogglePin: (code: string) => void
+  PU: ChevronRight,
+  PPU: ChevronRight,
+  PBM: ChevronRight,
+  PK: ChevronRight,
+  LIP: ChevronRight,
+  LBE: ChevronRight,
+  PM: ChevronRight,
 }
 
 export function LencanaPanel({
@@ -217,38 +33,326 @@ export function LencanaPanel({
   unlockedSubtests,
   pinnedSet,
   onTogglePin,
-}: LencanaPanelProps) {
+}: {
+  open: boolean
+  onClose: () => void
+  subtests: Omit<SubtestBadge, "icon">[]
+  unlockedSubtests: number
+  pinnedSet: Set<string>
+  onTogglePin: (code: string) => void
+}) {
+  const [filter, setFilter] = useState<BadgeFilter>("all")
   const [selectedCode, setSelectedCode] = useState<string | null>(null)
 
-  const selectedBadge = selectedCode
-    ? subtests.find((badge) => badge.code === selectedCode) ?? null
+  const badges = useMemo(
+    () =>
+      subtests.map((badge) => ({
+        ...badge,
+        icon: subtestIcons[badge.code],
+      })),
+    [subtests]
+  )
+  const filtered = filterSubtestBadges(badges, filter)
+
+  const unlockedCount = badges.filter((b) => b.unlocked).length
+  const nearestCount = badges.filter(
+    (b) => !b.unlocked && b.sessionsCompleted > 0
+  ).length
+
+  const tabs: [BadgeFilter, string][] = [
+    ["all", `Semua (${badges.length})`],
+    ["unlocked", badgeFilterLabel("unlocked", unlockedCount)],
+    ["nearest", badgeFilterLabel("nearest", nearestCount)],
+  ]
+
+  const emptyUnlocked = filter === "unlocked" && filtered.length === 0
+  const emptyNearest = filter === "nearest" && filtered.length === 0
+
+  const selected = selectedCode
+    ? badges.find((badge) => badge.code === selectedCode) ?? null
     : null
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setSelectedCode(null)
     onClose()
+  }, [onClose])
+
+  /* Deteksi unlock badge baru untuk toast/animasi pop di kartu. */
+  const prevUnlockedCodes = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    const currentCodes = new Set(
+      subtests.filter((s) => s.unlocked).map((s) => s.code)
+    )
+    const prevCodes = prevUnlockedCodes.current
+    if (prevCodes.size === 0) {
+      prevUnlockedCodes.current = currentCodes
+      return
+    }
+    prevUnlockedCodes.current = currentCodes
+  }, [subtests])
+
+  const isRecentlyUnlocked = (code: SubtestCode) => {
+    const currentCodes = new Set(
+      subtests.filter((s) => s.unlocked).map((s) => s.code)
+    )
+    const prevCodes = prevUnlockedCodes.current
+    return prevCodes.size > 0 && currentCodes.has(code) && !prevCodes.has(code)
   }
 
   return (
     <Dialog
       open={open}
       onClose={handleClose}
-      title={selectedBadge ? selectedBadge.badgeTitle : "Lencana subtes"}
+      title={selected ? selected.badgeTitle : "Lencana subtes"}
       description={
-        selectedBadge
+        selected
           ? undefined
-          : "Geser kanan-kiri dan ketuk kartu untuk melihat detail atau menyematkan ke Unggulan."
+          : "Selesaikan sesi fokus untuk membuka lencana."
       }
     >
-      <LencanaCatalog
-        subtests={subtests}
-        unlockedSubtests={unlockedSubtests}
-        pinnedSet={pinnedSet}
-        onTogglePin={onTogglePin}
-        selectedCode={selectedCode}
-        onSelectCode={setSelectedCode}
-      />
+      {selected ? (
+        <div className="space-y-4">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <SubtestBadgeEmblem badge={selected} size={64} />
+            <h3 className="text-balance text-xl font-bold text-foreground">
+              {selected.badgeTitle}
+            </h3>
+            <p className="text-sm text-muted-foreground">{selected.subtestName}</p>
+          </div>
+          <dl className="space-y-3 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-muted-foreground">Status</dt>
+              <dd
+                className={cn(
+                  "font-semibold",
+                  selected.unlocked ? "text-success-strong" : "text-muted-foreground"
+                )}
+              >
+                {selected.unlocked ? "Terbuka" : "Belum terbuka"}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-muted-foreground">Sesi</dt>
+              <dd className="font-mono font-semibold tabular-nums text-foreground">
+                {selected.sessionsCompleted} / {selected.targetSessions}
+              </dd>
+            </div>
+          </dl>
+          <ProgressBar
+            value={selected.sessionsCompleted}
+            max={selected.targetSessions}
+            label={`Progres lencana ${selected.subtestName}`}
+            color={SUBTEST_BADGE_THEME[selected.code]?.color}
+          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => setSelectedCode(null)}
+              className="inline-flex min-h-11 w-full justify-center rounded-md border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-1"
+            >
+              Kembali ke daftar
+            </button>
+            {selected.unlocked && (
+              <button
+                type="button"
+                onClick={() => onTogglePin(selected.code)}
+                aria-pressed={pinnedSet.has(selected.code)}
+                aria-label={
+                  pinnedSet.has(selected.code)
+                    ? `Lepas pin ${selected.badgeTitle}`
+                    : `Pasang ${selected.badgeTitle} ke profil`
+                }
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-1"
+              >
+                {pinnedSet.has(selected.code) ? "Lepas pin" : "Pasang"}
+              </button>
+            )}
+            {!selected.unlocked && (
+              <AppLink
+                href="/today"
+                prefetch={false}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-1"
+              >
+                <ChevronRight aria-hidden="true" className="size-4" />
+                Mulai sesi
+              </AppLink>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div
+            role="tablist"
+            aria-label="Filter lencana subtes"
+            className="flex flex-wrap gap-2"
+          >
+            {tabs.map(([key, label], index) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={filter === key}
+                tabIndex={filter === key ? 0 : -1}
+                autoFocus={index === 0}
+                onClick={() => setFilter(key)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight") {
+                    event.preventDefault()
+                  } else if (event.key === "ArrowLeft") {
+                    event.preventDefault()
+                  } else if (event.key === " " || event.key === "Enter") {
+                    event.preventDefault()
+                    setFilter(key)
+                  }
+                }}
+                className={cn(
+                  "min-h-11 rounded-md border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  filter === key
+                    ? "border-primary bg-primary-soft text-primary"
+                    : "border-border bg-surface text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {emptyUnlocked ? (
+            <div
+              className="flex flex-col items-center gap-2 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm text-muted-foreground">
+                Belum ada lencana yang terbuka. Kumpulkan lebih banyak sesi
+                fokus.
+              </p>
+            </div>
+          ) : null}
+
+          {emptyNearest ? (
+            <div
+              className="flex flex-col items-center gap-2 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm text-muted-foreground">
+                Semua lencana sudah terbuka. Kembali ke filter Semua.
+              </p>
+            </div>
+          ) : null}
+
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {filtered.map((badge) => {
+              const theme = SUBTEST_BADGE_THEME[badge.code]
+              const color = theme?.color ?? "#94a3b8"
+              return (
+                <li key={badge.code}>
+                  <BadgeCard
+                    badge={badge}
+                    isPinnedBadge={pinnedSet.has(badge.code)}
+                    color={color}
+                    onTogglePin={onTogglePin}
+                    isRecentlyUnlocked={isRecentlyUnlocked(badge.code)}
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
     </Dialog>
   )
 }
 
+type BadgeCardProps = {
+  badge: SubtestBadge
+  isPinnedBadge: boolean
+  color: string
+  onTogglePin: (code: string) => void
+  isRecentlyUnlocked?: boolean
+}
+
+function BadgeCard({
+  badge,
+  isPinnedBadge,
+  color,
+  onTogglePin,
+  isRecentlyUnlocked = false,
+}: BadgeCardProps) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg border p-3 transition-all duration-300",
+        badge.unlocked
+          ? `border-[${color}]/50 bg-surface`
+          : "border-border bg-background/60",
+        isRecentlyUnlocked && "animate-badge-pop ring-1 ring-[color:var(--ring-color)]"
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <SubtestBadgeEmblem badge={badge} size={40} />
+        <span
+          className={cn(
+            "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
+            badge.unlocked ? `bg-[${color}]/10 text-[${color}]` : "text-muted-foreground"
+          )}
+          style={{ backgroundColor: badge.unlocked ? `${color}1a` : undefined }}
+        >
+          {badge.unlocked ? (
+            <span className="size-3.5 fill-current" />
+          ) : null}
+        </span>
+      </div>
+      <h3 className="text-balance text-sm font-bold text-foreground mb-1">
+        {badge.badgeTitle}
+      </h3>
+      <p className="text-xs text-muted-foreground mb-3">{badge.subtestName}</p>
+
+      <div className="flex items-baseline justify-between gap-1 mb-3">
+        <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+          {badge.sessionsCompleted}/{badge.targetSessions} sesi
+        </span>
+      </div>
+
+      {!badge.unlocked ? (
+        <div className="space-y-2">
+          <ProgressBar
+            value={badge.sessionsCompleted}
+            max={badge.targetSessions}
+            label={`Progres lencana ${badge.subtestName}`}
+            color={color}
+            className="h-1.5"
+          />
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+              {badge.sessionsCompleted}/{badge.targetSessions} sesi
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {}}
+            aria-label={`Mulai sesi ${badge.badgeTitle}`}
+            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Mulai sesi
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onTogglePin(badge.code)}
+          aria-pressed={isPinnedBadge}
+          aria-label={
+            isPinnedBadge
+              ? `Lepas pin ${badge.badgeTitle}`
+              : `Pasang ${badge.badgeTitle} ke profil`
+          }
+          className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {isPinnedBadge ? "Lepas pin" : "Pasang"}
+        </button>
+      )}
+    </div>
+  )
+}
