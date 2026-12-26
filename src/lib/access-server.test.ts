@@ -29,7 +29,7 @@ import {
 import { createTestDb } from "../../functions/test-utils/db"
 
 const SECRET = "test-session-secret"
-const KEY_PATTERN = /^TRK(-[0-9A-HJKMNP-TV-Z]{5}){4}$/
+const KEY_PATTERN = /^Trekin[A-Z]{2,6}\d{3}(\d{3})?$/
 
 describe("access key validation", () => {
   it("accepts the expected key case-insensitively, trimmed, without dashes", () => {

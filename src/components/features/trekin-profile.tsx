@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import {
   ArrowRight,
   Award,
@@ -29,11 +29,11 @@ import { SUBTEST_BADGE_THEME } from "@/lib/milestone-theme"
 import { usePinnedIds } from "@/lib/use-pinned"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { normalizeStringList } from "@/lib/normalize"
-import { STORAGE_ERROR_EVENT, STORAGE_KEYS } from "@/lib/constants"
+import { STORAGE_ERROR_EVENT } from "@/lib/constants"
 import { loadFromStorage, localDateKey } from "@/lib/utils"
 import { computeProfileStats, type ProfileStats } from "@/lib/profile-stats"
 import { readDashboardData } from "@/lib/dashboard-data"
-import { clearDismissal, saveLastExport } from "@/lib/export-reminder"
+import { exportAllData } from "@/lib/export-data"
 import { ExportReminderPopup } from "@/components/features/export-reminder"
 
 
@@ -131,50 +131,12 @@ export function TrekinProfile() {
   const [todayKey, setTodayKey] = useState<string | null>(null)
   const [weekKeyValue, setWeekKeyValue] = useState<string | null>(null)
 
-  /* Kunci localStorage yang akan disertakan dalam cadangan data. */
-  const BACKUP_STORAGE_KEYS = [
-    ...Object.values(STORAGE_KEYS),
-    ONBOARDING_STORAGE_KEY,
-  ]
-
-  function exportAllData() {
-    const data: Record<string, string> = {}
-    let hasData = false
-
-    for (const key of BACKUP_STORAGE_KEYS) {
-      const value = localStorage.getItem(key)
-      if (value !== null) {
-        data[key] = value
-        hasData = true
-      }
-    }
-
-    if (!hasData) {
-      setBackupStatus({
-        type: "error",
-        message: "Tidak ada data yang dapat diekspor.",
-      })
-      return
-    }
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `trekin-backup-${localDateKey()}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-
+  const handleExportData = () => {
+    const result = exportAllData()
     setBackupStatus({
-      type: "success",
-      message: "Data berhasil diekspor ke file JSON.",
+      type: result.success ? "success" : "error",
+      message: result.message,
     })
-    saveLastExport(new Date())
-    clearDismissal()
     setTimeout(() => setBackupStatus(null), 4000)
   }
 
@@ -789,7 +751,7 @@ export function TrekinProfile() {
           <div className="flex flex-wrap gap-2 sm:gap-3">
             <button
               type="button"
-              onClick={exportAllData}
+              onClick={handleExportData}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <Download aria-hidden="true" className="size-4" />

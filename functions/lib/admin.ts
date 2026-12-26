@@ -5,6 +5,7 @@ import {
   type AccessEnv,
   type AuthSession,
   type D1Database,
+  type SessionRole,
 } from "../../src/lib/access-server"
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -36,7 +37,13 @@ export class ActiveKeyExistsError extends Error {
 
 export async function issueAccessKeyForUser(
   db: D1Database,
-  input: { userId: string; requestId: string | null; createdBy: string }
+  input: {
+    userId: string
+    requestId: string | null
+    createdBy: string
+    ptnCode?: string
+    role?: SessionRole
+  }
 ): Promise<{ id: string; key: string }> {
   const existing = await db
     .prepare(
@@ -46,7 +53,10 @@ export async function issueAccessKeyForUser(
     .first<{ id: string }>()
   if (existing) throw new ActiveKeyExistsError()
 
-  const key = generateAccessKey()
+  const key = generateAccessKey({
+    ptnCode: input.ptnCode,
+    role: input.role,
+  })
   const keyHash = await hashAccessKey(key)
   const id = `key-${crypto.randomUUID().replace(/-/g, "")}`
   try {

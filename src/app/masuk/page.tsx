@@ -93,7 +93,7 @@ export default function MasukPage() {
                 setKeyCode(e.target.value)
                 if (error) setError("")
               }}
-              placeholder="Cth: TRK-ABCDE-FGHJK-MNPQR"
+              placeholder="Cth: TrekinITB456"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}

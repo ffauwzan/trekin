@@ -809,7 +809,7 @@ export default function LandingPage() {
                               setKeyCode(event.target.value)
                               setKeyError("")
                             }}
-                            placeholder="Masukkan kunci dari admin"
+                            placeholder="Cth: TrekinITB456"
                             autoComplete="off"
                             aria-invalid={keyError ? true : undefined}
                             aria-describedby={

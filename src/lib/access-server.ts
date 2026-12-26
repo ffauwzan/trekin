@@ -1,3 +1,5 @@
+import { COLLAGE_PTN_ITEMS } from "./collage-ptn"
+
 export type D1Statement = {
   bind: (...args: unknown[]) => D1Statement
   first: <T = Record<string, unknown>>() => Promise<T | null>
@@ -15,6 +17,11 @@ export type AccessEnv = {
   SESSION_SECRET?: string
   DB?: D1Database
 }
+
+export const PTN_CODES: readonly string[] = COLLAGE_PTN_ITEMS.map(
+  (item) => item.short
+) as readonly string[]
+
 
 export const ACCESS_COOKIE_NAME = "trekin_access"
 export const DEVICE_COOKIE_NAME = "trekin_device"
@@ -42,8 +49,6 @@ const PROTECTED_PREFIXES = [
   "/student",
   "/admin",
 ]
-
-const KEY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 const encoder = new TextEncoder()
 
@@ -136,15 +141,27 @@ export function isValidDeviceId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,128}$/.test(value)
 }
 
-export function generateAccessKey(): string {
-  const bytes = new Uint8Array(20)
-  crypto.getRandomValues(bytes)
-  const chars = Array.from(bytes, (byte) => KEY_ALPHABET[byte % 32])
-  const groups: string[] = []
-  for (let index = 0; index < chars.length; index += 5) {
-    groups.push(chars.slice(index, index + 5).join(""))
+export function generateAccessKey(options: {
+  ptnCode?: string
+  role?: SessionRole
+} = {}): string {
+  const { ptnCode = PTN_CODES[0], role = "student" } = options
+
+  let prefix: string
+  if (role === "admin") {
+    prefix = "Admin"
+  } else {
+    if (!PTN_CODES.includes(ptnCode)) {
+      throw new Error(`Kode PTN tidak valid: ${ptnCode}`)
+    }
+    prefix = ptnCode
   }
-  return `TRK-${groups.join("-")}`
+
+  const bytes = new Uint8Array(3)
+  crypto.getRandomValues(bytes)
+  const digits = Array.from(bytes, (b) => String(b % 10)).join("")
+
+  return `Trekin${prefix}${digits}`
 }
 
 export function readCookie(
