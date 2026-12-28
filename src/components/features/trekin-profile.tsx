@@ -29,10 +29,11 @@ import { SUBTEST_BADGE_THEME } from "@/lib/milestone-theme"
 import { usePinnedIds } from "@/lib/use-pinned"
 import { useLocalStorageState } from "@/lib/use-local-storage"
 import { normalizeStringList } from "@/lib/normalize"
-import { STORAGE_ERROR_EVENT } from "@/lib/constants"
+import { STORAGE_ERROR_EVENT, type SubtestCode } from "@/lib/constants"
 import { loadFromStorage, localDateKey } from "@/lib/utils"
 import { computeProfileStats, type ProfileStats } from "@/lib/profile-stats"
-import { readDashboardData } from "@/lib/dashboard-data"
+import { addFocusSession, readDashboardData } from "@/lib/dashboard-data"
+import { TrekinTimer } from "@/components/ui/trekin-timer"
 import { exportAllData } from "@/lib/export-data"
 import { ExportReminderPopup } from "@/components/features/export-reminder"
 
@@ -130,6 +131,7 @@ export function TrekinProfile() {
    * hydration mismatch antara SSR (server) dan render awal di klien. */
   const [todayKey, setTodayKey] = useState<string | null>(null)
   const [weekKeyValue, setWeekKeyValue] = useState<string | null>(null)
+  const [timerSubtest, setTimerSubtest] = useState<SubtestCode | null>(null)
 
   const handleExportData = () => {
     const result = exportAllData()
@@ -357,6 +359,16 @@ export function TrekinProfile() {
     setLastEvicted(null)
   }
 
+  const handleStartSession = (code: string) => {
+    setTimerSubtest(code as SubtestCode)
+  }
+
+  const handleTimerSessionComplete = (minutes: number) => {
+    if (!timerSubtest) return
+    addFocusSession({ subtest: timerSubtest, minutes })
+    setTimerSubtest(null)
+  }
+
   const pinnedBadges = pinnedIds
     .map((id) => subtests.find((badge) => badge.code === id))
     .filter((badge): badge is (typeof subtests)[number] => Boolean(badge))
@@ -541,37 +553,51 @@ export function TrekinProfile() {
             </button>
 
             <div className="min-w-0 border-b border-border pb-4 px-2 sm:border-b-0 sm:pb-0 sm:px-4">
-              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <Timer
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-primary"
-                />
-                Fokus
-              </p>
-              <p className="mt-1 font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
-                {focusMinutesTotal}{" "}
-                <span className="text-xs font-medium">mnt</span>
-              </p>
-              {streak >= 1 && (
-                <p className="mt-1 flex items-center gap-1 text-xs font-medium">
-                  <span
+              <button
+                type="button"
+                onClick={() => {}}
+                aria-label={`Total fokus ${focusMinutesTotal} menit, streak ${streak} hari`}
+                className="flex flex-col items-center justify-center gap-1 w-full sm:w-auto transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <Timer
                     aria-hidden="true"
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      "trekin-flame-active"
-                    )}
-                    style={{ color: "#F59E0B" }}
-                  >
-                    <Flame />
-                  </span>
-                  <span className="font-mono tabular-nums text-foreground">
-                    {streak} hari
-                  </span>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    streak
-                  </span>
+                    className="size-3.5 shrink-0 text-primary"
+                  />
+                  <span>Fokus</span>
+                </div>
+                <p className="mt-1 font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+                  {focusMinutesTotal}{" "}
+                  <span className="text-xs font-medium">mnt</span>
                 </p>
-              )}
+                {streak >= 1 && (
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-3.5 shrink-0",
+                        "trekin-flame-active"
+                      )}
+                      style={{ color: "#F59E0B" }}
+                    >
+                      <Flame />
+                    </span>
+                    <span className="font-mono tabular-nums text-foreground">
+                      {streak} hari
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      streak
+                    </span>
+                  </p>
+                )}
+              </button>
+
+              {/* Timer panel – countdown 25 menit dengan tombol Mulai/Pause/Reset */}
+              <TrekinTimer
+                defaultMinutes={25}
+                subtest={timerSubtest}
+                onSessionComplete={handleTimerSessionComplete}
+              />
             </div>
           </div>
 
@@ -812,6 +838,7 @@ export function TrekinProfile() {
         onTogglePin={handleTogglePin}
         initialFilter={lencanaInitialFilter}
         onBadgeUnlocked={handleBadgeUnlocked}
+        onStartSession={handleStartSession}
       />
 
       <PencapaianPanel

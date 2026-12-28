@@ -1,11 +1,17 @@
-import { ALASAN_OPTIONS, STORAGE_KEYS, SUBTES, TOTAL_MATERI, type Alasan } from "@/lib/constants"
+import { ALASAN_OPTIONS, DATA_EVENT, STORAGE_KEYS, SUBTES, TOTAL_MATERI, type Alasan } from "@/lib/constants"
 import {
   normalizeChecklistProgress,
   normalizeTimerStats,
   normalizeTryoutState,
 } from "@/lib/normalize"
 import { getChecklistItemStatus } from "@/lib/spaced-repetition"
-import { lastNDays, loadFromStorage, localDateKey, parseDateKey } from "@/lib/utils"
+import {
+  lastNDays,
+  loadFromStorage,
+  localDateKey,
+  parseDateKey,
+  saveToStorage,
+} from "@/lib/utils"
 import {
   DEFAULT_ERRORS,
   DEFAULT_TARGET,
@@ -282,3 +288,57 @@ export function readDashboardData(): DashboardData {
     errorCount: errorState.entries.length,
   }
 }
+
+export function addFocusSession(input: {
+  subtest: string
+  minutes: number
+}): void {
+  const todayKey = localDateKey()
+  const current = loadFromStorage<TimerStats>(STORAGE_KEYS.timer, DEFAULT_TIMER)
+
+  const prevDailyMinutes = current.dailyMinutes[todayKey] ?? 0
+  const prevDailySessions = current.dailySessions[todayKey] ?? 0
+  const prevSubtesMinutes =
+    current.dailySubtesMinutes?.[todayKey]?.[input.subtest] ?? 0
+
+  // Hitung streak: sama hari = tetap, kemarin = +1, selain itu = reset ke 1
+  let nextStreak = current.streak
+  if (current.lastActiveDate === todayKey) {
+    nextStreak = current.streak
+  } else if (current.lastActiveDate) {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    if (current.lastActiveDate === localDateKey(yesterday)) {
+      nextStreak = current.streak + 1
+    } else {
+      nextStreak = 1
+    }
+  } else {
+    nextStreak = 1
+  }
+
+  const next: TimerStats = {
+    ...current,
+    dailyMinutes: {
+      ...current.dailyMinutes,
+      [todayKey]: prevDailyMinutes + input.minutes,
+    },
+    dailySessions: {
+      ...current.dailySessions,
+      [todayKey]: prevDailySessions + 1,
+    },
+    dailySubtesMinutes: {
+      ...current.dailySubtesMinutes,
+      [todayKey]: {
+        ...(current.dailySubtesMinutes?.[todayKey] ?? {}),
+        [input.subtest]: prevSubtesMinutes + input.minutes,
+      },
+    },
+    streak: nextStreak,
+    lastActiveDate: todayKey,
+  }
+
+  saveToStorage(STORAGE_KEYS.timer, next)
+  window.dispatchEvent(new CustomEvent(DATA_EVENT, { detail: { key: STORAGE_KEYS.timer } }))
+}
+
