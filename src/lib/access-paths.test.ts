@@ -9,8 +9,8 @@ describe("protected path coverage", () => {
       "/overview/",
       "/overview/materi",
       "/overview.html",
-      "/today",
       "/rencana",
+      "/rencana/",
       "/student",
       "/admin",
       "/admin/requests/123",
@@ -19,8 +19,19 @@ describe("protected path coverage", () => {
     }
   })
 
-  it("keeps public routes public", () => {
-    for (const p of ["/", "/masuk", "/masuk/", "/ajukan-akses", "/privacy", "/terms", "/wa-preview", "/favicon.ico"]) {
+  it("keeps free routes public (landing, today, public pages)", () => {
+    for (const p of [
+      "/",
+      "/today",
+      "/today/",
+      "/masuk",
+      "/masuk/",
+      "/ajukan-akses",
+      "/privacy",
+      "/terms",
+      "/wa-preview",
+      "/favicon.ico",
+    ]) {
       expect(isProtectedPath(p)).toBe(false)
     }
   })

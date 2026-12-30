@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { AppLink } from "@/components/ui/app-link"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -250,6 +251,20 @@ export function TodayPage() {
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      <div className="mb-4 rounded-lg border border-primary/30 bg-primary-soft px-4 py-3 text-sm leading-6 text-foreground sm:p-4">
+        <p className="font-semibold">Today's Focus gratis untuk semua.</p>
+        <p className="mt-0.5 text-muted-foreground">
+          Buka materi, tryout, deep learning, rencana, jurnal, dan konsultasi
+          dengan{" "}
+          <AppLink
+            href="/ajukan-akses"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Akses Penuh
+          </AppLink>
+          .
+        </p>
+      </div>
       <PageHeader
         title="Today's Focus"
         description="Kondisi belajarmu hari ini dan misi yang perlu kamu kerjakan."

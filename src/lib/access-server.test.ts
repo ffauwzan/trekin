@@ -117,7 +117,7 @@ describe("protected paths", () => {
   it("protects dashboard routes only", () => {
     expect(isProtectedPath("/overview")).toBe(true)
     expect(isProtectedPath("/overview/materi")).toBe(true)
-    expect(isProtectedPath("/today")).toBe(true)
+    expect(isProtectedPath("/today")).toBe(false)
     expect(isProtectedPath("/admin")).toBe(true)
     expect(isProtectedPath("/")).toBe(false)
     expect(isProtectedPath("/masuk")).toBe(false)

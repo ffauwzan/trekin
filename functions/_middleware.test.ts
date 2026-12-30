@@ -85,7 +85,7 @@ describe("functions/_middleware access gate", () => {
 
   it("rejects invalid or expired cookie", async () => {
     const { db } = createTestDb()
-    const ctx = makeContext("https://example.com/today", {
+    const ctx = makeContext("https://example.com/overview", {
       db,
       cookie: `${ACCESS_COOKIE_NAME}=bad.token`,
     })
@@ -94,7 +94,7 @@ describe("functions/_middleware access gate", () => {
   })
 
   it("fails closed when the DB is unavailable", async () => {
-    const ctx = makeContext("https://example.com/today", {})
+    const ctx = makeContext("https://example.com/overview", {})
     const res = await onRequest(ctx)
     expect(res.status).toBe(302)
     expect(ctx.next).not.toHaveBeenCalled()

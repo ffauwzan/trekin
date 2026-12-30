@@ -44,7 +44,6 @@ export type AuthSession = {
 
 const PROTECTED_PREFIXES = [
   "/overview",
-  "/today",
   "/rencana",
   "/student",
   "/admin",
