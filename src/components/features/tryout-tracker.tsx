@@ -21,10 +21,11 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { ChartLine, Trash2 } from "lucide-react"
+import { ChartLine, ScanLine, Trash2 } from "lucide-react"
 import { EmptyTryout } from "@/components/illustrations/empty-tryout"
 import { TryoutTargetBar } from "@/components/features/dashboard-charts"
 import { TryoutSessionDialog } from "./tryout-session-dialog"
+import { TryoutScanDialog } from "./tryout-scan-dialog"
 
 const SUBTES_NAMES = SUBTES.map((subtes) => subtes.nama)
 
@@ -56,9 +57,10 @@ export function TryoutTracker() {
   const [announcement, setAnnouncement] = useState("")
   const [announcementFailed, setAnnouncementFailed] = useState(false)
 
-  // Dialog detail.
+  // Dialog detail & scan gambar.
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogSessionId, setDialogSessionId] = useState<string | null>(null)
+  const [scanDialogOpen, setScanDialogOpen] = useState(false)
 
   const platformRef = useRef<HTMLInputElement>(null)
 
@@ -244,9 +246,15 @@ export function TryoutTracker() {
         title="Progres TO"
         description=" "
         actions={
-          <Button variant="soft" onClick={focusForm}>
-            Tambah Skor
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" onClick={() => setScanDialogOpen(true)}>
+              <ScanLine aria-hidden="true" className="size-4" />
+              Scan Gambar TO
+            </Button>
+            <Button variant="soft" onClick={focusForm}>
+              Tambah Skor
+            </Button>
+          </div>
         }
       />
 
@@ -521,6 +529,28 @@ export function TryoutTracker() {
         onAnnouncement={(msg, failed) => {
           setAnnouncement(msg)
           setAnnouncementFailed(failed)
+        }}
+      />
+
+      <TryoutScanDialog
+        open={scanDialogOpen}
+        nextSessionNumber={sessions.length + 1}
+        state={state}
+        persist={persist}
+        onClose={() => setScanDialogOpen(false)}
+        onSaved={(sessionId, label, subtestCount) => {
+          setAnnouncementFailed(false)
+          setAnnouncement(
+            `Sesi ${label} tersimpan (${subtestCount}/${SUBTES.length} subtes terisi).`
+          )
+          requestAnimationFrame(() => {
+            document
+              .getElementById(`session-${sessionId}`)
+              ?.scrollIntoView({ block: "start", behavior: "smooth" })
+            document
+              .getElementById(`session-toggle-${sessionId}`)
+              ?.focus({ preventScroll: true })
+          })
         }}
       />
 
