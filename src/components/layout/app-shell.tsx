@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   CalendarDays,
   ChartLine,
-  Database,
   LayoutDashboard,
   ListChecks,
   Menu,
@@ -44,7 +43,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       {
         route: "today",
         label: "Today's Focus",
-        shortLabel: "Today's Focus",
+        shortLabel: "Focus",
         icon: Sun,
       },
       {
@@ -105,38 +104,47 @@ const MOBILE_ROUTES: Route[] = [
   "rencana",
   "materi",
   "tryout",
+  "profil",
 ]
 const MOBILE_ITEMS = MOBILE_ROUTES.map(
   (route) => ALL_ITEMS.find((item) => item.route === route)!
 )
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({
+  compact = false,
+  iconOnly = false,
+}: {
+  compact?: boolean
+  iconOnly?: boolean
+}) {
   return (
     <a
       href="#ringkasan"
-      className="flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      aria-label={iconOnly ? "Trekin" : undefined}
+      title={iconOnly ? "Trekin" : undefined}
+      className={cn(
+        "flex min-h-11 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        iconOnly ? "justify-center" : "gap-2.5"
+      )}
     >
       <TrekinMark
         className={cn(
           "shrink-0 rounded-lg",
-          compact ? "size-8" : "size-9"
+          compact || iconOnly ? "size-8" : "size-9"
         )}
       />
-      <span className="flex flex-col justify-center">
-        <span
-          className={cn(
-            "font-bold leading-none tracking-tight text-foreground",
-            compact ? "text-lg" : "text-xl"
-          )}
-        >
-          Trekin<span className="text-primary">.</span>
-        </span>
-        {!compact ? (
-          <span className="mt-1 text-xs font-medium text-muted-foreground">
-            Teman setia pejuang SNBT
+      {!iconOnly ? (
+        <span className="flex flex-col justify-center">
+          <span
+            className={cn(
+              "font-bold leading-none tracking-tight text-foreground",
+              compact ? "text-lg" : "text-xl"
+            )}
+          >
+            Trekin<span className="text-primary">.</span>
           </span>
-        ) : null}
-      </span>
+        </span>
+      ) : null}
     </a>
   )
 }
@@ -260,28 +268,51 @@ export function AppShell({
 
       <aside
         id="desktop-sidebar"
+        data-collapsed={!sidebarOpen}
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface px-3 py-5 transition-transform duration-300 ease-in-out lg:flex",
-          !sidebarOpen && "-translate-x-full"
+          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-surface py-5 transition-[width,padding] duration-300 ease-in-out lg:flex",
+          sidebarOpen ? "w-64 px-3" : "w-16 px-2"
         )}
-        aria-hidden={!sidebarOpen}
-        inert={!sidebarOpen}
       >
-        <div className="flex items-center justify-between gap-1 px-2">
-          <Brand />
-          <div className="flex items-center gap-1">
-            <ThemeToggle />
+        <div
+          className={cn(
+            "flex items-center",
+            sidebarOpen
+              ? "justify-between gap-1 px-2"
+              : "flex-col gap-2"
+          )}
+        >
+          <Brand iconOnly={!sidebarOpen} />
+          <div
+            className={cn(
+              "flex items-center gap-1",
+              !sidebarOpen && "flex-col"
+            )}
+          >
+            {sidebarOpen ? <ThemeToggle /> : null}
             <Button
               variant="ghost"
               size="icon"
               onClick={toggleSidebar}
               aria-controls="desktop-sidebar"
               aria-expanded={sidebarOpen}
-              aria-label="Sembunyikan sidebar (Ctrl+B)"
-              title="Sembunyikan sidebar (Ctrl+B)"
+              aria-label={
+                sidebarOpen
+                  ? "Sembunyikan sidebar (Ctrl+B)"
+                  : "Tampilkan sidebar (Ctrl+B)"
+              }
+              title={
+                sidebarOpen
+                  ? "Sembunyikan sidebar (Ctrl+B)"
+                  : "Tampilkan sidebar (Ctrl+B)"
+              }
               className="size-11 shrink-0 text-muted-foreground hover:text-foreground"
             >
-              <PanelLeftClose aria-hidden="true" className="size-4" />
+              {sidebarOpen ? (
+                <PanelLeftClose aria-hidden="true" className="size-4" />
+              ) : (
+                <PanelLeftOpen aria-hidden="true" className="size-4 text-primary" />
+              )}
             </Button>
           </div>
         </div>
@@ -290,11 +321,21 @@ export function AppShell({
           aria-label="Navigasi samping"
           className="mt-6 flex-1 overflow-y-auto"
         >
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="mb-5">
-              <p className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground">
-                {group.label}
-              </p>
+          {NAV_GROUPS.map((group, groupIndex) => (
+            <div
+              key={group.label}
+              className={cn(
+                "mb-5",
+                !sidebarOpen &&
+                  groupIndex > 0 &&
+                  "border-t border-border pt-3"
+              )}
+            >
+              {sidebarOpen ? (
+                <p className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground">
+                  {group.label}
+                </p>
+              ) : null}
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const active = activeRoute === item.route
@@ -304,8 +345,13 @@ export function AppShell({
                       <a
                         href={`#${item.route}`}
                         aria-current={active ? "page" : undefined}
+                        aria-label={!sidebarOpen ? item.label : undefined}
+                        title={!sidebarOpen ? item.label : undefined}
                         className={cn(
-                          "flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                          "flex min-h-11 items-center rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                          sidebarOpen
+                            ? "gap-2.5 px-3"
+                            : "justify-center px-0",
                           active
                             ? "bg-primary-soft font-semibold text-primary"
                             : "font-medium text-muted-foreground hover:bg-background hover:text-foreground"
@@ -318,7 +364,7 @@ export function AppShell({
                             active ? "text-primary" : "text-muted-foreground"
                           )}
                         />
-                        {item.label}
+                        {sidebarOpen ? item.label : null}
                       </a>
                     </li>
                   )
@@ -328,10 +374,11 @@ export function AppShell({
           ))}
         </nav>
 
-          <p className="flex items-start gap-2 border-t border-border px-3 pt-3 text-[11px] leading-4 text-muted-foreground">
-          <Database aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-          <span>Data hanya tersimpan di browser ini. Jangan pakai Incognito atau hapus data situs.</span>
-        </p>
+        {!sidebarOpen ? (
+          <div className="flex justify-center border-t border-border pt-3">
+            <ThemeToggle />
+          </div>
+        ) : null}
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-4 lg:hidden">
@@ -352,27 +399,10 @@ export function AppShell({
         </div>
       </header>
 
-      {!sidebarOpen ? (
-        <div className="fixed left-5 top-5 z-40 hidden lg:block">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={toggleSidebar}
-            aria-controls="desktop-sidebar"
-            aria-expanded={sidebarOpen}
-            aria-label="Tampilkan sidebar (Ctrl+B)"
-            title="Tampilkan sidebar (Ctrl+B)"
-            className="size-11 rounded-lg border border-border bg-surface/90 text-xs font-semibold shadow-card backdrop-blur-sm hover:bg-surface hover:text-foreground"
-          >
-            <PanelLeftOpen aria-hidden="true" className="size-4 text-primary" />
-          </Button>
-        </div>
-      ) : null}
-
       <div
         className={cn(
           "pb-[calc(4rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-300 ease-in-out lg:pb-0",
-          sidebarOpen ? "lg:pl-64" : "lg:pl-0"
+          sidebarOpen ? "lg:pl-64" : "lg:pl-16"
         )}
       >
         <main
@@ -433,24 +463,6 @@ export function AppShell({
               </li>
             )
           })}
-          <li key="lainnya">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Buka menu lainnya"
-              className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs leading-tight font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                "text-muted-foreground"
-              )}
-            >
-              <span
-                className="flex h-7 w-10 items-center justify-center rounded-full bg-background"
-              >
-                <Menu className="size-5" aria-hidden="true" />
-              </span>
-              Menu lainnya
-            </button>
-          </li>
         </ul>
       </nav>
 
@@ -518,7 +530,7 @@ export function AppShell({
                             <Icon aria-hidden="true" className="size-4" />
                           </span>
                           <span className="min-w-0 text-sm font-bold">
-                          {item.label}
+                            {item.label}
                           </span>
                         </a>
                       </li>
@@ -529,20 +541,8 @@ export function AppShell({
             ))}
           </div>
 
-          <p className="mt-5 flex items-start gap-2 border-t border-border pt-4 text-[11px] leading-4 text-muted-foreground">
-            <Database aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            <span>Data hanya tersimpan di browser ini. Jangan pakai Incognito atau hapus data situs.</span>
-          </p>
-
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
-                Mode tampilan
-              </p>
-              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
-                Terang atau gelap.
-              </p>
-            </div>
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-xs font-semibold text-foreground">Tema</p>
             <ThemeToggle />
           </div>
         </div>

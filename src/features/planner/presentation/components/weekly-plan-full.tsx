@@ -315,10 +315,7 @@ export function WeeklyPlanFull() {
 
   return (
     <div className="space-y-3">
-      <PageHeader
-        title="Rencana Belajar"
-        description="Susun misi untuk tujuh hari ke depan, lalu tandai selesai saat kamu mengerjakannya."
-      />
+      <PageHeader title="Rencana Belajar" description="Target 7 hari ke depan." />
 
       <OverviewSparkSection recommendations={recommendations} />
 

@@ -308,7 +308,6 @@ export function JurnalPribadi() {
 
       <PageHeader
         title="Jurnal Pribadi"
-        description="Catatan perjalanan belajar."
         actions={
           <Button
             variant="soft"
@@ -550,7 +549,7 @@ export function JurnalPribadi() {
             <EmptyState
               icon={<NotebookPen aria-hidden="true" className="size-5" />}
               title="Belum ada soal yang dicatat"
-              description="Mulai dari satu soal yang paling sering bikin kehilangan poin. Cek catatan ini sebelum tryout berikutnya."
+              description="Catat soal yang sering keliru untuk evaluasi sebelum tryout."
               action={
                 <Button variant="primary" onClick={focusForm}>
                   Catat soal pertama
@@ -563,7 +562,7 @@ export function JurnalPribadi() {
             <EmptyState
               icon={<Search aria-hidden="true" className="size-5" />}
               title="Tidak ada catatan yang cocok"
-              description="Coba kata kunci lain atau hapus filter yang sedang aktif."
+              description="Coba kata kunci lain atau reset filter."
               action={
                 <Button variant="soft" onClick={resetFilters}>
                   Reset filter

@@ -50,7 +50,6 @@ import {
   logQuestionCount,
 } from "@/features/gamification/domain/usecases/question-milestones"
 import { Input } from "@/components/ui/input"
-import { PageHeader } from "@/components/ui/page-header"
 import { Progress } from "@/components/ui/progress"
 import { Select } from "@/components/ui/select"
 
@@ -699,8 +698,6 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     <div
       className={`space-y-4 transition-all duration-500 ${isZenMode ? "fixed inset-0 z-50 flex flex-col justify-center overflow-y-auto bg-background p-4 sm:p-4" : ""}`}
     >
-      {!isZenMode && <PageHeader title="" description="" />}
-
       <div
         className={`grid gap-4 ${isZenMode ? "mx-auto w-full max-w-2xl grid-cols-1" : "lg:grid-cols-[1.15fr_0.85fr]"}`}
       >

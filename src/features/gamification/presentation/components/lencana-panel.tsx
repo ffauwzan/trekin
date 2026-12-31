@@ -330,12 +330,6 @@ function BadgeCard({
       </h3>
       <p className="text-xs text-muted-foreground mb-3">{badge.name}</p>
 
-      <div className="flex items-baseline justify-between gap-1 mb-3">
-        <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-          {badge.sessionsCompleted}/{badge.targetSessions} sesi
-        </span>
-      </div>
-
       {!badge.unlocked ? (
         <div className="space-y-2">
           <ProgressBar
@@ -345,11 +339,6 @@ function BadgeCard({
             color={color}
             className="h-1.5"
           />
-          <div className="flex items-baseline justify-between gap-1">
-            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-              {badge.sessionsCompleted}/{badge.targetSessions} sesi
-            </span>
-          </div>
           <button
             type="button"
             onClick={() => onStartSession?.(badge.code)}

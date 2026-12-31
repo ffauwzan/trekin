@@ -191,13 +191,13 @@ export function TrekinTimer({
 
             {isRunning && (
               <p className="text-xs text-muted-foreground">
-                Sesi fokus berlangsung. Waktu akan otomatis tersimpan saat selesai.
+                Tersimpan otomatis saat selesai.
               </p>
             )}
 
             {!isRunning && timeLeft <= 0 && (
               <p className="text-xs text-success-strong">
-                Selesai! Sesi otomatis tersimpan.
+                Selesai. Tersimpan.
               </p>
             )}
           </div>
@@ -209,8 +209,8 @@ export function TrekinTimer({
         title="Sesi Fokus Selesai"
         description={
           sessionMinutes > 0
-            ? `Kamu telah fokus selama ${sessionMinutes} menit. Sesi telah otomatis tersimpan.`
-            : "Waktu timer habis."
+            ? `${sessionMinutes} menit tercatat.`
+            : "Waktu habis."
         }
         onClose={dismissToast}
       />

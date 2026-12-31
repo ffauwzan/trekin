@@ -116,7 +116,6 @@ export function PencapaianPanel({
       open={open}
       onClose={handleClose}
       title="Pencapaian"
-      description={`${formatIdNumber(unlocked)} dari ${formatIdNumber(total)} pencapaian (${percent}%)`}
     >
       {/* Header progres total */}
       <div
@@ -254,7 +253,7 @@ export function PencapaianPanel({
               <>
                 <Trophy aria-hidden="true" className="size-6 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
-                  Semua pencapaian sudah tercapai. Hebat!
+                  Semua pencapaian tercapai.
                 </p>
               </>
             )}

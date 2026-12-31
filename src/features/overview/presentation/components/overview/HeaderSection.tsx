@@ -38,7 +38,7 @@ export function HeaderSection({
             id="ringkasan-heading"
             className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl"
           >
-            {studiedToday ? "Pertahankan ritme belajarmu" : "Lets Study!"}
+            {studiedToday ? "Ritme hari ini terjaga" : "Waktunya belajar"}
           </h1>
           <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
             {headline}

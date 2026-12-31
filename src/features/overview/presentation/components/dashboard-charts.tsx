@@ -183,7 +183,7 @@ export function SubtesRadarChart({
       {!hasData ? (
         <ChartEmpty
           title="Belum ada data tryout"
-          description="Catat minimal satu hasil tryout dulu biar peta skor 7 subtesmu muncul."
+          description="Catat 1 tryout untuk melihat skor subtes."
           href="#tryout"
           ctaLabel="Catat tryout"
         />
@@ -355,7 +355,7 @@ export function ErrorCategoryDonutChart({
       {totalErrors === 0 ? (
         <ChartEmpty
           title="Belum ada catatan salah"
-          description="Catat soal yang sering meleset beserta alasannya agar dapat dipelajari."
+          description="Catat soal yang keliru beserta penyebabnya."
           href="#catatan"
           ctaLabel="Catat kesalahan"
         />
@@ -577,7 +577,7 @@ export function StudyDurationBarChart({
       {total7Days === 0 ? (
         <ChartEmpty
           title="Belum ada waktu belajar minggu ini"
-          description="Jalankan satu sesi fokus di Deep Learning untuk mulai merekam progresmu."
+          description="Selesaikan 1 sesi Deep Learning untuk mencatat menit belajar."
           href="#deep-learning"
           ctaLabel="Buka Deep Learning"
         />

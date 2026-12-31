@@ -244,7 +244,6 @@ export function TryoutTracker() {
     <div className="space-y-4">
       <PageHeader
         title="Progres TO"
-        description=" "
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={() => setScanDialogOpen(true)}>

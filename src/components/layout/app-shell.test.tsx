@@ -24,11 +24,10 @@ describe("AppShell sidebar", () => {
       name: "Sembunyikan sidebar (Ctrl+B)",
     })
 
-    expect(sidebar?.getAttribute("aria-hidden")).toBe("false")
+    expect(sidebar?.getAttribute("data-collapsed")).toBe("false")
     fireEvent.click(hideButton)
 
-    expect(sidebar?.getAttribute("aria-hidden")).toBe("true")
-    expect(sidebar?.hasAttribute("inert")).toBe(true)
+    expect(sidebar?.getAttribute("data-collapsed")).toBe("true")
     expect(localStorage.getItem("trekin_sidebar_open")).toBe("false")
 
     const showButton = screen.getByRole("button", {
@@ -37,8 +36,7 @@ describe("AppShell sidebar", () => {
     expect(showButton.textContent?.trim()).toBe("")
     fireEvent.click(showButton)
 
-    expect(sidebar?.getAttribute("aria-hidden")).toBe("false")
-    expect(sidebar?.hasAttribute("inert")).toBe(false)
+    expect(sidebar?.getAttribute("data-collapsed")).toBe("false")
     expect(localStorage.getItem("trekin_sidebar_open")).toBe("true")
 
     expect(

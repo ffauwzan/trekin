@@ -161,8 +161,8 @@ export function TrekinFooter({
             </span>
           </div>
           <div className="py-2 px-4 sm:py-2.5 flex items-center justify-center">
-            <span className="text-[11px] font-medium tracking-[0.10em] uppercase text-muted-foreground">
-              Pantau Progresmu
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Data tersimpan lokal di browser ini.
             </span>
           </div>
           <div className="py-2 px-4 sm:py-2.5 flex items-center justify-center">

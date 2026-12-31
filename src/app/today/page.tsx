@@ -238,15 +238,15 @@ export function TodayPage() {
 
   const progressMessage = useMemo(() => {
     if (totalMissions === 0) {
-      return "Belum ada misi yang dijadwalkan untuk hari ini. Buat jadwal belajar di Rencana Belajar."
+      return "Belum ada misi hari ini. Atur jadwal di Rencana Belajar."
     }
     if (completed === 0) {
-      return "Mulai dengan satu misi kecil. Setiap langkah berharga bagi persiapan SNBT-mu."
+      return "Belum ada misi selesai hari ini."
     }
     if (completed === totalMissions) {
-      return "Luar biasa! Semua misi hari ini telah terselesaikan. Jaga konsistensi."
+      return "Semua misi hari ini selesai."
     }
-    return `Bagus! Kamu telah menyelesaikan ${completed} dari ${totalMissions} misi hari ini. Teruskan semangatmu.`
+    return `${completed}/${totalMissions} misi selesai hari ini.`
   }, [completed, totalMissions])
 
   return (
@@ -265,10 +265,7 @@ export function TodayPage() {
           .
         </p>
       </div>
-      <PageHeader
-        title="Today's Focus"
-        description="Kondisi belajarmu hari ini dan misi yang perlu kamu kerjakan."
-      />
+      <PageHeader title="Today's Focus" />
 
       {/* ================================================================
          SECTION A – LEARNING CONDITION
@@ -286,11 +283,11 @@ export function TodayPage() {
                 </p>
                 {topRec && (topRec.priority === "tinggi" || topRec.priority === "sedang") ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {topRec.reasons[0] ?? "Beberapa materi membutuhkan perhatian lebih berdasarkan hasil tryout terakhirmu."}
+                    {topRec.reasons[0] ?? "Beberapa materi perlu perhatian lebih dari tryout terakhir."}
                   </p>
                 ) : topRec ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Kondisi belajar kamu cukup baik. Terus pertahankan ritme konsistensi.
+                    Ritme belajar terjaga.
                   </p>
                 ) : null}
               </div>
