@@ -265,7 +265,10 @@ export function TodayPage() {
           .
         </p>
       </div>
-      <PageHeader title="Today's Focus" />
+      <PageHeader
+        title="Today's Focus"
+        description="Kondisi belajarmu hari ini dan misi yang perlu kamu kerjakan."
+      />
 
       {/* ================================================================
          SECTION A – LEARNING CONDITION

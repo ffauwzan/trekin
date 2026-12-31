@@ -379,7 +379,10 @@ export function TrekinProfile() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader title="Profil Belajar" />
+      <PageHeader
+        title="Profil Belajar"
+        description="Pantau progres level, target kampus, pencapaian, dan lencana belajarmu."
+      />
 
       <section
         aria-labelledby="profil-level-heading"
