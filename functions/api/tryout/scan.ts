@@ -1,7 +1,7 @@
 import {
   getRequestSession,
   type AccessEnv,
-} from "../../../src/lib/access-server"
+} from "../../../src/core/network/access-server"
 
 export type ScanEnv = AccessEnv & {
   GEMINI_API_KEY?: string

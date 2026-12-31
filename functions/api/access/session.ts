@@ -1,7 +1,7 @@
 import {
   getRequestSession,
   type AccessEnv,
-} from "../../../src/lib/access-server"
+} from "../../../src/core/network/access-server"
 
 type PagesContext = {
   request: Request

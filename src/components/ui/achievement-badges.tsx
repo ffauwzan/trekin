@@ -10,8 +10,8 @@
  * No external dependencies beyond Tailwind utilities and cn().
  */
 
-import type { Achievement } from "@/lib/achievements"
-import { cn } from "@/lib/utils"
+import type { Achievement } from "@/features/gamification/domain/usecases/achievements"
+import { cn } from "@/core/usecases/utils"
 
 type AchievementBadgesProps = {
   badges: Achievement[]

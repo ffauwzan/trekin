@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { resolve } from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import type { D1Database, D1Statement } from "../../src/lib/access-server"
+import type { D1Database, D1Statement } from "../../src/core/network/access-server"
 
 export type TestDb = {
   db: D1Database

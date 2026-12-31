@@ -7,7 +7,7 @@ import {
   DEVICE_COOKIE_NAME,
   hashAccessKey,
   hashDeviceId,
-} from "../../../src/lib/access-server"
+} from "../../../src/core/network/access-server"
 import { recordFailedAccessKeyAttempt } from "../../lib/rate-limit"
 import { createTestDb } from "../../test-utils/db"
 

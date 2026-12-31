@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 
 type ProgressProps = {
   value: number

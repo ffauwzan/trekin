@@ -1,6 +1,15 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { AppLink } from "./app-link"
+
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+}))
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+}))
 
 describe("AppLink", () => {
   it("mematikan prefetch secara default untuk static export", () => {

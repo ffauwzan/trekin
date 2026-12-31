@@ -3,7 +3,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { AppLink } from "@/components/ui/app-link"
-import { safeNextPath } from "@/lib/routes"
+import { safeNextPath } from "@/core/config/routes"
 
 type VerifyResponse = {
   ok?: boolean

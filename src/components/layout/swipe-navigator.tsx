@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
-import { ROUTES, routeFromHash } from "@/lib/routes"
+import { ROUTES, routeFromHash } from "@/core/config/routes"
 
 const MIN_SWIPE_DISTANCE = 70
 const MAX_VERTICAL_DELTA = 60

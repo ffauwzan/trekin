@@ -9,14 +9,14 @@ import {
   CheckCircle2,
   type LucideIcon,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 import { AppLink } from "@/components/ui/app-link"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { EmptyState } from "@/components/ui/empty-state"
-import { STORAGE_KEYS, SUBTES } from "@/lib/constants"
+import { STORAGE_KEYS, SUBTES } from "@/core/config/constants"
 import {
   DEFAULT_ERRORS,
   DEFAULT_TARGET,
@@ -27,11 +27,11 @@ import {
   type TargetState,
   type TimerStats,
   type TryoutState,
-} from "@/lib/types"
+} from "@/core/types"
 
-import { buildRecommendations } from "@/lib/recommendation"
-import { useLocalStorageState } from "@/lib/use-local-storage"
-import { localDateKey, getChecklistItemStatus } from "@/lib/utils"
+import { buildRecommendations } from "@/features/checklist/domain/usecases/recommendation"
+import { useLocalStorageState } from "@/core/database/use-local-storage"
+import { localDateKey, getChecklistItemStatus } from "@/core/usecases/utils"
 
 const DEFAULT_CHECKLIST: ChecklistState = {}
 import {
@@ -41,7 +41,7 @@ import {
   normalizeTargetState,
   normalizeTimerStats,
   normalizeTryoutState,
-} from "@/lib/normalize"
+} from "@/core/usecases/normalize"
 
 type PlanItem = {
   id: string
@@ -252,7 +252,7 @@ export function TodayPage() {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="mb-4 rounded-lg border border-primary/30 bg-primary-soft px-4 py-3 text-sm leading-6 text-foreground sm:p-4">
-        <p className="font-semibold">Today's Focus gratis untuk semua.</p>
+        <p className="font-semibold">Today&apos;s Focus gratis untuk semua.</p>
         <p className="mt-0.5 text-muted-foreground">
           Buka materi, tryout, deep learning, rencana, jurnal, dan konsultasi
           dengan{" "}

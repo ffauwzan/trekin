@@ -2,6 +2,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import AjukanAksesPage from "./page"
 
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+}))
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+}))
+
 function makeResponse(status: number, body: unknown) {
   return {
     ok: status >= 200 && status < 300,

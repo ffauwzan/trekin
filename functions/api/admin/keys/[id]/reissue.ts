@@ -7,7 +7,7 @@ import {
 import type {
   AccessEnv,
   D1Database,
-} from "../../../../../src/lib/access-server"
+} from "../../../../../src/core/network/access-server"
 
 type KeyRow = {
   id: string

@@ -11,7 +11,7 @@
  *   todayKey  — YYYY-MM-DD string for today; used to highlight the current day
  */
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 
 export type HeatmapDay = {
   dateKey: string

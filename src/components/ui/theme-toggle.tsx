@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState, type MouseEvent } from "react"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { STORAGE_KEYS } from "@/lib/constants"
-import { applyThemeClass, resolveTheme, setStoredTheme } from "@/lib/theme"
-import { runThemeViewTransition } from "@/lib/view-transition"
+import { STORAGE_KEYS } from "@/core/config/constants"
+import { applyThemeClass, resolveTheme, setStoredTheme } from "@/core/config/theme"
+import { runThemeViewTransition } from "@/core/config/view-transition"
 
 type Mode = "light" | "dark"
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 import { CheckCircle2 } from "lucide-react"
 
 type TrekinToastProps = {

@@ -6,7 +6,7 @@ import {
   type AuthSession,
   type D1Database,
   type SessionRole,
-} from "../../src/lib/access-server"
+} from "../../src/core/network/access-server"
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

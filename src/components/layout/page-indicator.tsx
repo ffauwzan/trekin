@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import { usePathname } from "next/navigation"
-import { ROUTES, routeFromHash } from "@/lib/routes"
+import { ROUTES, routeFromHash } from "@/core/config/routes"
 
 const ROUTE_LABELS: Record<(typeof ROUTES)[number], string> = {
   today: "Today",

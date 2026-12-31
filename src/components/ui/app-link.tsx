@@ -3,7 +3,7 @@
 import Link, { type LinkProps } from "next/link"
 import { useRouter } from "next/navigation"
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react"
-import { runViewTransition, supportsViewTransition } from "@/lib/view-transition"
+import { runViewTransition, supportsViewTransition } from "@/core/config/view-transition"
 
 type AppLinkProps = LinkProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> & {

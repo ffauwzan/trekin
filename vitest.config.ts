@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    pool: "vmThreads",
     include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)", "functions/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     coverage: {
       provider: "v8",
@@ -17,8 +18,8 @@ export default defineConfig({
       exclude: [
         "src/app/**",
         "src/components/**",
-        "src/lib/use-local-storage.ts",
-        "src/lib/use-pinned.ts",
+        "src/core/database/use-local-storage.ts",
+        "src/core/database/use-pinned.ts",
       ],
       thresholds: {
         branches: 80,

@@ -3,25 +3,25 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import { AppShell } from "@/components/layout/app-shell"
-import { AppErrorBoundary } from "@/components/error-boundary"
+import { AppErrorBoundary } from "@/core/error/error-boundary"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Overview } from "@/components/features/overview"
-import { WeeklyPlanFull } from "@/components/features/weekly-plan-full"
+import { Overview } from "@/features/overview/presentation/components/overview"
+import { WeeklyPlanFull } from "@/features/planner/presentation/components/weekly-plan-full"
 import { TodayPage } from "@/app/today/page"
-import { ChecklistMateri } from "@/components/features/checklist-materi"
-import { DeepLearningReview } from "@/components/features/deep-learning-review"
-import { TryoutTracker } from "@/components/features/tryout-tracker"
-import { StudyTimer } from "@/components/features/study-timer"
-import { JurnalPribadi } from "@/components/features/jurnal-pribadi"
-import { TrekinProfile } from "@/components/features/trekin-profile"
-import { Consultation } from "@/components/features/consultation"
+import { ChecklistMateri } from "@/features/checklist/presentation/components/checklist-materi"
+import { DeepLearningReview } from "@/features/checklist/presentation/components/deep-learning-review"
+import { TryoutTracker } from "@/features/tryout/presentation/components/tryout-tracker"
+import { StudyTimer } from "@/features/planner/presentation/components/study-timer"
+import { JurnalPribadi } from "@/features/journal/presentation/components/jurnal-pribadi"
+import { TrekinProfile } from "@/features/overview/presentation/components/trekin-profile"
+import { Consultation } from "@/features/campus/presentation/components/consultation"
 import {
   migrateLegacyHash,
   routeFromHash,
   subtesFromHash,
   type Route,
-} from "@/lib/routes"
-import { cn } from "@/lib/utils"
+} from "@/core/config/routes"
+import { cn } from "@/core/usecases/utils"
 
 const OVERVIEW_PATH = "/overview"
 

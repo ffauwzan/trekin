@@ -1,6 +1,6 @@
 "use client"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 
 type MarathonLoadingProps = {
   label?: string

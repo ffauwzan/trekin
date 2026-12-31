@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "node_modules/**",
     ".open-next/**",
     "trekin/node_modules/**",
+    "_archive/**",
   ]),
 ]);
 

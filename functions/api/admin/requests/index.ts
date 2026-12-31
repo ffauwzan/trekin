@@ -2,7 +2,7 @@ import {
   jsonResponse,
   requireAdmin,
 } from "../../../lib/admin"
-import type { AccessEnv, D1Database } from "../../../../src/lib/access-server"
+import type { AccessEnv, D1Database } from "../../../../src/core/network/access-server"
 
 type RequestRow = {
   id: string

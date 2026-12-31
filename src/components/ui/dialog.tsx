@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import { useEffect, useId, useRef } from "react"
 import { X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 import { Button } from "@/components/ui/button"
 
 type DialogProps = {

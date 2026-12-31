@@ -5,7 +5,7 @@ import {
   ACCESS_COOKIE_NAME,
   createSession,
   ensureInternalUser,
-} from "../../../src/lib/access-server"
+} from "../../../src/core/network/access-server"
 import { createTestDb } from "../../test-utils/db"
 
 const SECRET = "test-session-secret"

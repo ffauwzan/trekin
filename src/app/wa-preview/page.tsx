@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { AppLink } from "@/components/ui/app-link"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
-import { WaPreviewIsland } from "@/components/features/wa-preview-island"
+import { WaPreviewIsland } from "@/features/campus/presentation/components/wa-preview-island"
 
 export const metadata: Metadata = {
   title: "Uji komponen Web Awesome",

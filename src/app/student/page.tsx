@@ -1,15 +1,17 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 
 export default function StudentPage() {
+  const router = useRouter()
   const [loggingOut, setLoggingOut] = useState(false)
 
   const handleLogout = async () => {
     setLoggingOut(true)
     try {
       // Logout di-handle di sisi client (static export tidak ada server API route).
-      window.location.href = "/masuk"
+      router.push("/masuk")
     } catch {
       setLoggingOut(false)
     }

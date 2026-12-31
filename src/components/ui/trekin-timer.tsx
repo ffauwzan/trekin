@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Pause, Play, RefreshCw, Timer } from "lucide-react"
-import { cn } from "@/lib/utils"
-import type { SubtestCode } from "@/lib/constants"
+import { cn } from "@/core/usecases/utils"
+import type { SubtestCode } from "@/core/config/constants"
 import { TrekinToast } from "@/components/ui/trekin-toast"
 
 const DEFAULT_MINUTES = 25
@@ -17,7 +17,6 @@ type TrekinTimerProps = {
 
 export function TrekinTimer({
   defaultMinutes = DEFAULT_MINUTES,
-  subtest = null,
   onSessionComplete,
   className,
 }: TrekinTimerProps) {
@@ -28,9 +27,12 @@ export function TrekinTimer({
   const [sessionMinutes, setSessionMinutes] = useState(0)
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const initialMinutesRef = useRef(defaultMinutes)
+  const timeLeftRef = useRef(timeLeft)
+  const totalSeconds = defaultMinutes * 60
 
-  const totalSeconds = initialMinutesRef.current * 60
+  useEffect(() => {
+    timeLeftRef.current = timeLeft
+  }, [timeLeft])
 
   // Cleanup interval on unmount
   useEffect(() => {
@@ -41,21 +43,6 @@ export function TrekinTimer({
       }
     }
   }, [])
-
-  // Auto-stop when time reaches 0 and notify parent
-  useEffect(() => {
-    if (timeLeft <= 0 && isRunning) {
-      setIsRunning(false)
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
-      }
-      const completedMinutes = Math.round((totalSeconds - timeLeft) / 60)
-      setSessionMinutes(completedMinutes)
-      setToastOpen(true)
-      onSessionComplete?.(completedMinutes)
-    }
-  }, [timeLeft, isRunning, totalSeconds, onSessionComplete])
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60)
@@ -78,10 +65,10 @@ export function TrekinTimer({
       clearInterval(intervalRef.current)
       intervalRef.current = null
     }
-    setTimeLeft(initialMinutesRef.current * 60)
+    setTimeLeft(defaultMinutes * 60)
     setSessionMinutes(0)
     setToastOpen(false)
-  }, [])
+  }, [defaultMinutes])
 
   const handleToggle = useCallback(() => {
     if (timeLeft <= 0) {
@@ -97,9 +84,22 @@ export function TrekinTimer({
 
   // Tick the timer every second when running
   useEffect(() => {
-    if (!isRunning || timeLeft <= 0) return
+    if (!isRunning) return
 
     intervalRef.current = setInterval(() => {
+      if (timeLeftRef.current <= 1) {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current)
+          intervalRef.current = null
+        }
+        setTimeLeft(0)
+        setIsRunning(false)
+        const completedMinutes = Math.round(totalSeconds / 60)
+        setSessionMinutes(completedMinutes)
+        setToastOpen(true)
+        onSessionComplete?.(completedMinutes)
+        return
+      }
       setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1))
     }, 1000)
 
@@ -109,7 +109,7 @@ export function TrekinTimer({
         intervalRef.current = null
       }
     }
-  }, [isRunning, timeLeft])
+  }, [isRunning, totalSeconds, onSessionComplete])
 
   const dismissToast = () => {
     setToastOpen(false)

@@ -33,15 +33,15 @@ import {
   User,
   X,
 } from "lucide-react"
-import { STORAGE_KEYS } from "@/lib/constants"
-import { DEFAULT_TARGET_DATE } from "@/lib/types"
+import { STORAGE_KEYS } from "@/core/config/constants"
+import { DEFAULT_TARGET_DATE } from "@/core/types"
 import {
   isKnownHash,
   onboardingDestination,
   routeFromHash,
   safeNextPath,
   type Route,
-} from "@/lib/routes"
+} from "@/core/config/routes"
 
 // Varian berkas yang benar-benar ada di public/images/.
 // 2548 px dihilangkan: berkasnya tidak ada (hindari 404 / berkas terlalu besar).
@@ -62,16 +62,16 @@ import {
   DATE_KEY_MIN,
   cn,
   isDateWithin,
-} from "@/lib/utils"
+} from "@/core/usecases/utils"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TrekinMark } from "@/components/ui/trekin-mark"
 import { TiltCard } from "@/components/ui/tilt-card"
 import { SvgBurst } from "@/components/ui/svg-burst"
 import { RiveCompanion } from "@/components/illustrations/rive-companion"
-import { AboutSection } from "@/components/features/about-section"
+import { AboutSection } from "@/features/campus/presentation/components/about-section"
 import { TrekinFooter } from "@/components/layout/trekin-footer"
-import { runViewTransition } from "@/lib/view-transition"
+import { runViewTransition } from "@/core/config/view-transition"
 
 type OnboardingData = {
   name: string
@@ -230,7 +230,6 @@ export default function LandingPage() {
       completedFieldCount === 4 &&
       prevCompletedFieldsRef.current < 4
     ) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- memicu selebrasi sekali saat 4/4 field selesai diisi
       setBurstKey((current) => current + 1)
     }
     prevCompletedFieldsRef.current = completedFieldCount
@@ -467,16 +466,6 @@ export default function LandingPage() {
     const element = document.getElementById(`onboarding-${missing}`)
     element?.scrollIntoView({ block: "center", behavior: "smooth" })
     element?.focus({ preventScroll: true })
-  }
-
-  const handleHeaderAction = () => {
-    if (isCompleted) {
-      router.push(onboardingDestination(nextPath))
-      return
-    }
-    const el = document.getElementById("onboarding-name")
-    el?.scrollIntoView({ block: "center", behavior: "smooth" })
-    el?.focus({ preventScroll: true })
   }
 
   if (isEntering) {
@@ -1191,7 +1180,7 @@ export default function LandingPage() {
             Buka semua fitur persiapan SNBT
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base max-w-[480px] mx-auto">
-            Landing dan Today's Focus gratis untuk semua. Untuk materi 77
+            Landing dan Today&apos;s Focus gratis untuk semua. Untuk materi 77
             topik, tryout, deep learning, rencana, jurnal, dan konsultasi,
             ajukan akses ke admin.
           </p>

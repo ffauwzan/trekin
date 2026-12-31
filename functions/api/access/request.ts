@@ -2,7 +2,7 @@ import {
   generateOpaqueToken,
   type AccessEnv,
   type D1Database,
-} from "../../../src/lib/access-server"
+} from "../../../src/core/network/access-server"
 import {
   checkAccessRequestRateLimit,
   getClientIp,

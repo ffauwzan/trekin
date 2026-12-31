@@ -6,9 +6,9 @@ import {
   ADMIN_USER_ID,
   createSession,
   ensureInternalUser,
-} from "../src/lib/access-server"
+} from "../src/core/network/access-server"
 import { createTestDb } from "./test-utils/db"
-import type { D1Database } from "../src/lib/access-server"
+import type { D1Database } from "../src/core/network/access-server"
 
 const SECRET = "test-session-secret"
 

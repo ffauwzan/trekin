@@ -18,13 +18,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 import {
   DATA_EVENT,
   STORAGE_ERROR_EVENT,
-} from "@/lib/constants"
-import { clearLegacyStorage } from "@/lib/normalize"
-import type { Route } from "@/lib/routes"
+} from "@/core/config/constants"
+import { clearLegacyStorage } from "@/core/usecases/normalize"
+import type { Route } from "@/core/config/routes"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { TrekinMark } from "@/components/ui/trekin-mark"

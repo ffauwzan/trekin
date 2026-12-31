@@ -6,7 +6,7 @@ import {
   COLLAGE_CANVAS,
   COLLAGE_PTN_ITEMS,
   type CollagePtnItem,
-} from "@/lib/collage-ptn"
+} from "@/features/campus/data/datasources/collage-ptn"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Badge individual PTN

@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/core/usecases/utils"
 
 type FieldProps = {
   label: string
