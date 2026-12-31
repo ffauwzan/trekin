@@ -255,6 +255,7 @@ describe("normalizeTimerStats", () => {
       dailyMinutes: {},
       dailySessions: {},
       dailySubtesMinutes: {},
+      dailySubtesQuestions: {},
       lastActiveDate: null,
       lastSubtes: undefined,
       streak: 0,

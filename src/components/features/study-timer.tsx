@@ -43,6 +43,12 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog } from "@/components/ui/dialog"
 import { Field } from "@/components/ui/field"
+import {
+  QUESTION_LOG_MAX,
+  QUESTION_LOG_MIN,
+  QUESTION_QUICK_ADD,
+  logQuestionCount,
+} from "@/lib/question-milestones"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Progress } from "@/components/ui/progress"
@@ -154,6 +160,9 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
   const [selectionError, setSelectionError] = useState<string | null>(null)
   const [progressError, setProgressError] = useState<string | null>(null)
   const [planDraftError, setPlanDraftError] = useState<string | null>(null)
+  const [questionPromptSubtes, setQuestionPromptSubtes] = useState<string | null>(null)
+  const [questionPromptInput, setQuestionPromptInput] = useState("10")
+  const [questionPromptError, setQuestionPromptError] = useState<string | null>(null)
   const appliedSubtesRef = useRef<string | null>(null)
   const endAtRef = useRef<number | null>(null)
   const sessionHydratedRef = useRef(false)
@@ -406,7 +415,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
 
       const materialMessage =
         session.phase === "work"
-          ? (logWorkSession(), recordMaterialProgress())
+          ? (logWorkSession(), setQuestionPromptSubtes(activeSubtes), setQuestionPromptError(null), recordMaterialProgress())
           : null
 
       setAnnouncement(
@@ -418,6 +427,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
       )
     },
     [
+      activeSubtes,
       breakMin,
       exitFullscreenSafely,
       logWorkSession,
@@ -903,6 +913,85 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
               >
                 {announcement}
               </p>
+
+              {questionPromptSubtes && (
+                <div className="mt-3 w-full max-w-sm rounded-xl border border-border bg-surface p-3 text-left">
+                  <p className="text-xs font-semibold text-foreground">
+                    Catat jumlah soal sesi ini ({SUBTES.find((s) => s.id === questionPromptSubtes)?.singkat ?? questionPromptSubtes.toUpperCase()})
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Opsional — masuk ke milestone soal di halaman Profil.
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {QUESTION_QUICK_ADD.map((qty) => (
+                      <button
+                        key={qty}
+                        type="button"
+                        onClick={() => {
+                          const res = logQuestionCount(questionPromptSubtes, qty)
+                          if (res.ok) {
+                            const code = SUBTES.find((s) => s.id === questionPromptSubtes)?.singkat ?? questionPromptSubtes.toUpperCase()
+                            setAnnouncement(`+${qty} soal ${code} tercatat (total ${res.nextTotal ?? qty} soal).`)
+                            setQuestionPromptSubtes(null)
+                          } else {
+                            setQuestionPromptError(res.error ?? "Gagal mencatat soal.")
+                          }
+                        }}
+                        className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-3 font-mono text-xs font-semibold tabular-nums text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        +{qty}
+                      </button>
+                    ))}
+                  </div>
+                  <form
+                    className="mt-2 flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const res = logQuestionCount(questionPromptSubtes, questionPromptInput)
+                      if (res.ok) {
+                        const code = SUBTES.find((s) => s.id === questionPromptSubtes)?.singkat ?? questionPromptSubtes.toUpperCase()
+                        setAnnouncement(`+${res.entry?.count ?? 0} soal ${code} tercatat (total ${res.nextTotal ?? 0} soal).`)
+                        setQuestionPromptSubtes(null)
+                        setQuestionPromptError(null)
+                      } else {
+                        setQuestionPromptError(res.error ?? "Input tidak valid.")
+                      }
+                    }}
+                  >
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={QUESTION_LOG_MIN}
+                      max={QUESTION_LOG_MAX}
+                      value={questionPromptInput}
+                      onChange={(e) => setQuestionPromptInput(e.target.value)}
+                      aria-label="Jumlah soal sesi ini"
+                      className="min-h-11 w-20 rounded-md border border-input bg-background px-2.5 font-mono text-base tabular-nums text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-11 items-center rounded-md bg-primary-strong px-3.5 text-xs font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuestionPromptSubtes(null)
+                        setQuestionPromptError(null)
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-md px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Lewati
+                    </button>
+                  </form>
+                  {questionPromptError && (
+                    <p role="alert" className="mt-1.5 text-xs text-destructive-strong">
+                      {questionPromptError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="mt-4 w-full max-w-sm">
                 <Progress

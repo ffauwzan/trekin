@@ -2,11 +2,19 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
 } from "react"
 import Image, { type ImageLoaderProps } from "next/image"
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useTransform,
+} from "motion/react"
 import { AppLink } from "@/components/ui/app-link"
 import { useRouter } from "next/navigation"
 import {
@@ -58,8 +66,12 @@ import {
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TrekinMark } from "@/components/ui/trekin-mark"
+import { TiltCard } from "@/components/ui/tilt-card"
+import { SvgBurst } from "@/components/ui/svg-burst"
+import { RiveCompanion } from "@/components/illustrations/rive-companion"
 import { AboutSection } from "@/components/features/about-section"
 import { TrekinFooter } from "@/components/layout/trekin-footer"
+import { runViewTransition } from "@/lib/view-transition"
 
 type OnboardingData = {
   name: string
@@ -190,11 +202,39 @@ export default function LandingPage() {
   const [storageBlocked, setStorageBlocked] = useState(false)
   const [showMissingNotice, setShowMissingNotice] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
+  const [burstKey, setBurstKey] = useState(0)
+  const prevCompletedFieldsRef = useRef(0)
+  const fiturSectionRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress: fiturScrollProgress } = useScroll({
+    target: fiturSectionRef,
+    offset: ["start 78%", "end 55%"],
+  })
+  const fiturLineScaleY = useTransform(fiturScrollProgress, [0, 1], [0, 1])
   const isHydrated = useSyncExternalStore(
     subscribeToHydration,
     () => true,
     () => false
   )
+
+  const completedFieldCount = [
+    data.name,
+    data.campus,
+    data.major,
+    data.score,
+  ].filter((value) => value.trim() !== "").length
+
+  useEffect(() => {
+    if (
+      isHydrated &&
+      completedFieldCount === 4 &&
+      prevCompletedFieldsRef.current < 4
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- memicu selebrasi sekali saat 4/4 field selesai diisi
+      setBurstKey((current) => current + 1)
+    }
+    prevCompletedFieldsRef.current = completedFieldCount
+  }, [completedFieldCount, isHydrated])
 
   useEffect(() => {
     let destination: string | null = null
@@ -404,7 +444,10 @@ export default function LandingPage() {
       return
     }
 
-    router.push(onboardingDestination(nextPath))
+    setBurstKey((current) => current + 1)
+    runViewTransition(() => {
+      router.push(onboardingDestination(nextPath))
+    })
   }
 
   const focusFirstEmpty = () => {
@@ -446,6 +489,7 @@ export default function LandingPage() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       id="beranda"
       className="min-h-dvh overflow-x-hidden bg-[var(--color-landing)] font-sans text-foreground selection:bg-primary-soft"
@@ -527,34 +571,51 @@ export default function LandingPage() {
           </div>
 
           {/* Mobile dropdown menu: tampil di bawah 1024px */}
-          {mobileMenuOpen ? (
-            <nav
-              aria-label="Navigasi mobile"
-              className="mt-3 flex flex-col gap-1 rounded-2xl border border-border bg-card p-3 shadow-card lg:hidden"
-            >
-              {NAV_LINKS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-primary-soft hover:text-primary"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          ) : null}
+          <AnimatePresence>
+            {mobileMenuOpen ? (
+              <motion.nav
+                key="mobile-menu"
+                aria-label="Navigasi mobile"
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-3 flex flex-col gap-1 rounded-2xl border border-border bg-card p-3 shadow-card lg:hidden"
+              >
+                {NAV_LINKS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-primary-soft hover:text-primary"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </motion.nav>
+            ) : null}
+          </AnimatePresence>
         </header>
 
         {/* ── Konten hero: card form + teks ────────────────────────────────── */}
         <main className="relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-col">
             {/* ── Card form: mobile order-2, desktop order-1 ───────────────── */}
-            <section
+            <motion.section
               aria-label="Form target persiapan SNBT"
               className="order-2 mt-7 lg:order-1 lg:mt-0"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
             >
-              <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-card sm:p-6">
+              <TiltCard
+                maxTilt={3}
+                className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-card sm:p-6"
+              >
+                <SvgBurst
+                  burstKey={burstKey}
+                  className="pointer-events-none absolute -top-2 right-12 z-30 size-32 overflow-visible"
+                />
                 {storageBlocked ? (
                   <div
                     role="alert"
@@ -592,11 +653,28 @@ export default function LandingPage() {
                   </div>
                 ) : null}
 
-                <h2 className="mb-4 text-sm font-bold text-foreground sm:text-base">
-                  {data.name.trim()
-                    ? `Hai, ${data.name.trim()}! Isi data untuk memulai:`
-                    : "Hai, Pejuang PTN! Isi data untuk memulai:"}
-                </h2>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-bold text-foreground sm:text-base">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={data.name.trim() ? "named" : "default"}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="inline-block"
+                      >
+                        {data.name.trim()
+                          ? `Hai, ${data.name.trim()}! Isi data untuk memulai:`
+                          : "Hai, Pejuang PTN! Isi data untuk memulai:"}
+                      </motion.span>
+                    </AnimatePresence>
+                  </h2>
+                  <RiveCompanion
+                    completedSteps={completedFieldCount}
+                    totalSteps={4}
+                  />
+                </div>
 
                 <form onSubmit={handleGoToDashboard} noValidate>
                   <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.15fr_1.2fr_0.95fr] lg:items-start lg:gap-3">
@@ -887,11 +965,16 @@ export default function LandingPage() {
                     </p>
                   </div>
                 </form>
-              </div>
-            </section>
+              </TiltCard>
+            </motion.section>
 
             {/* ── Teks hero: mobile order-1, desktop di bawah card ──────────── */}
-            <div className="order-1 max-w-lg lg:order-2 lg:mt-10">
+            <motion.div
+              className="order-1 max-w-lg lg:order-2 lg:mt-10"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            >
               <h1 className="text-[32px] font-extrabold leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-[46px]">
                 Persiapan SNBT{" "}
                 <span className="lg:block">
@@ -913,7 +996,7 @@ export default function LandingPage() {
                   aria-hidden="true"
                 />
               </a>
-            </div>
+            </motion.div>
           </div>
         </main>
 
@@ -963,29 +1046,50 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Kolom Kanan: Daftar Langkah Tanpa Kotak (Alur Vertikal) */}
-          <div className="lg:col-span-7">
-            <ol className="space-y-2">
+          {/* Kolom Kanan: Daftar Langkah Tanpa Kotak (Alur Vertikal dengan Scroll Progress) */}
+          <div ref={fiturSectionRef} className="relative lg:col-span-7">
+            <div
+              aria-hidden="true"
+              className="absolute bottom-8 left-[19px] top-5 w-[2px] overflow-hidden rounded-full bg-border"
+            >
+              <motion.div
+                style={{ scaleY: fiturLineScaleY, transformOrigin: "top" }}
+                className="size-full bg-primary"
+              />
+            </div>
+            <ol className="relative space-y-2">
               {FEATURES.map((feature, index) => {
                 const Icon = feature.icon
                 const isLast = index === FEATURES.length - 1
 
                 return (
-                  <li key={feature.title} className="group relative flex gap-4">
-                    {/* Kolom Ikon + Garis Penghubung */}
+                  <motion.li
+                    key={feature.title}
+                    className="group relative flex gap-4"
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{
+                      duration: 0.34,
+                      delay: index * 0.06,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
                     <div className="flex flex-col items-center">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary-soft text-primary transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                      <motion.div
+                        whileInView={{ scale: [0.9, 1.06, 1] }}
+                        viewport={{ once: true, amount: 0.4 }}
+                        transition={{
+                          duration: 0.36,
+                          delay: index * 0.06 + 0.08,
+                          ease: [0.34, 1.56, 0.64, 1],
+                        }}
+                        className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary-soft text-primary transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                      >
                         <Icon className="size-5" aria-hidden="true" />
-                      </div>
-                      {!isLast && (
-                        <div
-                          aria-hidden="true"
-                          className="my-1.5 h-full w-px bg-border transition-colors group-hover:bg-primary/40"
-                        />
-                      )}
+                      </motion.div>
                     </div>
 
-                    {/* Kolom Teks: Judul sejajar ikon + Deskripsi di bawahnya */}
                     <div className={cn("pt-1.5", !isLast && "pb-7")}>
                       <h3 className="text-base font-bold leading-snug text-foreground sm:text-lg">
                         {feature.title}
@@ -994,7 +1098,7 @@ export default function LandingPage() {
                         {feature.description}
                       </p>
                     </div>
-                  </li>
+                  </motion.li>
                 )
               })}
             </ol>
@@ -1024,22 +1128,45 @@ export default function LandingPage() {
             Pertanyaan yang Sering Diajukan
           </h2>
           <div className="mt-4 divide-y divide-border">
-            {FAQS.map((item) => (
-              <details key={item.q} className="group py-1 first:pt-0 last:pb-0">
-                <summary className="flex min-h-12 list-none items-center justify-between gap-4 py-3 text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base">
-                  <span>{item.q}</span>
-                  <span
-                    aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-lg leading-none text-muted-foreground transition-transform duration-150 group-open:rotate-45"
+            {FAQS.map((item, index) => {
+              const isOpen = openFaqIndex === index
+              return (
+                <div key={item.q} className="py-1 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+                    className="flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base"
                   >
-                    +
-                  </span>
-                </summary>
-                <p className="pb-4 pr-10 text-sm leading-relaxed text-muted-foreground">
-                  {item.a}
-                </p>
-              </details>
-            ))}
+                    <span>{item.q}</span>
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ rotate: isOpen ? 45 : 0 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-lg leading-none text-muted-foreground"
+                    >
+                      +
+                    </motion.span>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen ? (
+                      <motion.div
+                        key="answer"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-4 pr-10 text-sm leading-relaxed text-muted-foreground">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -1050,7 +1177,10 @@ export default function LandingPage() {
         aria-labelledby="akses-penuh-heading"
         className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20"
       >
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8 text-center">
+        <TiltCard
+          maxTilt={4}
+          className="rounded-2xl border border-border bg-card p-6 text-center shadow-card sm:p-8"
+        >
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             Akses Penuh
           </p>
@@ -1079,10 +1209,11 @@ export default function LandingPage() {
               Sudah punya kunci? Masuk
             </AppLink>
           </div>
-        </div>
+        </TiltCard>
       </section>
 
       <TrekinFooter />
     </div>
+    </MotionConfig>
   )
 }

@@ -9,13 +9,17 @@
 import { SUBTES, type Subtes } from "@/lib/constants"
 import { getChecklistItemStatus } from "@/lib/spaced-repetition"
 import { localDateKey } from "@/lib/utils"
-import type { ChecklistState, TimerStats, TryoutState } from "@/lib/types"
+import type { ChecklistState, QuestionLogEntry, TimerStats, TryoutState } from "@/lib/types"
 import {
   MILESTONE_THEME,
   SUBTEST_BADGE_THEME,
   formatIdNumber,
   type MilestoneCategory,
 } from "@/lib/milestone-theme"
+import {
+  computeSubtestQuestionProgress,
+  type SubtestQuestionProgress,
+} from "@/lib/question-milestones"
 
 const XP_PER_MINUTE = 1
 const XP_PER_SESSION = 5
@@ -70,6 +74,10 @@ export type ProfileStats = {
   nextLevelXp: number
   focusMinutesTotal: number
   totalSessions: number
+  totalQuestions: number
+  questionBonusXp: number
+  questionProgress: SubtestQuestionProgress[]
+  lastQuestionLog: QuestionLogEntry | null
   pahamCount: number
   streak: number
   unlockedSubtests: number
@@ -152,6 +160,7 @@ export function computeProfileStats({
   const dailyMinutes = timer.dailyMinutes ?? {}
   const dailySessions = timer.dailySessions ?? {}
   const dailySubtesMinutes = timer.dailySubtesMinutes ?? {}
+  const dailySubtesQuestions = timer.dailySubtesQuestions ?? {}
   const streak = timer.streak ?? 0
 
   const focusMinutesTotal = Object.values(dailyMinutes).reduce(
@@ -166,11 +175,30 @@ export function computeProfileStats({
   const totalMateriItems = SUBTES.reduce((sum, s) => sum + s.items.length, 0)
   const tryoutCount = (tryout.entries ?? []).length
 
+  const questionProgress: SubtestQuestionProgress[] = SUBTES.map((subtes) =>
+    computeSubtestQuestionProgress(
+      subtes.id,
+      subtes.singkat,
+      subtes.nama,
+      dailySubtesQuestions,
+      dailySubtesMinutes
+    )
+  )
+  const totalQuestions = questionProgress.reduce(
+    (sum, item) => sum + item.totalQuestions,
+    0
+  )
+  const questionBonusXp = questionProgress.reduce(
+    (sum, item) => sum + item.bonusXp,
+    0
+  )
+
   const xp =
     focusMinutesTotal * XP_PER_MINUTE +
     totalSessions * XP_PER_SESSION +
     totalPaham * XP_PER_MATERI +
-    tryoutCount * XP_PER_TRYOUT
+    tryoutCount * XP_PER_TRYOUT +
+    questionBonusXp
   const level = Math.floor(xp / XP_PER_LEVEL) + 1
   const nextLevelXp = level * XP_PER_LEVEL
 
@@ -469,6 +497,10 @@ export function computeProfileStats({
     nextLevelXp,
     focusMinutesTotal,
     totalSessions,
+    totalQuestions,
+    questionBonusXp,
+    questionProgress,
+    lastQuestionLog: timer.lastQuestionLog ?? null,
     pahamCount: totalPaham,
     streak,
     unlockedSubtests,

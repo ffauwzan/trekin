@@ -49,10 +49,20 @@ export type TryoutState = {
   sessions: TryoutSession[]
 }
 
+export type QuestionLogEntry = {
+  date: string
+  subtesId: string
+  count: number
+  timestamp: number
+}
+
 export type TimerStats = {
   dailyMinutes: Record<string, number>
   dailySessions: Record<string, number>
   dailySubtesMinutes?: Record<string, Record<string, number>>
+  dailySubtesQuestions?: Record<string, Record<string, number>>
+  celebratedQuestionMilestones?: string[]
+  lastQuestionLog?: QuestionLogEntry | null
   lastSubtes?: string
   streak: number
   lastActiveDate: string | null

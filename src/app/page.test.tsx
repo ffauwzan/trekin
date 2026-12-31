@@ -46,6 +46,17 @@ beforeEach(() => {
   router.replace.mockClear()
   fetchMock.mockClear()
   vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return []
+      }
+    }
+  )
 })
 
 afterEach(() => {

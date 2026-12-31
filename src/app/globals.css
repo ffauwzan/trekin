@@ -346,3 +346,55 @@ html.dark {
   background-color: var(--input);
   border-radius: 9999px;
 }
+
+/* ── CSS 3D Tilt sheen (aktif hanya pada pointer hover) ─────────────────── */
+.tilt-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  opacity: var(--tilt-opacity, 0);
+  transition: opacity 220ms ease-out;
+  background: radial-gradient(
+    420px circle at var(--tilt-x, 50%) var(--tilt-y, 50%),
+    rgb(4 120 87 / 0.08),
+    transparent 65%
+  );
+}
+
+html.dark .tilt-card-sheen::after {
+  background: radial-gradient(
+    420px circle at var(--tilt-x, 50%) var(--tilt-y, 50%),
+    rgb(74 222 128 / 0.1),
+    transparent 65%
+  );
+}
+
+/* ── View Transitions API (pindah rute & light <-> dark circular reveal) ── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card-sheen::after {
+    display: none;
+  }
+}

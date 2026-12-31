@@ -454,6 +454,25 @@ function normalizeSubtesMinutes(
   return result
 }
 
+function normalizeLastQuestionLog(value: unknown): TimerStats["lastQuestionLog"] {
+  if (!isRecord(value)) return undefined
+  if (!isDateKey(value.date)) return undefined
+  if (typeof value.subtesId !== "string" || !VALID_SUBTES_IDS.has(value.subtesId)) {
+    return undefined
+  }
+  const count = finiteNumber(value.count)
+  const timestamp = finiteNumber(value.timestamp)
+  if (count === null || count <= 0 || timestamp === null || timestamp <= 0) {
+    return undefined
+  }
+  return {
+    date: value.date,
+    subtesId: value.subtesId,
+    count: Math.round(count),
+    timestamp: Math.round(timestamp),
+  }
+}
+
 export function normalizeTimerStats(value: unknown): TimerStats {
   const raw = isRecord(value) ? value : {}
   const streak = finiteNumber(raw.streak)
@@ -461,11 +480,21 @@ export function normalizeTimerStats(value: unknown): TimerStats {
     typeof raw.lastSubtes === "string" && VALID_SUBTES_IDS.has(raw.lastSubtes)
       ? raw.lastSubtes
       : undefined
+  const celebratedQuestionMilestones = normalizeStringList(
+    raw.celebratedQuestionMilestones
+  )
 
   return {
     dailyMinutes: normalizeDateCounts(raw.dailyMinutes),
     dailySessions: normalizeDateCounts(raw.dailySessions),
     dailySubtesMinutes: normalizeSubtesMinutes(raw.dailySubtesMinutes),
+    dailySubtesQuestions: normalizeSubtesMinutes(raw.dailySubtesQuestions),
+    ...(celebratedQuestionMilestones.length > 0
+      ? { celebratedQuestionMilestones }
+      : {}),
+    ...(normalizeLastQuestionLog(raw.lastQuestionLog)
+      ? { lastQuestionLog: normalizeLastQuestionLog(raw.lastQuestionLog) }
+      : {}),
     lastSubtes,
     streak: streak !== null && streak > 0 ? Math.round(streak) : 0,
     lastActiveDate: isDateKey(raw.lastActiveDate)

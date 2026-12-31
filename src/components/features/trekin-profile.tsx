@@ -36,6 +36,7 @@ import { addFocusSession, readDashboardData } from "@/lib/dashboard-data"
 import { TrekinTimer } from "@/components/ui/trekin-timer"
 import { exportAllData } from "@/lib/export-data"
 import { ExportReminderPopup } from "@/components/features/export-reminder"
+import { QuestionMilestoneSection } from "@/components/features/question-milestone-section"
 
 
 const ONBOARDING_STORAGE_KEY = "trekin_onboarding"
@@ -289,6 +290,9 @@ export function TrekinProfile() {
     xp,
     nextLevelXp,
     focusMinutesTotal,
+    totalQuestions,
+    questionProgress,
+    lastQuestionLog,
     streak,
     subtests,
     milestones,
@@ -629,6 +633,21 @@ export function TrekinProfile() {
           )}
         </div>
       </section>
+
+      <QuestionMilestoneSection
+        questionProgress={questionProgress}
+        totalQuestions={totalQuestions}
+        lastQuestionLog={lastQuestionLog}
+        streak={streak}
+        userName={profileName}
+        campus={profileTarget.university}
+        major={profileTarget.major}
+        onToast={(title, description) => {
+          setToastOpen(true)
+          setToastTitle(title)
+          setToastDescription(description)
+        }}
+      />
 
       <section
         aria-labelledby="misi-heading"

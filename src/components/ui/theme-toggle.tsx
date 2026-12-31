@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, type MouseEvent } from "react"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { applyThemeClass, resolveTheme, setStoredTheme } from "@/lib/theme"
+import { runThemeViewTransition } from "@/lib/view-transition"
 
 type Mode = "light" | "dark"
 
@@ -36,12 +37,21 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
     applyThemeClass(dark)
   }, [mode])
 
-  const toggle = useCallback(() => {
-    setMode((previous) => {
-      const next: Mode = previous === "dark" ? "light" : "dark"
-      setStoredTheme(next)
-      return next
-    })
+  const toggle = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const origin = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    }
+
+    runThemeViewTransition(() => {
+      setMode((previous) => {
+        const next: Mode = previous === "dark" ? "light" : "dark"
+        setStoredTheme(next)
+        applyThemeClass(next === "dark")
+        return next
+      })
+    }, origin)
   }, [])
 
   function cn(arg0: string, className: string | undefined): string | undefined {
