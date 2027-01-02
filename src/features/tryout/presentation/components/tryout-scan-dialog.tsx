@@ -19,6 +19,14 @@ import {
   X,
 } from "lucide-react"
 import { SUBTES, type SubtestCode } from "@/core/config/constants"
+import { fetchJson } from "@/core/usecases/fetch-json"
+import {
+  SESSION_CACHE_KEYS,
+  readSessionCache,
+  writeSessionCache,
+} from "@/core/usecases/session-cache"
+
+const SCAN_QUOTA_TTL_MS = 30_000
 import { createId } from "@/core/usecases/id"
 import { type TryoutEntry, type TryoutState } from "@/core/types"
 import { round1 } from "@/features/tryout/domain/usecases/tryout-evaluation"
@@ -192,30 +200,52 @@ export function TryoutScanDialog({
     setReviewErrors({})
   }, [])
 
-  const fetchQuota = useCallback(async () => {
-    setQuotaLoading(true)
+  const fetchQuota = useCallback(async (force = false) => {
     setQuotaError(null)
-    try {
-      const response = await fetch("/api/tryout/scan", { method: "GET" })
-      const payload = (await response.json().catch(() => null)) as
-        | (ScanQuota & { error?: string })
-        | null
-      if (!response.ok || !payload || typeof payload.remainingToday !== "number") {
-        setQuota(null)
-        setQuotaError(payload?.error ?? "Kuota scan belum bisa dimuat.")
+    if (!force) {
+      const cached = readSessionCache<ScanQuota>(
+        SESSION_CACHE_KEYS.tryoutScanQuota
+      )
+      if (cached) {
+        setQuota(cached)
+        setQuotaLoading(false)
         return
       }
-      setQuota({
-        limit: payload.limit ?? DEFAULT_DAILY_LIMIT,
-        usedToday: payload.usedToday ?? 0,
-        remainingToday: payload.remainingToday,
-      })
-    } catch {
-      setQuota(null)
-      setQuotaError("Tidak bisa memeriksa sisa kuota scan.")
-    } finally {
-      setQuotaLoading(false)
     }
+
+    setQuotaLoading(true)
+    const result = await fetchJson<ScanQuota>("/api/tryout/scan", {
+      method: "GET",
+    })
+    if (!result.ok) {
+      setQuota(null)
+      setQuotaError(
+        result.status === 0
+          ? "Tidak bisa memeriksa sisa kuota scan."
+          : (result.error ?? "Kuota scan belum bisa dimuat.")
+      )
+      setQuotaLoading(false)
+      return
+    }
+    const payload = result.data
+    if (!payload || typeof payload.remainingToday !== "number") {
+      setQuota(null)
+      setQuotaError("Kuota scan belum bisa dimuat.")
+      setQuotaLoading(false)
+      return
+    }
+    const nextQuota: ScanQuota = {
+      limit: payload.limit ?? DEFAULT_DAILY_LIMIT,
+      usedToday: payload.usedToday ?? 0,
+      remainingToday: payload.remainingToday,
+    }
+    setQuota(nextQuota)
+    writeSessionCache(
+      SESSION_CACHE_KEYS.tryoutScanQuota,
+      nextQuota,
+      SCAN_QUOTA_TTL_MS
+    )
+    setQuotaLoading(false)
   }, [])
 
   useEffect(() => {
@@ -326,7 +356,7 @@ export function TryoutScanDialog({
     setErrorMessage(null)
     setScanning(true)
     try {
-      const response = await fetch("/api/tryout/scan", {
+      const result = await fetchJson<{ data?: ScanApiData; remainingToday?: number }>("/api/tryout/scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -337,25 +367,38 @@ export function TryoutScanDialog({
         }),
       })
 
-      const payload = (await response.json().catch(() => null)) as {
-        data?: ScanApiData
-        remainingToday?: number
-        error?: string
-      } | null
-
-      if (typeof payload?.remainingToday === "number") {
-        setQuota((prev) => ({
-          limit: prev?.limit ?? DEFAULT_DAILY_LIMIT,
-          usedToday:
-            (prev?.limit ?? DEFAULT_DAILY_LIMIT) - payload.remainingToday!,
-          remainingToday: payload.remainingToday!,
-        }))
+      if (!result.ok) {
+        if (result.status === 429) {
+          void fetchQuota(true)
+        }
+        setErrorMessage(
+          result.error ??
+            "Gagal membaca gambar hasil tryout. Coba ulangi dengan gambar yang lebih jelas."
+        )
+        return
       }
 
-      if (!response.ok || !payload?.data) {
+      const payload = result.data
+      if (typeof payload?.remainingToday === "number") {
+        setQuota((prev) => {
+          const limit = prev?.limit ?? DEFAULT_DAILY_LIMIT
+          const nextQuota: ScanQuota = {
+            limit,
+            usedToday: limit - payload.remainingToday!,
+            remainingToday: payload.remainingToday!,
+          }
+          writeSessionCache(
+            SESSION_CACHE_KEYS.tryoutScanQuota,
+            nextQuota,
+            SCAN_QUOTA_TTL_MS
+          )
+          return nextQuota
+        })
+      }
+
+      if (!payload?.data) {
         setErrorMessage(
-          payload?.error ??
-            "Gagal membaca gambar hasil tryout. Coba ulangi dengan gambar yang lebih jelas."
+          "Gagal membaca gambar hasil tryout. Coba ulangi dengan gambar yang lebih jelas."
         )
         return
       }

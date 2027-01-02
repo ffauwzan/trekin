@@ -8,13 +8,12 @@ import {
   getClientIp,
   recordAccessRequest,
 } from "../../lib/rate-limit"
+import { parseJsonObject, validateAccessRequestInput } from "../../lib/validation"
 
 type PagesContext = {
   request: Request
   env: AccessEnv & { DB?: D1Database }
 }
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function json(
   body: unknown,
@@ -59,33 +58,13 @@ export const onRequestPost = async (
     )
   }
 
-  let body: unknown
-  try {
-    body = await context.request.json()
-  } catch {
-    return json({ error: "Permintaan tidak valid." }, 400)
-  }
+  const parsed = await parseJsonObject(context.request)
+  if (!parsed.ok) return json({ error: parsed.error }, 400)
 
-  const payload = (body ?? {}) as {
-    name?: unknown
-    email?: unknown
-    school?: unknown
-  }
-  const name = typeof payload.name === "string" ? payload.name.trim() : ""
-  const email =
-    typeof payload.email === "string" ? payload.email.trim().toLowerCase() : ""
-  const school =
-    typeof payload.school === "string" ? payload.school.trim() : ""
+  const validated = validateAccessRequestInput(parsed.data)
+  if (!validated.ok) return json({ error: validated.error }, 400)
 
-  if (name.length < 2 || name.length > 120) {
-    return json({ error: "Nama wajib diisi (2–120 karakter)." }, 400)
-  }
-  if (email.length > 200 || !EMAIL_PATTERN.test(email)) {
-    return json({ error: "Email tidak valid." }, 400)
-  }
-  if (school.length > 160) {
-    return json({ error: "Nama sekolah maksimal 160 karakter." }, 400)
-  }
+  const { name, email, school } = validated.data
 
   try {
     const approved = await DB.prepare(

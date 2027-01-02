@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 import { AppLink } from "@/components/ui/app-link"
 import { safeNextPath } from "@/core/config/routes"
+import { fetchJson } from "@/core/usecases/fetch-json"
 
 type VerifyResponse = {
   ok?: boolean
@@ -28,19 +29,16 @@ export default function MasukPage() {
     setLoading(true)
 
     try {
-      const response = await fetch("/api/access/verify", {
+      const result = await fetchJson<VerifyResponse>("/api/access/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key }),
       })
-      const body = (await response.json().catch(() => null)) as
-        | VerifyResponse
-        | null
 
-      if (!response.ok) {
+      if (!result.ok) {
         setError(
-          body?.error ??
-            (response.status === 401
+          result.error ??
+            (result.status === 401
               ? "Kunci tidak valid."
               : "Tidak bisa memeriksa kunci. Coba lagi.")
         )
@@ -51,9 +49,7 @@ export default function MasukPage() {
         new URLSearchParams(window.location.search).get("next")
       )
       window.location.href =
-        next ?? (body?.role === "admin" ? "/admin" : "/overview#today")
-    } catch {
-      setError("Tidak bisa memeriksa kunci. Coba lagi.")
+        next ?? (result.data?.role === "admin" ? "/admin" : "/overview#today")
     } finally {
       setLoading(false)
     }

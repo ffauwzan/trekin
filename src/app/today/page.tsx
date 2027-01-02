@@ -16,6 +16,10 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { EmptyState } from "@/components/ui/empty-state"
+import {
+  RoadmapStageCard,
+  type RoadmapItemTone,
+} from "@/components/ui/roadmap-stage-card"
 import { STORAGE_KEYS, SUBTES } from "@/core/config/constants"
 import {
   DEFAULT_ERRORS,
@@ -335,21 +339,7 @@ export function TodayPage() {
       {/* ================================================================
          SECTION B – TODAY'S LEARNING MISSION
          ================================================================ */}
-      <section aria-label="Misi belajar hari ini">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-foreground">
-            Fokus Hari Ini
-          </h2>
-          {missions.length > 0 && (
-            <a
-              href="#rencana"
-              className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Lihat jadwal lengkap <ArrowRight className="size-3.5 ml-1" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-
+      <section aria-labelledby="fokus-hari-ini-heading">
         {missions.length === 0 ? (
           <EmptyState
             title="Belum ada rekomendasi misi."
@@ -357,80 +347,138 @@ export function TodayPage() {
               "Susun rencana belajar terlebih dahulu di Rencana Belajar, sehingga Trekin dapat menampilkan misi harian untukmu."
             }
             action={
-              <Button onClick={() => { window.location.hash = "#rencana" }}>
+              <Button
+                className="min-h-12"
+                onClick={() => {
+                  window.location.hash = "#rencana"
+                }}
+              >
                 Buka Rencana Belajar
               </Button>
             }
           />
         ) : (
-          <ul className="mt-3 space-y-2">
-            {missions.map((mission) => {
-              const Icon = statusIcon(mission.status)
-              return (
-                <li
-                  key={mission.id}
-                  className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4"
-                >
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-full",
-                        mission.status === "paham"
-                          ? "bg-success-soft text-success-strong"
-                          : mission.status === "dipelajari"
-                            ? "bg-primary-soft text-primary"
-                            : "bg-background text-muted-foreground"
-                      )}
-                    >
-                      <Icon aria-hidden="true" className="size-4" />
-                    </span>
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {mission.duration}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">
-                      {mission.nama}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground truncate" title={mission.material}>
-                      {mission.material}
-                    </p>
-                    <p className="mt-1 text-xs font-medium">
-                      <span className={cn("font-semibold", mission.status === "paham" ? "text-success-strong" : mission.status === "dipelajari" ? "text-primary" : "text-muted-foreground")}>
-                        {statusLabel(mission.status)}
-                      </span>
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() =>
-                      startMission(mission.id, mission.material, mission.itemIndex)
-                    }
-                    className="min-h-[44px] text-sm"
+          (() => {
+            const completedMissions = missions.filter(
+              (m) => m.status === "paham"
+            ).length
+            const remainingMissions = missions.length - completedMissions
+            const totalMinutes = missions.length * 25
+
+            return (
+              <RoadmapStageCard
+                headingId="fokus-hari-ini-heading"
+                stageLabel="Fokus Hari Ini"
+                title="Prioritas Belajar"
+                description="Kerjakan berurutan dari prioritas tertinggi berdasarkan hasil evaluasi terakhir."
+                headerAction={
+                  <a
+                    href="#rencana"
+                    className="inline-flex min-h-12 items-center justify-center rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-semibold transition-colors hover:border-border-strong hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Mulai belajar
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
+                    Jadwal lengkap{" "}
+                    <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+                  </a>
+                }
+                items={missions.map((mission) => {
+                  const Icon = statusIcon(mission.status)
+                  const tone: RoadmapItemTone =
+                    mission.status === "paham"
+                      ? "success"
+                      : mission.status === "dipelajari"
+                        ? "primary"
+                        : "muted"
+                  return {
+                    id: mission.id,
+                    title: mission.nama,
+                    subtitle: mission.material,
+                    tone,
+                    meta: (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 font-semibold",
+                            mission.status === "paham"
+                              ? "text-success-strong"
+                              : mission.status === "dipelajari"
+                                ? "text-primary"
+                                : "text-muted-foreground"
+                          )}
+                        >
+                          <Icon aria-hidden="true" className="size-3.5" />
+                          {statusLabel(mission.status)}
+                        </span>
+                        <span className="text-muted-foreground" aria-hidden="true">
+                          •
+                        </span>
+                        <span className="font-mono tabular-nums text-muted-foreground">
+                          {mission.duration}
+                        </span>
+                      </div>
+                    ),
+                    action: (
+                      <Button
+                        onClick={() =>
+                          startMission(
+                            mission.id,
+                            mission.material,
+                            mission.itemIndex
+                          )
+                        }
+                        className="min-h-12 w-full text-sm sm:w-auto"
+                      >
+                        Mulai belajar
+                      </Button>
+                    ),
+                  }
+                })}
+                highlight={{
+                  label: "Ringkasan Sesi",
+                  title:
+                    remainingMissions === 0
+                      ? "Semua prioritas hari ini selesai"
+                      : `${remainingMissions} misi tersisa · estimasi ${totalMinutes} menit`,
+                  description:
+                    remainingMissions === 0
+                      ? "Lanjutkan review terjadwal atau catat hasil tryout berikutnya."
+                      : "Jalankan timer fokus agar setiap sesi tercatat otomatis.",
+                  action: (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-primary">
+                      {remainingMissions === 0 ? "Buka jadwal" : "Buka timer"}{" "}
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </span>
+                  ),
+                  onClick: () => {
+                    window.location.hash =
+                      remainingMissions === 0 ? "#rencana" : "#deep-learning"
+                  },
+                }}
+                progress={{
+                  current: completedMissions,
+                  total: missions.length,
+                  label: `Progres prioritas belajar: ${completedMissions} dari ${missions.length} selesai`,
+                }}
+              />
+            )
+          })()
         )}
       </section>
 
       {/* ================================================================
-         SECTION C – DAILY PROGRESS
+         SECTION C – DAILY SCHEDULE PROGRESS (terpisah dari prioritas)
          ================================================================ */}
-      <section aria-label="Progres harian">
+      <section aria-label="Progres jadwal harian">
         <Card className="p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-foreground">
-                {completed} dari {totalMissions} misi selesai
+                Jadwal hari ini: {completed} dari {totalMissions} tugas selesai
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Progres harian berdasarkan aktivitas aktual hari ini.
+                Dihitung dari daftar rencana belajar tanggal hari ini.
               </p>
             </div>
-            <Progress value={progressPct} label="Progres misi harian" />
+            <Progress value={progressPct} label="Progres jadwal harian" />
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
             {progressMessage}

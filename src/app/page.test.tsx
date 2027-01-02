@@ -42,6 +42,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   router.push.mockClear()
   router.replace.mockClear()
   fetchMock.mockClear()
@@ -62,6 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })
 

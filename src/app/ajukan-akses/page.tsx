@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { AppLink } from "@/components/ui/app-link"
+import { fetchJson } from "@/core/usecases/fetch-json"
 
 const WHATSAPP_ADMIN = "62881080558047"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -35,7 +36,7 @@ export default function AjukanAksesPage() {
     setSending(true)
 
     try {
-      const response = await fetch("/api/access/request", {
+      const result = await fetchJson<{ ok?: boolean }>("/api/access/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,13 +45,13 @@ export default function AjukanAksesPage() {
           school: trimmedSchool,
         }),
       })
-      const body = (await response.json().catch(() => null)) as {
-        ok?: boolean
-        error?: string
-      } | null
-      if (!response.ok) {
+
+      if (!result.ok) {
         setError(
-          body?.error ?? "Tidak bisa mengirim permintaan. Coba lagi."
+          result.error ??
+            (result.status === 0
+              ? "Tidak bisa mengirim permintaan. Periksa koneksi lalu coba lagi."
+              : "Tidak bisa mengirim permintaan. Coba lagi.")
         )
         return
       }
@@ -59,10 +60,6 @@ export default function AjukanAksesPage() {
         `Halo Admin Trekin,\n\nSaya ingin mengajukan akses ke fitur Trekin.\n\nNama: ${trimmedName}\nEmail: ${trimmedEmail}\nSekolah / Bimbel: ${trimmedSchool || "-"}\n\nMohon kirimkan kunci akses.\n\nTerima kasih.`
       )
       setWaUrl(`https://wa.me/${WHATSAPP_ADMIN}?text=${message}`)
-    } catch {
-      setError(
-        "Tidak bisa mengirim permintaan. Periksa koneksi lalu coba lagi."
-      )
     } finally {
       setSending(false)
     }

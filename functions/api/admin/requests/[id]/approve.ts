@@ -4,6 +4,7 @@ import {
   jsonResponse,
   requireAdmin,
 } from "../../../../lib/admin"
+import { validateParamId } from "../../../../lib/validation"
 import type {
   AccessEnv,
   D1Database,
@@ -30,6 +31,8 @@ export const onRequestPost = async (
   const { db, session } = auth
 
   const requestId = context.params.id
+  const idValidation = validateParamId(requestId, "ID permintaan")
+  if (!idValidation.ok) return jsonResponse({ error: idValidation.error }, 400)
   const accessRequest = await db
     .prepare(
       "SELECT id, name, email, status FROM access_requests WHERE id = ?"

@@ -4,6 +4,7 @@ import {
   jsonResponse,
   requireAdmin,
 } from "../../../../lib/admin"
+import { validateParamId } from "../../../../lib/validation"
 import type {
   AccessEnv,
   D1Database,
@@ -29,11 +30,14 @@ export const onRequestPost = async (
   if (auth instanceof Response) return auth
   const { db, session } = auth
 
+  const keyId = context.params.id
+  const idValidation = validateParamId(keyId, "ID kunci")
+  if (!idValidation.ok) return jsonResponse({ error: idValidation.error }, 400)
   const key = await db
     .prepare(
       "SELECT id, user_id, request_id, revoked_at FROM access_keys WHERE id = ?"
     )
-    .bind(context.params.id)
+    .bind(keyId)
     .first<KeyRow>()
   if (!key) return jsonResponse({ error: "Kunci tidak ditemukan." }, 404)
   if (!key.revoked_at) {

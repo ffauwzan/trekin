@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { fetchJson } from "@/core/usecases/fetch-json"
+import {
+  SESSION_CACHE_KEYS,
+  removeSessionCache,
+} from "@/core/usecases/session-cache"
 
 type AccessRequest = {
   id: string
@@ -118,43 +123,54 @@ export default function AdminPage() {
   const [newKey, setNewKey] = useState<NewKey | null>(null)
   const [copied, setCopied] = useState(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [requestsResponse, keysResponse] = await Promise.all([
-        fetch("/api/admin/requests"),
-        fetch("/api/admin/keys"),
+      const [requestsResult, keysResult] = await Promise.all([
+        fetchJson<{ requests?: AccessRequest[] }>("/api/admin/requests", {
+          signal,
+        }),
+        fetchJson<{ keys?: AccessKey[] }>("/api/admin/keys", { signal }),
       ])
-      if (requestsResponse.status === 401 || keysResponse.status === 401) {
+
+      if (
+        (!requestsResult.ok && requestsResult.aborted) ||
+        (!keysResult.ok && keysResult.aborted) ||
+        signal?.aborted
+      ) {
+        return
+      }
+      if (requestsResult.status === 401 || keysResult.status === 401) {
         router.replace("/masuk?next=/admin")
         return
       }
-      if (requestsResponse.status === 403 || keysResponse.status === 403) {
+      if (requestsResult.status === 403 || keysResult.status === 403) {
         setLoadError(
           "Halaman ini khusus admin. Masuk memakai kunci admin untuk melanjutkan."
         )
         return
       }
-      if (!requestsResponse.ok || !keysResponse.ok) {
-        setLoadError("Tidak bisa memuat data admin. Coba lagi.")
+      if (!requestsResult.ok || !keysResult.ok) {
+        setLoadError(
+          requestsResult.status === 0 || keysResult.status === 0
+            ? "Tidak bisa memuat data admin. Periksa koneksi lalu coba lagi."
+            : "Tidak bisa memuat data admin. Coba lagi."
+        )
         return
       }
-      const requestsBody = (await requestsResponse.json()) as {
-        requests?: AccessRequest[]
-      }
-      const keysBody = (await keysResponse.json()) as { keys?: AccessKey[] }
-      setRequests(requestsBody.requests ?? [])
-      setKeys(keysBody.keys ?? [])
+
+      setRequests(requestsResult.data?.requests ?? [])
+      setKeys(keysResult.data?.keys ?? [])
       setLoadError("")
-    } catch {
-      setLoadError("Tidak bisa memuat data admin. Periksa koneksi lalu coba lagi.")
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }, [router])
 
   useEffect(() => {
+    const controller = new AbortController()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat data awal dari API setelah mount
-    void load()
+    void load(controller.signal)
+    return () => controller.abort()
   }, [load])
 
   const runAction = async (
@@ -162,19 +178,22 @@ export default function AdminPage() {
     url: string,
     onSuccess?: (body: ActionResult) => void
   ) => {
+    if (busy !== null) return
     setActionError("")
     setBusy(busyKey)
     try {
-      const response = await fetch(url, { method: "POST" })
-      const body = (await response.json().catch(() => null)) as ActionResult
-      if (!response.ok) {
-        setActionError(body?.error ?? "Aksi gagal. Coba lagi.")
+      const result = await fetchJson<ActionResult>(url, { method: "POST" })
+      if (!result.ok) {
+        setActionError(
+          result.error ??
+            (result.status === 0
+              ? "Aksi gagal. Periksa koneksi lalu coba lagi."
+              : "Aksi gagal. Coba lagi.")
+        )
         return
       }
-      if (onSuccess) onSuccess(body)
+      if (onSuccess) onSuccess(result.data)
       await load()
-    } catch {
-      setActionError("Aksi gagal. Periksa koneksi lalu coba lagi.")
     } finally {
       setBusy(null)
     }
@@ -235,11 +254,9 @@ export default function AdminPage() {
   }
 
   const handleLogout = async () => {
-    try {
-      await fetch("/api/access/logout", { method: "POST" })
-    } finally {
-      router.replace("/masuk")
-    }
+    await fetchJson<unknown>("/api/access/logout", { method: "POST" })
+    removeSessionCache(SESSION_CACHE_KEYS.accessSession)
+    router.replace("/masuk")
   }
 
   const pendingCount = requests.filter((request) => request.status === "pending").length

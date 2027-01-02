@@ -11,7 +11,6 @@
   hashDeviceId,
   isValidAccessKey,
   isValidDeviceId,
-  normalizeAccessKey,
   readCookie,
   type AccessEnv,
   type D1Database,
@@ -23,6 +22,7 @@ import {
   recordFailedAccessKeyAttempt,
   type RateLimitDb,
 } from "../../lib/rate-limit"
+import { parseJsonObject, validateAccessVerifyInput } from "../../lib/validation"
 
 type PagesContext = {
   request: Request
@@ -91,17 +91,13 @@ export const onRequestPost = async (
     )
   }
 
-  let body: unknown
-  try {
-    body = await context.request.json()
-  } catch {
-    return json({ error: "Permintaan tidak valid." }, 400)
-  }
+  const parsed = await parseJsonObject(context.request)
+  if (!parsed.ok) return json({ error: parsed.error }, 400)
 
-  const key = normalizeAccessKey(
-    (body as { key?: unknown } | null)?.key
-  )
-  if (key === "") return failKey(DB, ip)
+  const verified = validateAccessVerifyInput(parsed.data)
+  if (!verified.ok) return failKey(DB, ip)
+
+  const key = verified.data.key
 
   const isHttps = new URL(context.request.url).protocol === "https:"
   const userAgent = context.request.headers.get("User-Agent")
