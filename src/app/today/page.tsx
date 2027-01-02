@@ -142,15 +142,12 @@ function statusIcon(status: string): LucideIcon {
 
 export function TodayPage() {
   const [tasks, setTasks] = useState<PlanItem[]>(readTodayPlan)
-  const [promoDismissed, setPromoDismissed] = useState(false)
-
-  useEffect(() => {
+  const [promoDismissed, setPromoDismissed] = useState(() => {
     try {
-      if (window.localStorage.getItem("trekin_promo_dismissed") === "true") {
-        setPromoDismissed(true)
-      }
+      return window.localStorage.getItem("trekin_promo_dismissed") === "true"
     } catch {}
-  }, [])
+    return false
+  })
 
   const dismissPromo = () => {
     setPromoDismissed(true)
