@@ -192,7 +192,7 @@ export function useOnboardingForm() {
     )
     if (cached !== null) {
       if (cached.authenticated) {
-        setAccessActive(true)
+        queueMicrotask(() => setAccessActive(true))
       }
       return
     }
