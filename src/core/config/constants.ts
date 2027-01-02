@@ -207,6 +207,7 @@ export const STORAGE_KEYS = {
   errors: "trekin-error-log",
   theme: "trekin-theme",
   pinnedSubtes: "trekin-pinned-subtes",
+  manualFocusSubtes: "trekin-manual-focus-subtes",
   pinnedMateri: "trekin-pinned-materi",
   pinnedBadges: "profile:pinned-badges",
   claimedMissions: "profile:claimed-missions",

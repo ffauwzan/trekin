@@ -6,13 +6,21 @@ import {
   BookOpen,
   ChevronRight,
   Flame,
+  Pin,
+  PinOff,
   Sparkles,
   Timer,
 } from "lucide-react"
-import { SUBTES } from "@/core/config/constants"
+import { STORAGE_KEYS, SUBTES } from "@/core/config/constants"
+import { useLocalStorageState } from "@/core/database/use-local-storage"
 import type { SubtesRecommendation } from "@/features/checklist/domain/usecases/recommendation"
 import { cn } from "@/core/usecases/utils"
 import { WeeklyHeatmap, type HeatmapDay } from "@/components/ui/weekly-heatmap"
+
+function normalizeManualFocusSubtes(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  return SUBTES.some((item) => item.id === value) ? value : null
+}
 
 type OverviewSparkSectionProps = {
   streakDays?: number
@@ -204,13 +212,39 @@ export function StreakPanel({
 export function OverviewSparkSection({
   recommendations,
   onPickSubtes,
-}: Pick<OverviewSparkSectionProps, "recommendations" | "onPickSubtes">) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  selectedSubtesId,
+  onSelectSubtes,
+}: Pick<OverviewSparkSectionProps, "recommendations" | "onPickSubtes"> & {
+  selectedSubtesId?: string | null
+  onSelectSubtes?: (subtesId: string | null) => void
+}) {
+  const [manualFocusId, setManualFocusId] = useLocalStorageState<string | null>(
+    STORAGE_KEYS.manualFocusSubtes,
+    null,
+    normalizeManualFocusSubtes
+  )
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null)
+  const selectedId =
+    selectedSubtesId !== undefined ? selectedSubtesId : internalSelectedId
+  const setSelectedId = (id: string | null) => {
+    setInternalSelectedId(id)
+    onSelectSubtes?.(id)
+  }
   const recommended = recommendations?.[0] ?? null
-  const activeId = selectedId ?? recommended?.id ?? SUBTES[0].id
+  const validManualFocus =
+    SUBTES.find((s) => s.id === manualFocusId)?.id ?? null
+  const activeFocusId = validManualFocus ?? recommended?.id ?? SUBTES[0].id
+  const activeId = selectedId ?? activeFocusId
   const currentSubtes = SUBTES.find((s) => s.id === activeId) ?? SUBTES[0]
   const currentRecommendation =
     recommendations?.find((item) => item.id === currentSubtes.id) ?? null
+  const isManualPinned = validManualFocus === currentSubtes.id
+  const isRecommended = recommended?.id === currentSubtes.id
+  const hasTryoutMetrics =
+    currentRecommendation !== null &&
+    (currentRecommendation.averageScore !== null ||
+      currentRecommendation.scoreGap !== null)
+
   const guide = SUBTES_STARTER_GUIDE[currentSubtes.singkat] ?? {
     focus: "Pahami konsep dasar lalu latihan bertahap.",
     firstStep: "Mulai 5-10 soal, bahas yang masih ragu.",
@@ -222,103 +256,243 @@ export function OverviewSparkSection({
         ? "bg-destructive-soft text-destructive-strong"
         : currentRecommendation.status === "Cukup stabil"
           ? "bg-warning-soft text-warning-strong"
-          : "bg-surface text-muted-foreground"
+          : "bg-background text-muted-foreground"
     : ""
+
+  const primaryReason = currentRecommendation?.reasons[0] ?? guide.focus
+  const extraReasons = currentRecommendation?.reasons.slice(1) ?? []
+  const suggestedMaterials = currentRecommendation?.suggestedMaterials ?? []
+  const hasDetails =
+    extraReasons.length > 0 || suggestedMaterials.length > 0
 
   return (
     <section
       aria-labelledby="starter-subtes-heading"
       className="rounded-xl border border-border bg-surface p-3 sm:p-4"
     >
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-        {/* Kiri: pilih subtes */}
-        <div className="space-y-3 lg:col-span-5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{recommended ? "Rekomendasi hari ini" : "Langkah pertama"}</span>
+      {/* Strip pilih subtes */}
+      <div
+        role="group"
+        aria-label="Pilih subtes SNBT"
+        className="editorial-scroll-x -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-2 sm:flex-wrap sm:overflow-visible"
+      >
+        {SUBTES.map((item) => {
+          const isSelected = item.id === currentSubtes.id
+          const itemIsManual = item.id === validManualFocus
+          const itemIsRecommended = item.id === recommended?.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setSelectedId(item.id)}
+              title={`${item.nama}${itemIsManual ? " (fokus manual)" : itemIsRecommended ? " (rekomendasi sistem)" : ""}`}
+              className={cn(
+                "relative flex min-h-11 min-w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                isSelected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+              )}
+            >
+              {item.singkat}
+              {itemIsManual ? (
+                <Pin
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute right-1 top-1 size-2.5",
+                    isSelected ? "text-primary-foreground" : "text-primary"
+                  )}
+                />
+              ) : itemIsRecommended ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute right-1.5 top-1.5 size-1.5 rounded-full",
+                    isSelected ? "bg-primary-foreground" : "bg-primary"
+                  )}
+                />
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Ringkasan fokus utama */}
+      <div className="mt-2 space-y-3 border-t border-border pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+            {isManualPinned ? (
+              <>
+                <Pin className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Fokus manual</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {isRecommended
+                    ? "Rekomendasi sistem"
+                    : recommended
+                      ? "Pilihan subtes"
+                      : "Langkah pertama"}
+                </span>
+              </>
+            )}
           </div>
 
-          <div>
+          {isManualPinned ? (
+            <button
+              type="button"
+              onClick={() => {
+                setManualFocusId(null)
+                setSelectedId(null)
+              }}
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <PinOff className="size-3" aria-hidden="true" />
+              <span>Ikuti rekomendasi</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setManualFocusId(currentSubtes.id)
+                setSelectedId(currentSubtes.id)
+              }}
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Pin className="size-3" aria-hidden="true" />
+              <span>Fokus {currentSubtes.singkat}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
             <h2
               id="starter-subtes-heading"
-              className="text-base font-bold tracking-tight text-foreground sm:text-lg"
+              className="text-lg font-bold tracking-tight text-foreground sm:text-xl"
             >
-              {recommended
-                ? `Mulai dari ${recommended.singkat}`
-                : "Bingung mulai dari mana?"}
+              {currentSubtes.nama}
             </h2>
             <p className="mt-1 text-sm leading-5 text-muted-foreground">
-              {recommended
-                ? "Dihitung dari skor tryout, progres, dan ritme belajar."
-                : "Pilih satu dulu biar fokus."}
+              {primaryReason}
             </p>
           </div>
 
-          <div
-            role="group"
-            aria-label="Pilih subtes SNBT"
-            className="editorial-scroll-x flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-          >
-            {SUBTES.map((item) => {
-              const isSelected = item.id === currentSubtes.id
-              const isRecommended = item.id === recommended?.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedId(item.id)}
-                  title={`${item.nama}${isRecommended ? " (direkomendasikan)" : ""}`}
-                  className={cn(
-                    "relative flex min-h-11 min-w-[54px] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                    isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  )}
-                >
-                  {item.singkat}
-                  {isRecommended ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute right-1.5 top-1.5 size-1.5 rounded-full",
-                        isSelected ? "bg-primary-foreground" : "bg-primary"
-                      )}
-                    />
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
+          {currentRecommendation ? (
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold",
+                statusTone
+              )}
+            >
+              {currentRecommendation.status}
+            </span>
+          ) : null}
         </div>
 
-        {/* Kanan: detail subtes */}
-        <div className="flex flex-col gap-3 border-t border-border pt-4 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold tracking-tight text-foreground">
-                {currentSubtes.nama}
-              </h3>
-              {currentRecommendation ? (
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-bold",
-                    statusTone
-                  )}
-                >
-                  {currentRecommendation.status}
-                </span>
-              ) : (
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
-                  {currentSubtes.singkat}
-                </span>
-              )}
+        {currentRecommendation ? (
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="font-medium text-muted-foreground">
+                Progres materi
+              </span>
+              <span className="font-mono font-bold tabular-nums text-foreground">
+                {currentRecommendation.masteryPct}%
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-progress-track"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${currentRecommendation.masteryPct}%` }}
+              />
             </div>
 
-            {currentRecommendation ? (
-              <>
+            {hasTryoutMetrics ? (
+              <dl className="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Rata-rata
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                    {currentRecommendation.averageScore ?? "-"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Vs acuan
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                    {currentRecommendation.scoreGap === null
+                      ? "-"
+                      : currentRecommendation.scoreGap >= 0
+                        ? `+${currentRecommendation.scoreGap}`
+                        : currentRecommendation.scoreGap}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+          </div>
+        ) : (
+          <p className="rounded-lg bg-background px-3 py-2 text-xs leading-5 text-muted-foreground">
+            <span className="font-semibold text-foreground">Langkah awal: </span>
+            {guide.firstStep}
+          </p>
+        )}
+
+        {/* CTA utama & sekunder */}
+        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
+          <a
+            href={`#deep-learning/${currentSubtes.id}`}
+            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-4 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:flex-none"
+          >
+            <Timer className="size-3.5" aria-hidden="true" />
+            <span>Sesi fokus {currentSubtes.singkat}</span>
+          </a>
+
+          {onPickSubtes ? (
+            <button
+              type="button"
+              onClick={() => onPickSubtes(currentSubtes.nama)}
+              className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-4 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
+            >
+              <BookOpen className="size-3.5" aria-hidden="true" />
+              <span>Buka materi</span>
+            </button>
+          ) : (
+            <a
+              href={`#materi/${currentSubtes.id}`}
+              className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-4 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
+            >
+              <BookOpen className="size-3.5" aria-hidden="true" />
+              <span>Buka materi</span>
+            </a>
+          )}
+        </div>
+
+        {/* Detail tersembunyi (progressive disclosure) */}
+        {currentRecommendation && hasDetails ? (
+          <details className="group border-t border-border pt-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-foreground">
+              <span>
+                {suggestedMaterials.length > 0
+                  ? `Detail & ${suggestedMaterials.length} materi terkait`
+                  : "Detail alasan"}
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90"
+              />
+            </summary>
+
+            <div className="mt-2.5 space-y-3">
+              {extraReasons.length > 0 ? (
                 <ul className="space-y-1.5">
-                  {currentRecommendation.reasons.slice(0, 2).map((reason) => (
+                  {extraReasons.map((reason) => (
                     <li
                       key={reason}
                       className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
@@ -330,138 +504,35 @@ export function OverviewSparkSection({
                       <span>{reason}</span>
                     </li>
                   ))}
-                  {currentRecommendation.reasons.length > 2 ? (
-                    <li className="hidden text-xs text-muted-foreground sm:list-item">
-                      {currentRecommendation.reasons.slice(2).map((reason) => (
-                        <span key={reason} className="flex items-start gap-2 leading-5">
-                          <span
-                            aria-hidden="true"
-                            className="mt-1.5 size-1 shrink-0 rounded-full bg-primary"
-                          />
-                          <span>{reason}</span>
-                        </span>
-                      ))}
-                    </li>
-                  ) : null}
                 </ul>
+              ) : null}
 
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 border-y border-border py-3 sm:grid-cols-3 sm:divide-x sm:divide-border sm:text-center">
-                  <div>
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      Rata-rata
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                      {currentRecommendation.averageScore ?? "-"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      Vs acuan
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                      {currentRecommendation.scoreGap === null
-                        ? "-"
-                        : currentRecommendation.scoreGap >= 0
-                          ? `+${currentRecommendation.scoreGap}`
-                          : currentRecommendation.scoreGap}
-                    </dd>
-                  </div>
-                  <div className="col-span-2 sm:col-span-1">
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      Materi
-                    </dt>
-                    <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                      {currentRecommendation.masteryPct}%
-                    </dd>
-                    <div
-                      aria-hidden="true"
-                      className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-progress-track"
+              {suggestedMaterials.length > 0 ? (
+                <ul className="space-y-1">
+                  {suggestedMaterials.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
                     >
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${currentRecommendation.masteryPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </dl>
-
-                {currentRecommendation.suggestedMaterials.length > 0 ? (
-                  <div className="border-t border-border pt-3">
-                    <p className="text-xs font-semibold text-foreground">
-                      Materi terkait
-                    </p>
-                    <ul className="mt-1.5 space-y-1">
-                      {currentRecommendation.suggestedMaterials.map((item) => (
-                        <li
-                          key={item}
-                          className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
-                        >
-                          <span aria-hidden="true" className="font-mono text-primary">
-                            •
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
-                    Semua materi sudah paham. Jaga dengan latihan campuran.
-                  </p>
-                )}
-              </>
-            ) : (
-              <dl className="grid gap-3 pt-1 text-sm leading-6 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-semibold text-foreground">Fokus materi</dt>
-                  <dd className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {guide.focus}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold text-foreground">
-                    Langkah pertama
-                  </dt>
-                  <dd className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {guide.firstStep}
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {onPickSubtes ? (
-              <button
-                type="button"
-                onClick={() => onPickSubtes(currentSubtes.nama)}
-                className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-4 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:flex-none"
-              >
-                <BookOpen className="size-3.5" aria-hidden="true" />
-                <span>Buka materi</span>
-              </button>
-            ) : (
-              <a
-                href={`#materi/${currentSubtes.id}`}
-                className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary-strong px-4 text-xs font-bold text-primary-foreground shadow-press transition-colors hover:bg-primary-hover active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none sm:flex-none"
-              >
-                <BookOpen className="size-3.5" aria-hidden="true" />
-                <span>Buka materi</span>
-              </a>
-            )}
-            <a
-              href={`#deep-learning/${currentSubtes.id}`}
-              className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-surface px-4 text-xs font-bold text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-none"
-            >
-              <Timer className="size-3.5" aria-hidden="true" />
-              <span>Sesi fokus {currentSubtes.singkat}</span>
-            </a>
-          </div>
-        </div>
+                      <span aria-hidden="true" className="font-mono text-primary">
+                        •
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Semua materi sudah paham. Jaga dengan latihan campuran.
+                </p>
+              )}
+            </div>
+          </details>
+        ) : null}
       </div>
 
       {recommendations && recommendations.length > 1 ? (
-        <details className="group mt-4 border-t border-border pt-3">
+        <details className="group mt-3 border-t border-border pt-3">
           <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-foreground">
             <span>Cadangan kalau ada waktu</span>
             <ChevronRight

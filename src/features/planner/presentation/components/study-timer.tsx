@@ -155,6 +155,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
     null
   )
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [focusPickerOpen, setFocusPickerOpen] = useState(false)
   const [autoPickerDismissed, setAutoPickerDismissed] = useState(false)
   const [selectionError, setSelectionError] = useState<string | null>(null)
   const [progressError, setProgressError] = useState<string | null>(null)
@@ -166,18 +167,31 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
   const endAtRef = useRef<number | null>(null)
   const sessionHydratedRef = useRef(false)
 
+  const [manualFocusId, setManualFocusId] = useLocalStorageState<string | null>(
+    STORAGE_KEYS.manualFocusSubtes,
+    null,
+    (value) =>
+      typeof value === "string" && SUBTES.some((item) => item.id === value)
+        ? value
+        : null
+  )
+
   const workMin = Math.max(1, settings.workMin || 25)
   const breakMin = Math.max(1, settings.breakMin || 5)
   const requestedSubtes = SUBTES.find((item) => item.id === subtesId)?.id ?? null
+  const manualFocusSubtes = SUBTES.find((item) => item.id === manualFocusId)?.id ?? null
   const selectedSubtes = SUBTES.find(
     (item) => item.id === selectedMaterial?.subtesId
   )?.id
   const activeSubtes =
     requestedSubtes ??
+    manualFocusSubtes ??
     selectedSubtes ??
     (SUBTES.some((item) => item.id === stats.lastSubtes)
       ? (stats.lastSubtes as string)
       : SUBTES[0].id)
+  const isManualFocusActive =
+    manualFocusSubtes !== null && activeSubtes === manualFocusSubtes
   const activeSubtesData =
     SUBTES.find((item) => item.id === activeSubtes) ?? SUBTES[0]
   const activeMaterial =
@@ -719,10 +733,28 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
           {!isZenMode && (
             <>
               <div className="flex w-full items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground">
-                  <Timer aria-hidden="true" className="size-4 text-primary" />
-                  {phase === "work" ? "Mode Fokus" : "Mode Istirahat"}
-                </span>
+                {phase === "work" ? (
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={() => setFocusPickerOpen(true)}
+                    aria-label={`Fokus subtes ${activeSubtesData.nama}. Ketuk untuk mengganti fokus subtes`}
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-default disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <Timer aria-hidden="true" className="size-4 text-primary" />
+                    <span>Fokus · {activeSubtesData.singkat}</span>
+                    {isManualFocusActive ? (
+                      <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        Manual
+                      </span>
+                    ) : null}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground">
+                    <Timer aria-hidden="true" className="size-4 text-primary" />
+                    Mode Istirahat
+                  </span>
+                )}
                 <span className="text-xs font-semibold text-muted-foreground">
                   {workMin}/ {breakMin}
                 </span>
@@ -1206,6 +1238,77 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={focusPickerOpen}
+        onClose={() => setFocusPickerOpen(false)}
+        title="Pilih Fokus Subtes"
+        description="Simpan subtes fokus manual untuk Rencana Belajar dan Timer, atau kembali mengikuti rekomendasi sistem."
+      >
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {SUBTES.map((item) => {
+              const isManual = manualFocusSubtes === item.id
+              const isActive = activeSubtes === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={isManual}
+                  onClick={() => {
+                    setManualFocusId(item.id)
+                    setStats((previous) => ({ ...previous, lastSubtes: item.id }))
+                    setFocusPickerOpen(false)
+                    setAnnouncement(`Fokus subtes diubah ke ${item.nama}.`)
+                    if (typeof window !== "undefined") {
+                      window.history.replaceState(
+                        null,
+                        "",
+                        `${window.location.pathname}${window.location.search}#deep-learning/${item.id}`
+                      )
+                    }
+                  }}
+                  className={`flex min-h-12 cursor-pointer flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                    isManual
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : isActive
+                        ? "border-primary/50 bg-primary-soft/50 text-foreground"
+                        : "border-border bg-background text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  <span className="text-xs font-bold">{item.singkat}</span>
+                  <span
+                    className={`line-clamp-1 text-[11px] ${
+                      isManual ? "text-primary-foreground/85" : "text-muted-foreground"
+                    }`}
+                  >
+                    {item.nama}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {manualFocusSubtes ? (
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">
+                Fokus manual aktif: <strong className="text-foreground">{activeSubtesData.singkat}</strong>
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setManualFocusId(null)
+                  setFocusPickerOpen(false)
+                  setAnnouncement("Fokus subtes kembali mengikuti rekomendasi sistem.")
+                }}
+              >
+                Ikuti rekomendasi
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </Dialog>
     </div>
   )

@@ -17,7 +17,6 @@ import {
   Upload,
   User,
 } from "lucide-react"
-import { PageHeader } from "@/components/ui/page-header"
 import { ProgressBar } from "@/components/ui/progress-bar"
 import { ProgressRing } from "@/components/ui/progress-ring"
 import { cn } from "@/core/usecases/utils"
@@ -30,12 +29,17 @@ import { MAX_BADGE_PINS } from "@/features/gamification/domain/usecases/badge-pr
 import { SUBTEST_BADGE_THEME } from "@/features/gamification/data/models/milestone-theme"
 import { usePinnedIds } from "@/core/database/use-pinned"
 import { useLocalStorageState } from "@/core/database/use-local-storage"
-import { normalizeStringList } from "@/core/usecases/normalize"
-import { STORAGE_ERROR_EVENT, type SubtestCode } from "@/core/config/constants"
+import { normalizeStringList, normalizeTimerStats } from "@/core/usecases/normalize"
+import {
+  STORAGE_ERROR_EVENT,
+  STORAGE_KEYS,
+  SUBTES,
+  type SubtestCode,
+} from "@/core/config/constants"
+import { DEFAULT_TIMER, type TimerStats } from "@/core/types"
 import { loadFromStorage, localDateKey } from "@/core/usecases/utils"
 import { computeProfileStats, type ProfileStats } from "@/features/overview/domain/usecases/profile-stats"
-import { addFocusSession, readDashboardData } from "@/features/overview/domain/usecases/dashboard-data"
-import { TrekinTimer } from "@/components/ui/trekin-timer"
+import { readDashboardData } from "@/features/overview/domain/usecases/dashboard-data"
 import { exportAllData } from "@/core/database/export-data"
 import { ExportReminderPopup } from "@/features/overview/presentation/components/export-reminder"
 import { QuestionMilestoneSection } from "@/features/gamification/presentation/components/question-milestone-section"
@@ -135,7 +139,38 @@ export function TrekinProfile() {
    * hydration mismatch antara SSR (server) dan render awal di klien. */
   const [todayKey, setTodayKey] = useState<string | null>(null)
   const [weekKeyValue, setWeekKeyValue] = useState<string | null>(null)
-  const [timerSubtest, setTimerSubtest] = useState<SubtestCode | null>(null)
+
+  const [manualFocusId] = useLocalStorageState<string | null>(
+    STORAGE_KEYS.manualFocusSubtes,
+    null,
+    (value) =>
+      typeof value === "string" && SUBTES.some((item) => item.id === value)
+        ? value
+        : null
+  )
+  const [timerStats] = useLocalStorageState<TimerStats>(
+    STORAGE_KEYS.timer,
+    DEFAULT_TIMER,
+    normalizeTimerStats
+  )
+
+  const manualFocusSubtes =
+    SUBTES.find((item) => item.id === manualFocusId) ?? null
+
+  const subtesFocusBreakdown = SUBTES.map((sub) => {
+    let minutes = 0
+    for (const dayMap of Object.values(timerStats.dailySubtesMinutes ?? {})) {
+      minutes += dayMap?.[sub.id] ?? 0
+    }
+    return { id: sub.id, singkat: sub.singkat, minutes }
+  })
+    .filter((item) => item.minutes > 0)
+    .sort((a, b) => b.minutes - a.minutes)
+
+  const totalBreakdownMinutes = subtesFocusBreakdown.reduce(
+    (sum, item) => sum + item.minutes,
+    0
+  )
 
   const handleExportData = () => {
     const result = exportAllData()
@@ -367,13 +402,7 @@ export function TrekinProfile() {
   }
 
   const handleStartSession = (code: string) => {
-    setTimerSubtest(code as SubtestCode)
-  }
-
-  const handleTimerSessionComplete = (minutes: number) => {
-    if (!timerSubtest) return
-    addFocusSession({ subtest: timerSubtest, minutes })
-    setTimerSubtest(null)
+    window.location.hash = `#deep-learning/${code.toLowerCase()}`
   }
 
   const pinnedBadges = pinnedIds
@@ -382,11 +411,6 @@ export function TrekinProfile() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader
-        title="Profil Belajar"
-        description="Pantau progres level, target kampus, pencapaian, dan lencana belajarmu."
-      />
-
       <section
         aria-labelledby="profil-level-heading"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
@@ -471,60 +495,64 @@ export function TrekinProfile() {
           </div>
 
           {/* Slot showcase lencana (3 slot) di header profil */}
-          <div className="mt-5 space-y-1.5">
-            <p className="text-[11px] font-medium text-muted-foreground">
-              Pinned Badges (maks. 3)
-            </p>
-            <div className="flex flex-wrap gap-2">
-            {[0, 1, 2].map((slotIndex) => {
-              const pinnedBadge = pinnedBadges[slotIndex]
-              return (
-                <button
-                  key={slotIndex}
-                  type="button"
-                  onClick={() => {
-                    if (!pinnedBadge) {
-                      setLencanaInitialFilter("unlocked")
-                      setPanel("lencana")
-                    }
-                  }}
-                  aria-label={
-                    pinnedBadge
-                      ? `Lencana unggulan ${pinnedBadge.badgeTitle}`
-                      : "Tambah badge ke profil"
-                  }
-                  aria-pressed={Boolean(pinnedBadge)}
-                  className={cn(
-                    "relative min-w-[44px] h-12 shrink-0 rounded-lg border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    pinnedBadge
-                      ? `border-[${SUBTEST_BADGE_THEME[pinnedBadge.code]?.color}]/50 bg-surface`
-                      : "border-border border-dashed bg-surface hover:bg-background"
-                  )}
-                >
-                  {pinnedBadge ? (
-                    <SubtestBadgeEmblem
-                      badge={{
-                        code: pinnedBadge.code,
-                        name: pinnedBadge.name,
-                        badgeTitle: pinnedBadge.badgeTitle,
-                        sessionsCompleted: pinnedBadge.sessionsCompleted,
-                        targetSessions: pinnedBadge.targetSessions,
-                        unlocked: true,
-                        icon: Award,
+          {unlockedSubtests > 0 || pinnedBadges.length > 0 ? (
+            <div className="mt-5 space-y-1.5">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Pinned Badges (maks. 3)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {[0, 1, 2].map((slotIndex) => {
+                  const pinnedBadge = pinnedBadges[slotIndex]
+                  return (
+                    <button
+                      key={slotIndex}
+                      type="button"
+                      onClick={() => {
+                        setLencanaInitialFilter("unlocked")
+                        setPanel("lencana")
                       }}
-                      size={20}
-                    />
-                  ) : (
-                    <Plus
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground"
-                    />
-                  )}
-                </button>
-              )
-            })}
+                      aria-label={
+                        pinnedBadge
+                          ? `Lencana unggulan ${pinnedBadge.badgeTitle}. Ketuk untuk kelola lencana`
+                          : "Tambah badge ke profil"
+                      }
+                      aria-pressed={Boolean(pinnedBadge)}
+                      className={cn(
+                        "relative min-w-[44px] h-12 shrink-0 rounded-lg border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        pinnedBadge
+                          ? `border-[${SUBTEST_BADGE_THEME[pinnedBadge.code]?.color}]/50 bg-surface`
+                          : "border-border border-dashed bg-surface hover:bg-background"
+                      )}
+                    >
+                      {pinnedBadge ? (
+                        <SubtestBadgeEmblem
+                          badge={{
+                            code: pinnedBadge.code,
+                            name: pinnedBadge.name,
+                            badgeTitle: pinnedBadge.badgeTitle,
+                            sessionsCompleted: pinnedBadge.sessionsCompleted,
+                            targetSessions: pinnedBadge.targetSessions,
+                            unlocked: true,
+                            icon: Award,
+                          }}
+                          size={20}
+                        />
+                      ) : (
+                        <Plus
+                          aria-hidden="true"
+                          className="size-4 text-muted-foreground"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">
+              Selesaikan 1 subtes untuk memasang lencana di profil.
+            </p>
+          )}
 
           <div className="mt-5 grid grid-cols-2 gap-y-4 divide-x divide-border border-t border-border pt-4 sm:grid-cols-3 sm:gap-y-0">
             <button
@@ -588,12 +616,10 @@ export function TrekinProfile() {
             </button>
 
             <div className="col-span-2 min-w-0 border-t border-border pt-4 px-2 sm:col-span-1 sm:border-t-0 sm:pt-0 sm:px-4">
-              <button
-                type="button"
-                onClick={() => {}}
+              <div
                 aria-label={`Total fokus ${focusMinutesTotal} menit, streak ${streak} hari`}
                 className={cn(
-                  "flex w-full flex-col items-center justify-center gap-1 rounded-lg py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:py-0",
+                  "flex w-full flex-col items-center justify-center gap-1 rounded-lg py-2 sm:w-auto sm:py-0",
                   streak >= 1 ? "bg-amber-500/5 sm:bg-transparent" : ""
                 )}
               >
@@ -631,43 +657,65 @@ export function TrekinProfile() {
                     </span>
                   </p>
                 )}
-              </button>
+              </div>
 
-              {/* Timer panel – countdown 25 menit dengan tombol Mulai/Pause/Reset */}
-              <TrekinTimer
-                defaultMinutes={25}
-                subtest={timerSubtest}
-                onSessionComplete={handleTimerSessionComplete}
-              />
+              {subtesFocusBreakdown.length > 0 && totalBreakdownMinutes > 0 ? (
+                <div className="mt-2.5 space-y-1.5">
+                  <div
+                    role="img"
+                    aria-label="Distribusi menit fokus per subtes"
+                    className="flex h-1.5 w-full overflow-hidden rounded-full bg-progress-track"
+                  >
+                    {subtesFocusBreakdown.map((item) => (
+                      <div
+                        key={item.id}
+                        title={`${item.singkat}: ${item.minutes} mnt`}
+                        className="h-full transition-all duration-500 ease-out"
+                        style={{
+                          width: `${(item.minutes / totalBreakdownMinutes) * 100}%`,
+                          backgroundColor: `var(--color-chart-${item.id}, var(--color-primary))`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-[10px] font-medium text-muted-foreground">
+                    {subtesFocusBreakdown.slice(0, 3).map((item) => (
+                      <span
+                        key={item.id}
+                        className="inline-flex items-center gap-1 font-mono tabular-nums"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full"
+                          style={{
+                            backgroundColor: `var(--color-chart-${item.id}, var(--color-primary))`,
+                          }}
+                        />
+                        {item.singkat} {item.minutes}m
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <a
+                href={
+                  manualFocusSubtes
+                    ? `#deep-learning/${manualFocusSubtes.id}`
+                    : "#deep-learning"
+                }
+                className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Timer aria-hidden="true" className="size-3.5 text-primary" />
+                <span>
+                  {manualFocusSubtes
+                    ? `Mulai fokus ${manualFocusSubtes.singkat}`
+                    : "Mulai sesi fokus"}
+                </span>
+                <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              </a>
             </div>
           </div>
-
-          {pinnedBadges.length > 0 && (
-            <div className="mt-4 border-t border-border pt-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                Unggulan
-              </p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {pinnedBadges.map((badge) => (
-                  <li key={badge.code}>
-                    <button
-                      type="button"
-                      aria-label={`Lepas pin ${badge.badgeTitle}`}
-                      aria-pressed={true}
-                      onClick={() => handleTogglePin(badge.code)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Pin
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 fill-current"
-                      />
-                      {badge.badgeTitle}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </section>
 

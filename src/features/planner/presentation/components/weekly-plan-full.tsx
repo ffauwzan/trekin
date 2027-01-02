@@ -1,7 +1,7 @@
 ﻿"use client"
 
 import { useState, useMemo, type FormEvent } from "react"
-import { AlertCircle, CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react"
+import { AlertCircle, CheckCircle2, Plus, Trash2 } from "lucide-react"
 import { STORAGE_KEYS, SUBTES } from "@/core/config/constants"
 import {
   cn,
@@ -16,7 +16,6 @@ import { useLocalStorageState } from "@/core/database/use-local-storage"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { Dialog } from "@/components/ui/dialog"
 
@@ -205,6 +204,16 @@ export function WeeklyPlanFull() {
     DEFAULT_ERRORS,
     normalizeErrorState
   )
+  const [manualFocusId] = useLocalStorageState<string | null>(
+    STORAGE_KEYS.manualFocusSubtes,
+    null,
+    (value) =>
+      typeof value === "string" && SUBTES.some((item) => item.id === value)
+        ? value
+        : null
+  )
+  const defaultSubtesSingkat =
+    SUBTES.find((item) => item.id === manualFocusId)?.singkat ?? "PU"
   const todayKey = localDateKey()
 
   const [weekDays] = useState<
@@ -277,7 +286,13 @@ export function WeeklyPlanFull() {
 
     if (saveData({ ...planData, [activeDay]: updatedTasks })) {
       setIsAdding(false)
-      setNewTask({ title: "", startTime: "08:00", endTime: "09:30", subtesId: "PU", type: "materi" })
+      setNewTask({
+        title: "",
+        startTime: "08:00",
+        endTime: "09:30",
+        subtesId: defaultSubtesSingkat,
+        type: "materi",
+      })
     }
   }
 
@@ -300,6 +315,7 @@ export function WeeklyPlanFull() {
   const activeTasks = planData[activeDay] || []
   const activeDate = parseDateKey(activeDay) ?? new Date()
 
+  const [selectedFocusId, setSelectedFocusId] = useState<string | null>(null)
   const recommendations = useMemo(
     () =>
       buildRecommendations({
@@ -313,17 +329,103 @@ export function WeeklyPlanFull() {
     [checklist, tryout, timer, target, errors, todayKey]
   )
 
+  const weekSummary = useMemo(() => {
+    let total = 0
+    let done = 0
+    for (const day of weekDays) {
+      const items = planData[day.key] || []
+      total += items.length
+      done += items.filter((item) => item.isCompleted).length
+    }
+    return {
+      total,
+      done,
+      pct: total > 0 ? Math.round((done / total) * 100) : 0,
+    }
+  }, [planData, weekDays])
+
   return (
     <div className="space-y-3">
-      <PageHeader title="Rencana Belajar" description="Target 7 hari ke depan." />
+      <OverviewSparkSection
+        recommendations={recommendations}
+        selectedSubtesId={selectedFocusId}
+        onSelectSubtes={setSelectedFocusId}
+      />
 
-      <OverviewSparkSection recommendations={recommendations} />
+      {/* Ringkasan target 7 hari */}
+      {weekSummary.total > 0 ? (
+        <div className="rounded-xl border border-border bg-surface px-3.5 py-3">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-foreground">
+              Progres 7 hari
+            </span>
+            <span className="font-mono font-bold tabular-nums text-primary">
+              {weekSummary.done} / {weekSummary.total} misi ({weekSummary.pct}%)
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-progress-track"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+              style={{ width: `${weekSummary.pct}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {/* Grafik batang horizontal 7 subtes (interaktif) */}
+      <details className="group rounded-xl border border-border bg-surface px-3.5 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-foreground">
+          <span>Bandingkan penguasaan 7 subtes</span>
+          <span className="text-[11px] font-medium text-muted-foreground transition-colors group-open:text-primary">
+            Ketuk batang untuk fokus
+          </span>
+        </summary>
+        <div className="mt-3 space-y-2">
+          {SUBTES.map((sub) => {
+            const rec = recommendations.find((item) => item.id === sub.id)
+            const pct = rec?.masteryPct ?? 0
+            const isSelected = selectedFocusId === sub.id
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => {
+                  setSelectedFocusId(sub.id)
+                  document
+                    .getElementById("starter-subtes-heading")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                }}
+                aria-label={`Pilih fokus ${sub.nama}, penguasaan ${pct} persen`}
+                className={cn(
+                  "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected ? "bg-primary-soft/60" : "hover:bg-background"
+                )}
+              >
+                <span className="w-9 shrink-0 font-mono text-xs font-bold text-foreground">
+                  {sub.singkat}
+                </span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-progress-track">
+                  <div
+                    className="h-full rounded-full transition-all duration-500 ease-out"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: `var(--color-chart-${sub.id}, var(--color-primary))`,
+                    }}
+                  />
+                </div>
+                <span className="w-9 shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-muted-foreground">
+                  {pct}%
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </details>
 
       <div className="p-3 sm:p-4 rounded-xl border border-border/50 bg-surface/30">
-        <div className="mb-2 flex items-center justify-end gap-1 text-xs font-medium text-muted-foreground sm:hidden">
-          Geser untuk memilih hari
-          <ChevronRight aria-hidden="true" className="size-3.5" />
-        </div>
         <div
           role="group"
           aria-label="Pilih hari untuk melihat rencana belajar"
@@ -338,7 +440,6 @@ export function WeeklyPlanFull() {
               onClick={() => {
                 setActiveDay(day.key)
                 setTaskError(null)
-                setIsAdding(true)
               }}
               className={`flex min-h-14 min-w-14 shrink-0 snap-start flex-col items-center justify-center rounded-lg border px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-0 ${
                 activeDay === day.key
