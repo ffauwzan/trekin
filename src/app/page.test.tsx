@@ -97,11 +97,14 @@ describe("LandingPage onboarding", () => {
     render(<LandingPage />)
 
     fillFields()
-    fireEvent.change(screen.getByLabelText("Kunci Akses"), {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Punya Kunci Akses? (Opsional)" })
+    )
+    fireEvent.change(screen.getByLabelText("Kunci Akses (opsional)"), {
       target: { value: "KunciUji123" },
     })
 
-    const submit = screen.getByRole("button", { name: "Mulai Sekarang" })
+    const submit = screen.getByRole("button", { name: "Mulai Gratis" })
     expect(submit).not.toHaveProperty("disabled", true)
     fireEvent.click(submit)
 
@@ -110,24 +113,28 @@ describe("LandingPage onboarding", () => {
     )
   })
 
-  it("requires a key before entering the dashboard", async () => {
+  it("starts the free dashboard without a key", async () => {
     render(<LandingPage />)
 
     fillFields()
-    fireEvent.click(screen.getByRole("button", { name: "Mulai Sekarang" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mulai Gratis" }))
 
-    expect(await screen.findByText("Masukkan kunci akses.")).toBeTruthy()
-    expect(router.push).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/overview#today")
+    )
   })
 
   it("shows an error for an invalid key", async () => {
     render(<LandingPage />)
 
     fillFields()
-    fireEvent.change(screen.getByLabelText("Kunci Akses"), {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Punya Kunci Akses? (Opsional)" })
+    )
+    fireEvent.change(screen.getByLabelText("Kunci Akses (opsional)"), {
       target: { value: "salah" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Mulai Sekarang" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mulai Gratis" }))
 
     expect(
       await screen.findByText("Kunci tidak valid. Periksa lagi atau ajukan akses.")

@@ -100,6 +100,7 @@ export default function AjukanAksesPage() {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Kirim Pesan ke Admin via WhatsApp"
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border-b-2 border-black/25 bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[2px] active:scale-[0.985] active:border-b-0 active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <MessageCircle className="size-4" aria-hidden="true" />

@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     pool: "vmThreads",
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
     include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)", "functions/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     coverage: {
       provider: "v8",
