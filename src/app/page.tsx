@@ -78,7 +78,7 @@ export default function LandingPage() {
                   onFieldChange={onboarding.handleChange}
                   onKeyChange={onboarding.handleKeyChange}
                   onSubmit={onboarding.handleGoToDashboard}
-                  onFocusFirstEmpty={onboarding.focusFirstEmpty}
+                  onSkip={onboarding.handleSkipToDashboard}
                 />
 
                 {/* ── Teks hero: mobile order-1, desktop di bawah card ──────────── */}

@@ -2,6 +2,13 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
+import {
+  CheckCircle2,
+  Mail,
+  MessageCircle,
+  School,
+  User,
+} from "lucide-react"
 import { AppLink } from "@/components/ui/app-link"
 import { fetchJson } from "@/core/usecases/fetch-json"
 
@@ -65,48 +72,73 @@ export default function AjukanAksesPage() {
     }
   }
 
-  return (
-    <main className="min-h-dvh flex items-center justify-center bg-[var(--color-landing)] px-4 py-8">
-      <div className="max-w-md w-full rounded-2xl border border-border bg-card p-6 shadow-card">
-        <h1 className="mb-6 text-xl font-bold text-foreground">
-          Ajukan Akses Trekin
-        </h1>
+  const nameInvalid = Boolean(error) && name.trim().length < 2
+  const emailInvalid =
+    Boolean(error) && !nameInvalid && !EMAIL_PATTERN.test(email.trim())
 
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--color-landing)] px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-card">
         {waUrl ? (
           <div role="status" className="space-y-4">
-            <p className="text-sm text-foreground">
-              Permintaanmu sudah tercatat. Tinggal kirim pesan ke admin lewat
-              WhatsApp supaya segera diproses.
-            </p>
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                <CheckCircle2 className="size-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h1 className="text-xl font-bold text-foreground">
+                  Permintaan tercatat
+                </h1>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Lanjutkan kirim pesan ke admin via WhatsApp supaya kunci
+                  aksesmu segera diproses.
+                </p>
+              </div>
+            </div>
+
             <a
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border-b-2 border-black/25 bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[2px] active:scale-[0.985] active:border-b-0 active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              Kirim Pesan ke Admin via WhatsApp
+              <MessageCircle className="size-4" aria-hidden="true" />
+              <span>Kirim Pesan via WhatsApp</span>
             </a>
-            <p className="text-xs text-muted-foreground">
-              Admin akan membalas dengan kunci akses. Setelah dapat kuncinya,{" "}
-              <AppLink
-                href="/masuk"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                masuk di sini
-              </AppLink>
-              .
-            </p>
+
+            <div className="space-y-2 border-t border-border/60 pt-4 text-center text-xs text-muted-foreground">
+              <p>
+                Sudah dapat kunci dari admin?{" "}
+                <AppLink
+                  href="/masuk"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Masuk di sini
+                </AppLink>
+              </p>
+              <p>
+                <AppLink
+                  href="/"
+                  className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                >
+                  Kembali ke beranda
+                </AppLink>
+              </p>
+            </div>
           </div>
         ) : (
           <>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Isi data di bawah ini. Permintaanmu akan tercatat untuk admin,
-              lalu kamu kirim pesan WhatsApp supaya admin bisa mengirim kunci
-              akses.
+            <h1 className="mb-1.5 text-xl font-bold text-foreground">
+              Ajukan Akses Trekin
+            </h1>
+            <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
+              Isi data di bawah, lalu lanjut kirim pesan ke admin via WhatsApp
+              untuk dapat kunci akses.
             </p>
 
             {error && (
               <div
+                id="ajukan-akses-error"
                 role="alert"
                 className="mb-4 rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive-strong"
               >
@@ -122,16 +154,27 @@ export default function AjukanAksesPage() {
                 >
                   Nama Lengkap
                 </label>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Cth: Budi Santoso"
-                  autoComplete="name"
-                  aria-invalid={error && name.trim().length < 2 ? true : undefined}
-                  className="h-12 w-full rounded-lg border border-input bg-surface px-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-                />
+                <div className="relative">
+                  <User
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value)
+                      if (error) setError("")
+                    }}
+                    autoComplete="name"
+                    aria-invalid={nameInvalid ? true : undefined}
+                    aria-describedby={
+                      nameInvalid ? "ajukan-akses-error" : undefined
+                    }
+                    className="h-12 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                </div>
               </div>
 
               <div className="mb-4">
@@ -141,15 +184,27 @@ export default function AjukanAksesPage() {
                 >
                   Email
                 </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Cth: budi@email.com"
-                  autoComplete="email"
-                  className="h-12 w-full rounded-lg border border-input bg-surface px-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-                />
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      if (error) setError("")
+                    }}
+                    autoComplete="email"
+                    aria-invalid={emailInvalid ? true : undefined}
+                    aria-describedby={
+                      emailInvalid ? "ajukan-akses-error" : undefined
+                    }
+                    className="h-12 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                </div>
               </div>
 
               <div className="mb-6">
@@ -162,33 +217,51 @@ export default function AjukanAksesPage() {
                     (opsional)
                   </span>
                 </label>
-                <input
-                  id="school"
-                  type="text"
-                  value={school}
-                  onChange={(e) => setSchool(e.target.value)}
-                  placeholder="Cth: SMP Bimbel Cerdas"
-                  className="h-12 w-full rounded-lg border border-input bg-surface px-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-                />
+                <div className="relative">
+                  <School
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="school"
+                    type="text"
+                    value={school}
+                    onChange={(e) => {
+                      setSchool(e.target.value)
+                      if (error) setError("")
+                    }}
+                    className="h-12 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-base text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                </div>
               </div>
 
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border-b-2 border-black/25 bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[2px] active:scale-[0.985] active:border-b-0 active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70"
               >
                 {sending ? "Mengirim permintaan..." : "Ajukan Akses"}
               </button>
 
-              <p className="mt-4 text-xs text-center text-muted-foreground">
-                Sudah punya kunci?{" "}
-                <AppLink
-                  href="/masuk"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  Masuk
-                </AppLink>
-              </p>
+              <div className="mt-5 space-y-2 border-t border-border/60 pt-4 text-center text-xs text-muted-foreground">
+                <p>
+                  Sudah punya kunci?{" "}
+                  <AppLink
+                    href="/masuk"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Masuk
+                  </AppLink>
+                </p>
+                <p>
+                  <AppLink
+                    href="/"
+                    className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                  >
+                    Coba gratis dulu di beranda
+                  </AppLink>
+                </p>
+              </div>
             </form>
           </>
         )}

@@ -60,7 +60,8 @@ export function LandingNavbar() {
         </nav>
 
         {/* Mobile controls: tampil di bawah 1024px */}
-        <div className="flex items-center gap-1.5 lg:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -75,21 +76,6 @@ export function LandingNavbar() {
               <Menu className="size-5" aria-hidden="true" />
             )}
           </button>
-          <ThemeToggle />
-          <AppLink
-            href="/masuk"
-            aria-label="Masuk"
-            className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <User className="size-4" aria-hidden="true" />
-            <span className="hidden min-[430px]:inline">Masuk</span>
-          </AppLink>
-          <AppLink
-            href="/ajukan-akses"
-            className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-lg border border-primary/70 bg-transparent px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Ajukan
-          </AppLink>
         </div>
       </div>
 
@@ -116,6 +102,23 @@ export function LandingNavbar() {
                 {item.label}
               </a>
             ))}
+            <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+              <AppLink
+                href="/masuk"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary/70 bg-transparent px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <User className="size-4" aria-hidden="true" />
+                Masuk dengan Kunci
+              </AppLink>
+              <AppLink
+                href="/ajukan-akses"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-strong px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Ajukan Akses
+              </AppLink>
+            </div>
           </motion.nav>
         ) : null}
       </AnimatePresence>

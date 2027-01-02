@@ -263,17 +263,10 @@ export function useOnboardingForm() {
 
     const nextErrors = validate()
     const trimmedKey = keyCode.trim()
-    const nextKeyError =
-      !accessActive && trimmedKey === "" ? "Masukkan kunci akses." : ""
-    if (Object.keys(nextErrors).length > 0 || nextKeyError) {
+    if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
-      setKeyError(nextKeyError)
-      if (Object.keys(nextErrors).length > 0) {
-        const first = Object.keys(nextErrors)[0]
-        document.getElementById(`onboarding-${first}`)?.focus()
-      } else {
-        document.getElementById("onboarding-key")?.focus()
-      }
+      const first = Object.keys(nextErrors)[0]
+      document.getElementById(`onboarding-${first}`)?.focus()
       return
     }
 
@@ -281,7 +274,7 @@ export function useOnboardingForm() {
     setKeyError("")
     setSaveError("")
 
-    if (!accessActive) {
+    if (!accessActive && trimmedKey !== "") {
       setIsVerifying(true)
       const result = await fetchJson<unknown>("/api/access/verify", {
         method: "POST",
@@ -386,6 +379,63 @@ export function useOnboardingForm() {
     element?.focus({ preventScroll: true })
   }
 
+  const handleSkipToDashboard = () => {
+    setErrors({})
+    setKeyError("")
+    setSaveError("")
+    setIsEntering(true)
+
+    const profile: OnboardingData = {
+      name: data.name.trim(),
+      campus: data.campus.trim(),
+      major: data.major.trim(),
+      score: data.score.trim(),
+      date: data.date || DEFAULT_TARGET_DATE,
+    }
+
+    try {
+      localStorage.setItem(
+        "trekin_onboarding",
+        JSON.stringify({ data: profile, completed: true })
+      )
+
+      let existing: Record<string, unknown> = {}
+      const rawTarget = localStorage.getItem(STORAGE_KEYS.target)
+      if (rawTarget) {
+        const parsed = JSON.parse(rawTarget)
+        if (parsed && typeof parsed === "object") {
+          existing = parsed as Record<string, unknown>
+        }
+      }
+
+      const existingDate =
+        typeof existing.targetDate === "string" &&
+        isDateWithin(existing.targetDate, DATE_KEY_MIN, DATE_KEY_MAX)
+          ? existing.targetDate
+          : null
+
+      const target = {
+        ...existing,
+        targetDate: profile.date || existingDate || DEFAULT_TARGET_DATE,
+        kampus: profile.campus || hasText(existing.kampus) || "",
+        jurusan: profile.major || hasText(existing.jurusan) || "",
+        skorAman: profile.score || hasText(existing.skorAman) || "",
+      }
+
+      localStorage.setItem(STORAGE_KEYS.target, JSON.stringify(target))
+    } catch {
+      setIsEntering(false)
+      setSaveError(
+        "Data belum bisa disimpan di browser ini. Periksa ruang penyimpanan lalu coba lagi."
+      )
+      return
+    }
+
+    runViewTransition(() => {
+      router.push(onboardingDestination(nextPath))
+    })
+  }
+
   return {
     data,
     errors,
@@ -405,6 +455,7 @@ export function useOnboardingForm() {
     handleChange,
     handleKeyChange,
     handleGoToDashboard,
+    handleSkipToDashboard,
     focusFirstEmpty,
   }
 }

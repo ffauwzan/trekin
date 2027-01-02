@@ -1,6 +1,6 @@
 "use client"
 
-import type { FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import {
   ArrowRight,
@@ -118,7 +118,7 @@ export type OnboardingCardProps = {
   onFieldChange: (field: keyof OnboardingData, value: string) => void
   onKeyChange: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
-  onFocusFirstEmpty: () => void
+  onSkip: () => void
 }
 
 export function OnboardingCard({
@@ -139,8 +139,9 @@ export function OnboardingCard({
   onFieldChange,
   onKeyChange,
   onSubmit,
-  onFocusFirstEmpty,
+  onSkip,
 }: OnboardingCardProps) {
+  const [showKeyField, setShowKeyField] = useState(Boolean(keyError))
   return (
     <motion.section
       aria-label="Form target persiapan SNBT"
@@ -207,8 +208,8 @@ export function OnboardingCard({
                 className="inline-block"
               >
                 {data.name.trim()
-                  ? `Hai, ${data.name.trim()}! Isi data untuk memulai:`
-                  : "Hai, Pejuang PTN! Isi data untuk memulai:"}
+                  ? `Hai, ${data.name.trim()}! Atur targetmu:`
+                  : "Atur target SNBT-mu"}
               </motion.span>
             </AnimatePresence>
           </h2>
@@ -226,7 +227,7 @@ export function OnboardingCard({
               icon={User}
               value={data.name}
               onChange={(value) => onFieldChange("name", value)}
-              placeholder="Cth: Sari"
+              placeholder="Sari"
               error={errors.name}
             />
             <OnboardingField
@@ -235,7 +236,7 @@ export function OnboardingCard({
               icon={Landmark}
               value={data.campus}
               onChange={(value) => onFieldChange("campus", value)}
-              placeholder="Cth: UI, UGM, ITB"
+              placeholder="UI, UGM, ITB"
               error={errors.campus}
             />
             <OnboardingField
@@ -244,7 +245,7 @@ export function OnboardingCard({
               icon={BookOpen}
               value={data.major}
               onChange={(value) => onFieldChange("major", value)}
-              placeholder="Cth: Ilmu Komputer"
+              placeholder="Ilmu Komputer"
               error={errors.major}
             />
             <OnboardingField
@@ -253,7 +254,7 @@ export function OnboardingCard({
               icon={Trophy}
               value={data.score}
               onChange={(value) => onFieldChange("score", value)}
-              placeholder="Cth: 750"
+              placeholder="750"
               inputMode="numeric"
               maxLength={4}
               inputClassName="font-mono tabular-nums"
@@ -261,51 +262,65 @@ export function OnboardingCard({
             />
           </div>
 
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end lg:justify-end">
+          <div className="mt-4 space-y-3">
             {accessActive ? (
               <p
                 role="status"
-                className="inline-flex h-12 items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 text-sm font-medium text-foreground"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 text-sm font-medium text-foreground"
               >
                 <ShieldCheck
                   className="size-4 text-primary"
                   aria-hidden="true"
                 />
-                Akses aktif
+                Akses penuh aktif
               </p>
-            ) : (
-              <div className="w-full sm:flex-1 lg:max-w-xs">
+            ) : showKeyField || keyError ? (
+              <div className="w-full sm:max-w-xs">
                 <OnboardingField
                   id="onboarding-key"
-                  label="Kunci Akses"
+                  label="Kunci Akses (opsional)"
                   icon={KeyRound}
                   value={keyCode}
                   onChange={onKeyChange}
-                  placeholder="Cth: TrekinITB456"
+                  placeholder="TrekinITB456"
                   autoComplete="off"
                   error={keyError}
                 />
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowKeyField(true)}
+                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <KeyRound className="size-3.5" aria-hidden="true" />
+                Punya Kunci Akses? (Opsional)
+              </button>
             )}
 
-            <button
-              id="onboarding-submit"
-              type="submit"
-              disabled={!isHydrated || isVerifying}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[1px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 sm:w-auto"
-            >
-              <span>
-                {isVerifying ? "Memeriksa kunci..." : "Mulai Sekarang"}
-              </span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                id="onboarding-submit"
+                type="submit"
+                disabled={!isHydrated || isVerifying}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border-b-2 border-black/25 bg-primary-strong px-5 text-sm font-semibold text-primary-foreground shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover active:translate-y-[2px] active:scale-[0.985] active:border-b-0 active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 sm:w-auto"
+              >
+                <span>
+                  {isVerifying ? "Memeriksa kunci..." : "Mulai Gratis"}
+                </span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
 
-            <AppLink
-              href="/ajukan-akses"
-              className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-lg border border-primary/70 bg-transparent px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
-            >
-              Ajukan Akses
-            </AppLink>
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={!isHydrated || isVerifying}
+                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-primary-soft/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+              >
+                Lewati &amp; coba dulu
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {saveError ? (
@@ -317,26 +332,29 @@ export function OnboardingCard({
             </p>
           ) : null}
 
-          <div className="mt-3 flex justify-center lg:justify-end">
-            <p className="flex flex-wrap items-center justify-center gap-1 text-xs text-muted-foreground lg:justify-end">
-              {isCompleted
-                ? "Targetmu sudah tersimpan."
-                : "Sudah pernah mengisi target?"}{" "}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-xs text-muted-foreground lg:justify-between">
+            <AppLink
+              href="/ajukan-akses"
+              className="inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Minta Akses Penuh
+            </AppLink>
+            <p className="inline-flex items-center gap-1">
+              {isCompleted ? "Targetmu tersimpan." : "Sudah punya akses?"}{" "}
               {isCompleted ? (
                 <AppLink
                   href={onboardingDestination(nextPath)}
-                  className="inline-flex min-h-12 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   Lanjutkan ke {nextRouteLabel(nextPath)}
                 </AppLink>
               ) : (
-                <button
-                  type="button"
-                  onClick={onFocusFirstEmpty}
-                  className="inline-flex min-h-12 cursor-pointer items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                <AppLink
+                  href="/masuk"
+                  className="inline-flex min-h-9 items-center font-semibold text-primary underline-offset-4 hover:underline"
                 >
-                  Isi target dulu
-                </button>
+                  Masuk di sini
+                </AppLink>
               )}
             </p>
           </div>
