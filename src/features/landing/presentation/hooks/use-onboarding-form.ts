@@ -95,7 +95,7 @@ export function useOnboardingForm() {
   const [keyCode, setKeyCode] = useState("")
   const [keyError, setKeyError] = useState("")
   const [isVerifying, setIsVerifying] = useState(false)
-  const [accessActive, setAccessActive] = useState(false)
+  const [accessActiveFromRequest, setAccessActiveFromRequest] = useState(false)
   const [saveError, setSaveError] = useState("")
   const [isEntering, setIsEntering] = useState(false)
   const [nextPath, setNextPath] = useState<string | null>(null)
@@ -110,6 +110,13 @@ export function useOnboardingForm() {
     () => true,
     () => false
   )
+  const cachedAccess = isHydrated
+    ? readSessionCache<{ authenticated: boolean }>(
+        SESSION_CACHE_KEYS.accessSession
+      )
+    : null
+  const accessActive =
+    accessActiveFromRequest || cachedAccess?.authenticated === true
 
   const completedFieldCount = [
     data.name,
@@ -191,9 +198,6 @@ export function useOnboardingForm() {
       SESSION_CACHE_KEYS.accessSession
     )
     if (cached !== null) {
-      if (cached.authenticated) {
-        setAccessActive(true)
-      }
       return
     }
 
@@ -209,7 +213,7 @@ export function useOnboardingForm() {
         ACCESS_SESSION_TTL_MS
       )
       if (authenticated) {
-        setAccessActive(true)
+        setAccessActiveFromRequest(true)
       }
     })
     return () => {
@@ -308,7 +312,7 @@ export function useOnboardingForm() {
         { authenticated: true },
         ACCESS_SESSION_TTL_MS
       )
-      setAccessActive(true)
+      setAccessActiveFromRequest(true)
       setKeyCode("")
       setIsVerifying(false)
     }
