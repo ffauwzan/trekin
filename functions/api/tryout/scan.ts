@@ -40,6 +40,7 @@ const DAILY_SCAN_LIMIT = 3
 const MAX_IMAGES = 2
 const MAX_BASE64_LENGTH = 3_000_000 // ~2.2 MB biner per gambar
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+const RETRY_DELAY_MS = 250
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -260,6 +261,128 @@ function stripDataUrlPrefix(value: string): string {
   return trimmed
 }
 
+type GeminiErrorPayload = {
+  error?: {
+    code?: number
+    message?: string
+    status?: string
+  }
+}
+
+async function readGeminiError(response: Response): Promise<{
+  status: string | null
+  message: string
+}> {
+  try {
+    const payload = (await response.json()) as GeminiErrorPayload
+    return {
+      status: payload.error?.status?.trim() || null,
+      message: payload.error?.message?.trim() || "",
+    }
+  } catch {
+    return { status: null, message: "" }
+  }
+}
+
+function geminiErrorResponse(
+  statusCode: number,
+  status: string | null,
+  message: string,
+  remainingToday: number
+): Response {
+  const combined = `${status ?? ""} ${message}`.toUpperCase()
+  if (
+    combined.includes("API_KEY_INVALID") ||
+    combined.includes("API KEY NOT VALID") ||
+    combined.includes("INVALID API KEY")
+  ) {
+    return jsonResponse(
+      {
+        error:
+          "API key Gemini tidak valid. Periksa key Google AI Studio/ Gemini API di Cloudflare Production lalu redeploy.",
+      },
+      502
+    )
+  }
+  if (
+    statusCode === 401 ||
+    statusCode === 403 ||
+    status === "PERMISSION_DENIED" ||
+    combined.includes("PERMISSION_DENIED")
+  ) {
+    return jsonResponse(
+      {
+        error:
+          "API key Gemini tidak punya akses Gemini API. Gunakan key dari Google AI Studio dan aktifkan Gemini API pada project-nya.",
+      },
+      502
+    )
+  }
+  if (
+    statusCode === 404 ||
+    status === "NOT_FOUND" ||
+    combined.includes("NOT_FOUND")
+  ) {
+    return jsonResponse(
+      {
+        error:
+          "Model Gemini tidak tersedia untuk API key ini. Periksa GEMINI_MODEL atau gunakan gemini-2.5-flash.",
+      },
+      502
+    )
+  }
+  if (statusCode === 400 || status === "INVALID_ARGUMENT") {
+    return jsonResponse(
+      {
+        error:
+          "Gemini menolak permintaan gambar. Pastikan gambar JPEG/PNG/WebP jelas, tidak rusak, dan ukurannya tidak terlalu besar.",
+      },
+      502
+    )
+  }
+  if (statusCode >= 500) {
+    return jsonResponse(
+      {
+        error:
+          "Layanan Gemini sedang bermasalah sementara. Tunggu sebentar lalu coba lagi.",
+      },
+      502
+    )
+  }
+  return jsonResponse(
+    {
+      error:
+        `Gemini menolak permintaan scan (HTTP ${statusCode}). Coba lagi atau periksa konfigurasi API key/model.`,
+      remainingToday,
+    },
+    502
+  )
+}
+
+async function fetchGeminiWithRetry(
+  endpoint: string,
+  requestBody: string
+): Promise<Response> {
+  let lastNetworkError: unknown
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBody,
+      })
+      if (response.ok || response.status < 500 || attempt === 1) {
+        return response
+      }
+    } catch (error) {
+      lastNetworkError = error
+      if (attempt === 1) throw error
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+  }
+  throw lastNetworkError
+}
+
 function parseImagesPayload(raw: unknown): {
   ok: true
   images: ScanImageInput[]
@@ -447,28 +570,26 @@ export const onRequestPost = async (
     },
   ]
 
+  const requestBody = JSON.stringify({
+    system_instruction: {
+      parts: [{ text: SYSTEM_PROMPT }],
+    },
+    contents: [
+      {
+        role: "user",
+        parts: geminiParts,
+      },
+    ],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA,
+    },
+  })
+
   let geminiResponse: Response
   try {
-    geminiResponse = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents: [
-          {
-            role: "user",
-            parts: geminiParts,
-          },
-        ],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: "application/json",
-          responseSchema: RESPONSE_SCHEMA,
-        },
-      }),
-    })
+    geminiResponse = await fetchGeminiWithRetry(endpoint, requestBody)
   } catch {
     return jsonResponse(
       { error: "Tidak bisa terhubung ke layanan pembaca gambar. Coba lagi." },
@@ -487,9 +608,12 @@ export const onRequestPost = async (
         503
       )
     }
-    return jsonResponse(
-      { error: "Gagal membaca gambar hasil tryout. Coba gambar yang lebih jelas." },
-      502
+    const geminiError = await readGeminiError(geminiResponse)
+    return geminiErrorResponse(
+      geminiResponse.status,
+      geminiError.status,
+      geminiError.message,
+      Math.max(0, DAILY_SCAN_LIMIT - usedToday)
     )
   }
 

@@ -30,6 +30,17 @@ function makeGeminiResponse(payload: unknown, status = 200): Response {
   )
 }
 
+function makeGeminiErrorResponse(
+  statusCode: number,
+  status: string,
+  message: string
+): Response {
+  return new Response(
+    JSON.stringify({ error: { code: statusCode, status, message } }),
+    { status: statusCode, headers: { "Content-Type": "application/json" } }
+  )
+}
+
 async function createAuthedEnv(userId = "user-scan-1") {
   const { db } = createTestDb()
   await ensureInternalUser(db, {
@@ -189,6 +200,70 @@ describe("tryout scan endpoint", () => {
       mime_type: "image/jpeg",
       data: "aGVsbG8=",
     })
+  })
+
+  it("menjelaskan API key Gemini tidak valid tanpa mengungkap key", async () => {
+    const { token, env } = await createAuthedEnv()
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      makeGeminiErrorResponse(
+        400,
+        "INVALID_ARGUMENT",
+        "API_KEY_INVALID: test-gemini-key"
+      )
+    )
+
+    const res = await onRequestPost({
+      request: postScanRequest({ images: [SAMPLE_IMAGE] }, token),
+      env,
+    })
+    expect(res.status).toBe(502)
+    const body = await res.json()
+    expect(body).toMatchObject({
+      error: expect.stringContaining("API key Gemini tidak valid"),
+    })
+    expect(JSON.stringify(body)).not.toContain(API_KEY)
+  })
+
+  it("menjelaskan jika model Gemini tidak tersedia", async () => {
+    const { token, env } = await createAuthedEnv()
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      makeGeminiErrorResponse(404, "NOT_FOUND", "Model not found")
+    )
+
+    const res = await onRequestPost({
+      request: postScanRequest({ images: [SAMPLE_IMAGE] }, token),
+      env,
+    })
+    expect(res.status).toBe(502)
+    expect(await res.json()).toMatchObject({
+      error: expect.stringContaining("Model Gemini tidak tersedia"),
+    })
+  })
+
+  it("retry sekali ketika Gemini mengembalikan error server 5xx", async () => {
+    const { token, env } = await createAuthedEnv()
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        makeGeminiErrorResponse(503, "UNAVAILABLE", "Server unavailable")
+      )
+      .mockResolvedValueOnce(
+        makeGeminiResponse({
+          isTryoutResult: true,
+          platform: "Pahamify",
+          label: "TO 1",
+          date: "2027-01-02",
+          overallScore: 600,
+          subtests: [],
+        })
+      )
+
+    const res = await onRequestPost({
+      request: postScanRequest({ images: [SAMPLE_IMAGE] }, token),
+      env,
+    })
+    expect(res.status).toBe(200)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
   it("membatasi maksimal 3 scan per hari per userId dan mengembalikan 429 pada scan ke-4", async () => {
