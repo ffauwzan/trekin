@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   ),
   title: "Trekin: UTBK-SNBT Study Tracker",
   description:
-    "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
+    "Tracker belajar UTBK-SNBT terstruktur untuk memantau 80 topik, timer fokus, tryout, dan progres harian.",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     url: "https://trekin-121.pages.dev",
     title: "Trekin: UTBK-SNBT Study Tracker",
     description:
-      "Tracker belajar UTBK-SNBT terstruktur untuk memantau 77 topik, timer fokus, tryout, dan progres harian.",
+      "Tracker belajar UTBK-SNBT terstruktur untuk memantau 80 topik, timer fokus, tryout, dan progres harian.",
     images: [
       {
         url: "/og-image.png",

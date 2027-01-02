@@ -26,7 +26,7 @@ const FEATURES = [
   },
   {
     icon: CheckCircle2,
-    title: "3. Pelajari 77 materi",
+    title: "3. Pelajari 80 materi",
     description:
       "Tandai penguasaan materi di 7 subtes dan gunakan pengingat review untuk topik yang perlu diulang.",
   },

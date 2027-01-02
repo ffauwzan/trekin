@@ -24,7 +24,7 @@ export function AccessCtaSection() {
           Buka semua fitur persiapan SNBT
         </h2>
         <p className="mx-auto mt-3 max-w-[480px] text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Landing dan Today&apos;s Focus gratis untuk semua. Untuk materi 77
+          Landing dan Today&apos;s Focus gratis untuk semua. Untuk materi 80
           topik, tryout, deep learning, rencana, jurnal, dan konsultasi, ajukan
           akses ke admin.
         </p>
