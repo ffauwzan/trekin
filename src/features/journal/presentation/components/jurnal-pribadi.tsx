@@ -308,6 +308,7 @@ export function JurnalPribadi() {
 
       <PageHeader
         title="Jurnal Pribadi"
+        description="Catatan perjalanan belajar."
         actions={
           <Button
             variant="soft"
