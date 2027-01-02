@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import {
   ArrowRight,
   BookOpen,
@@ -8,6 +8,7 @@ import {
   Clock,
   Flame,
   CheckCircle2,
+  Pencil,
   Target,
   X,
   type LucideIcon,
@@ -17,6 +18,9 @@ import { AppLink } from "@/components/ui/app-link"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Dialog } from "@/components/ui/dialog"
+import { Field } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { ProgressRing } from "@/components/ui/progress-ring"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -170,11 +174,55 @@ export function TodayPage() {
     DEFAULT_TIMER,
     normalizeTimerStats
   )
-  const [target] = useLocalStorageState<TargetState>(
+  const [target, , , saveTarget] = useLocalStorageState<TargetState>(
     STORAGE_KEYS.target,
     DEFAULT_TARGET,
     normalizeTargetState
   )
+  const [targetDialogOpen, setTargetDialogOpen] = useState(false)
+  const [draftScore, setDraftScore] = useState("")
+  const [draftDate, setDraftDate] = useState("")
+  const [targetError, setTargetError] = useState<string | null>(null)
+  const scoreInputRef = useRef<HTMLInputElement | null>(null)
+  const dateInputRef = useRef<HTMLInputElement | null>(null)
+
+  const openTargetDialog = (focus: "score" | "date") => {
+    setDraftScore(target.skorAman ?? "")
+    setDraftDate(target.targetDate ?? "")
+    setTargetError(null)
+    setTargetDialogOpen(true)
+    setTimeout(() => {
+      if (focus === "date") {
+        dateInputRef.current?.focus()
+      } else {
+        scoreInputRef.current?.focus()
+      }
+    }, 50)
+  }
+
+  const handleSaveTarget = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trimmedScore = draftScore.trim()
+    if (trimmedScore !== "") {
+      const parsed = Number(trimmedScore)
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1000) {
+        setTargetError("Skor target harus berupa angka antara 0 sampai 1.000.")
+        return
+      }
+    }
+
+    const updated: TargetState = {
+      ...target,
+      skorAman: trimmedScore,
+      targetDate: draftDate.trim(),
+    }
+    if (!saveTarget(updated)) {
+      setTargetError("Target belum tersimpan. Periksa penyimpanan browser lalu coba lagi.")
+      return
+    }
+    setTargetError(null)
+    setTargetDialogOpen(false)
+  }
   const [errors] = useLocalStorageState<ErrorState>(
     STORAGE_KEYS.errors,
     DEFAULT_ERRORS,
@@ -362,11 +410,19 @@ export function TodayPage() {
         aria-label="Snapshot kesiapan UTBK-SNBT"
         className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-xl border border-border bg-gradient-to-br from-primary/10 via-surface to-surface"
       >
-        <div className="flex flex-col items-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+        <button
+          type="button"
+          onClick={() => openTargetDialog("date")}
+          aria-label="Ubah tanggal ujian UTBK"
+          className="flex cursor-pointer flex-col items-center px-2.5 py-2.5 text-center transition-colors hover:bg-background/60 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4 sm:py-3"
+        >
           <span className="inline-flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
             <CalendarClock className="size-4" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Sisa hari</p>
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <span>Sisa hari</span>
+            <Pencil className="size-2.5 opacity-60" aria-hidden="true" />
+          </p>
           <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground sm:text-base">
             {utbkDaysLeft === null
               ? "—"
@@ -376,20 +432,32 @@ export function TodayPage() {
                   ? "Hari H"
                   : "Selesai"}
           </p>
-        </div>
-        <div className="flex flex-col items-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+        </button>
+        <button
+          type="button"
+          onClick={() => openTargetDialog("score")}
+          aria-label="Ubah skor target SNBT"
+          className="flex cursor-pointer flex-col items-center px-2.5 py-2.5 text-center transition-colors hover:bg-background/60 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4 sm:py-3"
+        >
           <span className="inline-flex size-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
             <Target className="size-4" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Skor / Target</p>
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <span>Skor / Target</span>
+            <Pencil className="size-2.5 opacity-60" aria-hidden="true" />
+          </p>
           <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground sm:text-base">
             {latestTryoutScore !== null ? latestTryoutScore : "—"}
             <span className="text-xs font-medium text-muted-foreground">
               /{targetScoreValue ?? "—"}
             </span>
           </p>
-        </div>
-        <div className="flex flex-col items-center justify-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+        </button>
+        <a
+          href="#materi"
+          aria-label={`Penguasaan materi ${masteryOverview.pct} persen. Buka halaman Materi`}
+          className="flex flex-col items-center justify-center px-2.5 py-2.5 text-center transition-colors hover:bg-background/60 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4 sm:py-3"
+        >
           <ProgressRing
             value={masteryOverview.pct}
             size={44}
@@ -403,7 +471,7 @@ export function TodayPage() {
             </span>
           </ProgressRing>
           <p className="mt-1 text-[11px] font-medium text-muted-foreground">Materi</p>
-        </div>
+        </a>
       </section>
 
       {/* ================================================================
@@ -622,6 +690,72 @@ export function TodayPage() {
           </p>
         </Card>
       </section>
+
+      <Dialog
+        open={targetDialogOpen}
+        onClose={() => setTargetDialogOpen(false)}
+        title="Atur Target UTBK"
+        description="Ubah target skor atau tanggal ujian agar hitungan mundur dan evaluasi di Today's Focus selalu akurat."
+      >
+        <form className="space-y-4" onSubmit={handleSaveTarget}>
+          <Field label="Target skor (0–1.000)" htmlFor="today-target-score">
+            <Input
+              ref={scoreInputRef}
+              id="today-target-score"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={1000}
+              placeholder="Contoh: 700"
+              value={draftScore}
+              onChange={(event) => {
+                setDraftScore(event.target.value)
+                setTargetError(null)
+              }}
+            />
+          </Field>
+
+          <Field label="Tanggal ujian UTBK" htmlFor="today-target-date">
+            <Input
+              ref={dateInputRef}
+              id="today-target-date"
+              type="date"
+              value={draftDate}
+              onChange={(event) => {
+                setDraftDate(event.target.value)
+                setTargetError(null)
+              }}
+            />
+          </Field>
+
+          {targetError ? (
+            <p className="text-sm text-destructive-strong" role="alert">
+              {targetError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <a
+              href="#tryout"
+              onClick={() => setTargetDialogOpen(false)}
+              className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              <span>Catat / lihat tryout</span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </a>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setTargetDialogOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit">Simpan</Button>
+            </div>
+          </div>
+        </form>
+      </Dialog>
     </div>
   )
 }

@@ -125,6 +125,7 @@ export function TrekinProfile() {
   const [storageError, setStorageError] = useState<string | null>(null)
   const [stats, setStats] = useState<ProfileStats | null>(null)
   const [missionsExpanded, setMissionsExpanded] = useState(false)
+  const [missionFilter, setMissionFilter] = useState<"all" | "Daily" | "Weekly" | "Rare">("all")
   const [backupOpen, setBackupOpen] = useState(false)
   const [backupStatus, setBackupStatus] = useState<{
     type: "success" | "error"
@@ -766,96 +767,165 @@ export function TrekinProfile() {
           </span>
         </div>
 
-        <ul
-          id="missions-list"
-          aria-label="Daftar misi belajar"
-          hidden={!missionsExpanded}
-          className="divide-y divide-border"
-        >
-          {missions.map((mission) => {
-            const isDone = mission.isDone
-            const isDoneClaimed = isDone && isClaimed(mission)
-            return (
-              <li
-                key={mission.id}
-                className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
-              >
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-background px-2 py-1 text-xs font-medium text-muted-foreground">
-                      {mission.category}
-                    </span>
-                    <span className="font-mono text-xs font-bold tabular-nums text-primary">
-                      +{mission.rewardXp} XP
-                    </span>
-                    {isDone && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-strong">
-                        <Check aria-hidden="true" className="size-3.5" />
-                        Selesai
+        <div id="missions-list" hidden={!missionsExpanded}>
+          <div
+            role="tablist"
+            aria-label="Filter kategori misi"
+            className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2.5 sm:px-4"
+          >
+            {(["all", "Daily", "Weekly", "Rare"] as const).map((tab) => {
+              const items =
+                tab === "all"
+                  ? missions
+                  : missions.filter((m) => m.category === tab)
+              const doneCount = items.filter((m) => m.isDone).length
+              const active = missionFilter === tab
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMissionFilter(tab)}
+                  className={cn(
+                    "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  )}
+                >
+                  <span>{tab === "all" ? "Semua" : tab}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-[10px] tabular-nums",
+                      active ? "text-primary-foreground/85" : "text-muted-foreground"
+                    )}
+                  >
+                    {doneCount}/{items.length}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <ul
+            aria-label="Daftar misi belajar"
+            className="divide-y divide-border"
+          >
+            {(missionFilter === "all"
+              ? missions
+              : missions.filter((m) => m.category === missionFilter)
+            ).map((mission) => {
+              const isDone = mission.isDone
+              const isDoneClaimed = isDone && isClaimed(mission)
+              const badgeTone =
+                mission.category === "Daily"
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : mission.category === "Weekly"
+                    ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                    : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+              const ctaHref =
+                mission.id === "tryout-sync" || mission.id === "rare-3-tryouts"
+                  ? "#tryout"
+                  : mission.id === "weekly-pk"
+                    ? "#deep-learning/pilih-materi"
+                    : mission.id === "weekly-plan" || mission.id === "daily-plan-1"
+                      ? "#rencana"
+                      : mission.id === "daily-questions" ||
+                          mission.id === "weekly-questions-50"
+                        ? "#profil"
+                        : mission.id === "rare-25-paham"
+                          ? "#materi"
+                          : "#deep-learning"
+              const ctaLabel =
+                mission.id === "weekly-pk"
+                  ? "Apa yang akan dipelajari?"
+                  : mission.id === "tryout-sync" || mission.id === "rare-3-tryouts"
+                    ? "Catat skor TO"
+                    : mission.id === "weekly-plan" || mission.id === "daily-plan-1"
+                      ? "Buka rencana"
+                      : mission.id === "daily-questions" ||
+                          mission.id === "weekly-questions-50"
+                        ? "Log soal"
+                        : mission.id === "rare-25-paham"
+                          ? "Buka materi"
+                          : "Sesi fokus"
+
+              return (
+                <li
+                  key={mission.id}
+                  className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                >
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-xs font-semibold",
+                          badgeTone
+                        )}
+                      >
+                        {mission.category}
                       </span>
+                      <span className="font-mono text-xs font-bold tabular-nums text-primary">
+                        +{mission.rewardXp} XP
+                      </span>
+                      {isDone && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-strong">
+                          <Check aria-hidden="true" className="size-3.5" />
+                          Selesai
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="text-balance text-sm font-semibold text-foreground">
+                        {mission.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                        {mission.description}
+                      </p>
+                    </div>
+
+                    <div className="max-w-md space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Progres</span>
+                        <span className="font-mono font-semibold tabular-nums text-foreground">
+                          {mission.current} / {mission.target} {mission.unit}
+                        </span>
+                      </div>
+                      <ProgressBar
+                        value={mission.current}
+                        max={mission.target}
+                        label={`Progres ${mission.title}`}
+                        complete={isDone}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="shrink-0">
+                    {isDone && !isDoneClaimed ? (
+                      <button
+                        type="button"
+                        onClick={() => claimMission(mission)}
+                        className="min-h-12 w-full rounded-md bg-success-strong px-4 text-sm font-semibold text-white shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-success-strong active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none sm:w-auto"
+                      >
+                        Klaim +{mission.rewardXp} XP
+                      </button>
+                    ) : (
+                      <ActionLink
+                        href={ctaHref}
+                        variant={isDone ? "secondary" : "primary"}
+                      >
+                        {isDone ? "Terklaim" : ctaLabel}
+                        <ArrowRight aria-hidden="true" className="size-4" />
+                      </ActionLink>
                     )}
                   </div>
-
-                  <div>
-                    <h3 className="text-balance text-sm font-semibold text-foreground">
-                      {mission.title}
-                    </h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                      {mission.description}
-                    </p>
-                  </div>
-
-                  <div className="max-w-md space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Progres</span>
-                      <span className="font-mono font-semibold tabular-nums text-foreground">
-                        {mission.current} / {mission.target} {mission.unit}
-                      </span>
-                    </div>
-                    <ProgressBar
-                      value={mission.current}
-                      max={mission.target}
-                      label={`Progres ${mission.title}`}
-                      complete={isDone}
-                    />
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  {isDone && !isDoneClaimed ? (
-                    <button
-                      type="button"
-                      onClick={() => claimMission(mission)}
-                      className="min-h-12 w-full rounded-md bg-success-strong px-4 text-sm font-semibold text-white shadow-press transition-[background-color,box-shadow,transform] duration-150 hover:bg-success-strong active:translate-y-[2px] active:shadow-press-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none sm:w-auto"
-                    >
-                      Klaim +{mission.rewardXp} XP
-                    </button>
-                  ) : (
-                    <ActionLink
-                      href={
-                        mission.id === "tryout-sync"
-                          ? "#tryout"
-                          : mission.id === "weekly-pk"
-                            ? "#deep-learning/pilih-materi"
-                            : "#deep-learning"
-                      }
-                      variant={isDone ? "secondary" : "primary"}
-                    >
-                      {isDone
-                        ? "Terklaim"
-                        : mission.title === "Satu subtes, satu sesi fokus"
-                          ? "Sesi fokus"
-                          : mission.id === "weekly-pk"
-                            ? "Apa yang akan dipelajari?"
-                            : "Catat skor TO"}
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    </ActionLink>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </section>
 
       {/* Backup Data - Baris ringkas dengan modal popup */}

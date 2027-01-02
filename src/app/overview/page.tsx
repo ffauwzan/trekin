@@ -37,9 +37,7 @@ function nextPathAfterOnboarding(): string {
 }
 
 function DeepLearningPanel({ subtesId }: { subtesId?: string | null }) {
-  const [mode, setMode] = useState<"quiz" | "timer">(
-    subtesId ? "quiz" : "timer"
-  )
+  const [mode, setMode] = useState<"quiz" | "timer">("timer")
 
   return (
     <div className="space-y-6">

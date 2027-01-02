@@ -11,7 +11,7 @@ type MarathonLoadingProps = {
 
 export function MarathonLoading({
   label = "Menyiapkan ruang belajarmu...",
-  caption = "Belajar SNBT itu marathon: ritme konsisten hari ini mengantar ke garis finis.",
+  caption = "",
   className,
   compact = false,
 }: MarathonLoadingProps) {
@@ -26,194 +26,163 @@ export function MarathonLoading({
       )}
     >
       <style jsx>{`
-        @keyframes marathon-bob {
-          0%, 100% {
-            transform: translateY(0px);
+        @keyframes trekin-tile-pulse {
+          0%, 34%, 100% {
+            transform: scale(1);
           }
-          50% {
-            transform: translateY(-3px);
+          48% {
+            transform: scale(1.05);
           }
-        }
-
-        @keyframes marathon-stride-a {
-          0%, 100% {
-            transform: rotate(-22deg);
-          }
-          50% {
-            transform: rotate(22deg);
+          62% {
+            transform: scale(1);
           }
         }
 
-        @keyframes marathon-stride-b {
-          0%, 100% {
-            transform: rotate(22deg);
-          }
-          50% {
-            transform: rotate(-22deg);
-          }
-        }
-
-        @keyframes marathon-track-run {
+        @keyframes trekin-top-snap {
           0% {
-            transform: translateX(0px);
+            transform: translate(-11px, -11px);
+            opacity: 0.25;
           }
-          50% {
-            transform: translateX(18px);
+          34%, 72% {
+            transform: translate(0px, 0px);
+            opacity: 1;
           }
-          100% {
-            transform: translateX(0px);
+          92%, 100% {
+            transform: translate(-11px, -11px);
+            opacity: 0.25;
           }
         }
 
-        .runner-bob {
-          animation: marathon-bob 0.55s ease-in-out infinite;
+        @keyframes trekin-bottom-snap {
+          0% {
+            transform: translate(11px, 11px);
+            opacity: 0.25;
+          }
+          34%, 72% {
+            transform: translate(0px, 0px);
+            opacity: 1;
+          }
+          92%, 100% {
+            transform: translate(11px, 11px);
+            opacity: 0.25;
+          }
         }
 
-        .runner-limb-a {
-          transform-box: fill-box;
-          transform-origin: top center;
-          animation: marathon-stride-a 0.55s ease-in-out infinite;
+        @keyframes trekin-ring-ripple {
+          0%, 32% {
+            transform: scale(0.92);
+            opacity: 0;
+          }
+          42% {
+            opacity: 0.35;
+          }
+          72%, 100% {
+            transform: scale(1.42);
+            opacity: 0;
+          }
         }
 
-        .runner-limb-b {
-          transform-box: fill-box;
-          transform-origin: top center;
-          animation: marathon-stride-b 0.55s ease-in-out infinite;
+        @keyframes trekin-sheen {
+          0%, 36% {
+            transform: translateX(-140%) skewX(-18deg);
+            opacity: 0;
+          }
+          44% {
+            opacity: 0.32;
+          }
+          60%, 100% {
+            transform: translateX(220%) skewX(-18deg);
+            opacity: 0;
+          }
         }
 
-        .runner-advance {
-          animation: marathon-track-run 2.4s ease-in-out infinite;
+        .trekin-logo-tile {
+          transform-origin: center;
+          animation: trekin-tile-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .trekin-piece-top {
+          transform-box: view-box;
+          animation: trekin-top-snap 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .trekin-piece-bottom {
+          transform-box: view-box;
+          animation: trekin-bottom-snap 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .trekin-ripple {
+          transform-origin: center;
+          animation: trekin-ring-ripple 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .trekin-sheen-bar {
+          animation: trekin-sheen 2.2s ease-in-out infinite;
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .runner-bob,
-          .runner-limb-a,
-          .runner-limb-b,
-          .runner-advance {
+          .trekin-logo-tile,
+          .trekin-piece-top,
+          .trekin-piece-bottom,
+          .trekin-ripple,
+          .trekin-sheen-bar {
             animation: none !important;
           }
         }
       `}</style>
 
-      <div className="w-full max-w-xs">
-        <svg
-          viewBox="0 0 280 92"
-          className={cn("mx-auto w-full overflow-visible", compact ? "h-16" : "h-24")}
+      <div
+        className={cn(
+          "relative flex items-center justify-center",
+          compact ? "size-14" : "size-20"
+        )}
+      >
+        {/* Ring pulse halus saat logo mengunci */}
+        <span
           aria-hidden="true"
+          className="trekin-ripple pointer-events-none absolute inset-0 rounded-2xl border-2 border-primary"
+        />
+
+        <div
+          className={cn(
+            "trekin-logo-tile relative overflow-hidden bg-[#116B4F] shadow-sm",
+            compact ? "size-12 rounded-xl" : "size-16 rounded-2xl"
+          )}
         >
-          {/* Garis lintasan lari */}
-          <line
-            x1="16"
-            y1="74"
-            x2="256"
-            y2="74"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            className="text-border"
+          <svg
+            viewBox="0 0 100 100"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            focusable="false"
+            className="size-full"
+          >
+            <rect width="100" height="100" fill="#116B4F" />
+            <path
+              d="M30 30H70L62 40H55V49L52 52.75L45 47.5V40H30Z"
+              fill="#F8F4EB"
+              className="trekin-piece-top"
+            />
+            <path
+              d="M45 53.5L52.8 59.4L70 38V51.4L55.2 70H45Z"
+              fill="#F8F4EB"
+              className="trekin-piece-bottom"
+            />
+          </svg>
+
+          {/* Kilau diagonal singkat setelah kedua bagian menyatu */}
+          <span
+            aria-hidden="true"
+            className="trekin-sheen-bar pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-white/40 blur-[2px]"
           />
-
-          {/* Garis finis & tiang bendera */}
-          <line
-            x1="244"
-            y1="22"
-            x2="244"
-            y2="74"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            className="text-foreground"
-          />
-          <path
-            d="M244 24 H268 L260 33 L268 42 H244 Z"
-            fill="currentColor"
-            className="text-primary"
-          />
-
-          {/* Pelari menuju garis finis */}
-          <g className="runner-advance">
-            <g className="runner-bob" transform="translate(46, 22)">
-              {/* Lengan belakang */}
-              <line
-                x1="14"
-                y1="18"
-                x2="6"
-                y2="30"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="runner-limb-b text-muted-foreground"
-              />
-              {/* Kaki belakang */}
-              <line
-                x1="14"
-                y1="30"
-                x2="6"
-                y2="48"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                className="runner-limb-b text-muted-foreground"
-              />
-
-              {/* Badan */}
-              <path
-                d="M14 16 L15 31"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-                className="text-primary"
-              />
-
-              {/* Kepala & headband */}
-              <circle
-                cx="16"
-                cy="9"
-                r="5.5"
-                fill="currentColor"
-                className="text-foreground"
-              />
-              <line
-                x1="11"
-                y1="8"
-                x2="21"
-                y2="8"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="text-primary"
-              />
-
-              {/* Kaki depan */}
-              <line
-                x1="15"
-                y1="31"
-                x2="25"
-                y2="48"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                className="runner-limb-a text-foreground"
-              />
-              {/* Lengan depan */}
-              <line
-                x1="14"
-                y1="18"
-                x2="24"
-                y2="27"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="runner-limb-a text-foreground"
-              />
-            </g>
-          </g>
-        </svg>
+        </div>
       </div>
 
       <div className="space-y-1">
-        <p className="text-sm font-bold text-foreground">{label}</p>
-        {!compact ? (
-          <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+        <p className="text-sm font-semibold tracking-tight text-foreground">
+          {label}
+        </p>
+        {!compact && caption ? (
+          <p className="max-w-xs text-xs leading-5 text-muted-foreground">
             {caption}
           </p>
         ) : null}

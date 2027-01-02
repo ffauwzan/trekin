@@ -6,7 +6,7 @@
  * Fungsi murni — aman dipakai di useMemo / server component.
  */
 
-import { SUBTES, type Subtes } from "@/core/config/constants"
+import { STORAGE_KEYS, SUBTES, type Subtes } from "@/core/config/constants"
 import { getChecklistItemStatus } from "@/features/checklist/domain/usecases/spaced-repetition"
 import { localDateKey } from "@/core/usecases/utils"
 import type { ChecklistState, QuestionLogEntry, TimerStats, TryoutState } from "@/core/types"
@@ -432,10 +432,112 @@ export function computeProfileStats({
     weekKeys.push(localDateKey(d))
   }
 
-  const pkSessionsWeek = weekKeys.reduce(
-    (sum, k) => sum + sessionFromMinutes((dailySubtesMinutes[k] ?? {})["pk"] ?? 0),
+  const manualFocusRaw =
+    typeof window !== "undefined"
+      ? window.localStorage.getItem(STORAGE_KEYS.manualFocusSubtes)
+      : null
+  let parsedManualFocusId: string | null = null
+  if (manualFocusRaw) {
+    try {
+      const parsed: unknown = JSON.parse(manualFocusRaw)
+      if (typeof parsed === "string") parsedManualFocusId = parsed
+    } catch {
+      parsedManualFocusId = manualFocusRaw.replace(/"/g, "")
+    }
+  }
+  const activeFocusSubtes =
+    SUBTES.find((s) => s.id === parsedManualFocusId) ??
+    SUBTES.find((s) => s.id === "pk") ??
+    SUBTES[0]
+
+  const focusSessionsWeek = weekKeys.reduce(
+    (sum, k) =>
+      sum + sessionFromMinutes((dailySubtesMinutes[k] ?? {})[activeFocusSubtes.id] ?? 0),
     0
   )
+
+  const todayQuestionsMap = (timer?.dailySubtesQuestions ?? {})[today] ?? {}
+  const todayQuestionsTotal = Object.values(todayQuestionsMap).reduce(
+    (sum, n) => sum + (Number.isFinite(n) ? Number(n) : 0),
+    0
+  )
+
+  let weeklyPlanCompleted = 0
+  if (typeof window !== "undefined") {
+    try {
+      const rawPlan = window.localStorage.getItem(STORAGE_KEYS.weeklyPlan)
+      if (rawPlan) {
+        const parsedPlan: unknown = JSON.parse(rawPlan)
+        if (parsedPlan && typeof parsedPlan === "object" && !Array.isArray(parsedPlan)) {
+          const planRecord = parsedPlan as Record<string, unknown>
+          for (const key of weekKeys) {
+            const list = planRecord[key]
+            if (Array.isArray(list)) {
+              weeklyPlanCompleted += list.filter(
+                (item) =>
+                  item &&
+                  typeof item === "object" &&
+                  Boolean((item as Record<string, unknown>).isCompleted)
+              ).length
+            }
+          }
+        }
+      }
+    } catch {
+      weeklyPlanCompleted = 0
+    }
+  }
+
+  const todayMinutes = (timer?.dailyMinutes ?? {})[today] ?? 0
+  const todaySessions = dailySessions[today] ?? 0
+
+  let todayPlanCompleted = 0
+  if (typeof window !== "undefined") {
+    try {
+      const rawPlan = window.localStorage.getItem(STORAGE_KEYS.weeklyPlan)
+      if (rawPlan) {
+        const parsedPlan: unknown = JSON.parse(rawPlan)
+        if (parsedPlan && typeof parsedPlan === "object" && !Array.isArray(parsedPlan)) {
+          const todayList = (parsedPlan as Record<string, unknown>)[today]
+          if (Array.isArray(todayList)) {
+            todayPlanCompleted = todayList.filter(
+              (item) =>
+                item &&
+                typeof item === "object" &&
+                Boolean((item as Record<string, unknown>).isCompleted)
+            ).length
+          }
+        }
+      }
+    } catch {
+      todayPlanCompleted = 0
+    }
+  }
+
+  const weekMinutesTotal = weekKeys.reduce(
+    (sum, k) => sum + ((timer?.dailyMinutes ?? {})[k] ?? 0),
+    0
+  )
+
+  const weekQuestionsTotal = weekKeys.reduce((sum, k) => {
+    const qMap = (timer?.dailySubtesQuestions ?? {})[k] ?? {}
+    return (
+      sum +
+      Object.values(qMap).reduce(
+        (s, n) => s + (Number.isFinite(n) ? Number(n) : 0),
+        0
+      )
+    )
+  }, 0)
+
+  const weekActiveSubtesSet = new Set<string>()
+  for (const k of weekKeys) {
+    const mMap = dailySubtesMinutes[k] ?? {}
+    for (const [subId, mins] of Object.entries(mMap)) {
+      if (mins > 0) weekActiveSubtesSet.add(subId)
+    }
+  }
+  const weekActiveSubtesCount = weekActiveSubtesSet.size
 
   const latestTryoutDate = entries.length > 0 ? entries[entries.length - 1].date : null
   const latestSubtes = latestTryoutDate
@@ -443,41 +545,187 @@ export function computeProfileStats({
     : 0
 
   const missions: MissionStat[] = [
+    // --- Daily (5 misi) ---
     {
       id: "daily-focus",
       title: "Satu subtes, satu sesi fokus",
       description:
         "Jalankan 1 sesi timer 25 menit pada subtes prioritas hari ini.",
-      category: "Harian",
-      current: dailySessions[today] ?? 0,
+      category: "Daily",
+      current: todaySessions,
       target: 1,
       unit: "sesi",
       rewardXp: 80,
-      isDone: (dailySessions[today] ?? 0) >= 1,
+      isDone: todaySessions >= 1,
     },
     {
-      id: "weekly-pk",
-      title: "Kejar Pengetahuan Kuantitatif",
+      id: "daily-questions",
+      title: "Catat 10 soal hari ini",
       description:
-        "Selesaikan 2 sesi tambahan di subtes PK untuk membuka lencana Eksekutor Angka.",
-      category: "Mingguan",
-      current: pkSessionsWeek,
-      target: 6,
+        "Tambahkan minimal 10 soal yang kamu kerjakan hari ini ke Milestone soal.",
+      category: "Daily",
+      current: todayQuestionsTotal,
+      target: 10,
+      unit: "soal",
+      rewardXp: 50,
+      isDone: todayQuestionsTotal >= 10,
+    },
+    {
+      id: "daily-minutes-45",
+      title: "Fokus 45 menit hari ini",
+      description:
+        "Kumpulkan total 45 menit waktu fokus lewat timer dalam satu hari.",
+      category: "Daily",
+      current: Math.min(todayMinutes, 45),
+      target: 45,
+      unit: "mnt",
+      rewardXp: 70,
+      isDone: todayMinutes >= 45,
+    },
+    {
+      id: "daily-2-sessions",
+      title: "2 sesi fokus hari ini",
+      description:
+        "Tuntaskan 2 sesi timer fokus dalam sehari untuk menjaga ritme belajar.",
+      category: "Daily",
+      current: Math.min(todaySessions, 2),
+      target: 2,
+      unit: "sesi",
+      rewardXp: 100,
+      isDone: todaySessions >= 2,
+    },
+    {
+      id: "daily-plan-1",
+      title: "Selesaikan 1 misi jadwal",
+      description:
+        "Centang minimal 1 tugas dari daftar Rencana Belajar tanggal hari ini.",
+      category: "Daily",
+      current: Math.min(todayPlanCompleted, 1),
+      target: 1,
+      unit: "misi",
+      rewardXp: 60,
+      isDone: todayPlanCompleted >= 1,
+    },
+    // --- Weekly (5 misi) ---
+    {
+      id: "weekly-pk",
+      title: `Fokus ${activeFocusSubtes.singkat} minggu ini`,
+      description: `Selesaikan 3 sesi fokus di subtes ${activeFocusSubtes.nama} dalam 7 hari terakhir.`,
+      category: "Weekly",
+      current: Math.min(focusSessionsWeek, 3),
+      target: 3,
       unit: "sesi",
       rewardXp: 200,
-      isDone: pkSessionsWeek >= 6,
+      isDone: focusSessionsWeek >= 3,
     },
+    {
+      id: "weekly-plan",
+      title: "Tuntas 3 misi jadwal",
+      description:
+        "Selesaikan 3 tugas yang sudah kamu susun di Rencana Belajar minggu ini.",
+      category: "Weekly",
+      current: Math.min(weeklyPlanCompleted, 3),
+      target: 3,
+      unit: "misi",
+      rewardXp: 150,
+      isDone: weeklyPlanCompleted >= 3,
+    },
+    {
+      id: "weekly-minutes-150",
+      title: "150 menit fokus minggu ini",
+      description:
+        "Kumpulkan minimal 150 menit total belajar fokus dalam 7 hari terakhir.",
+      category: "Weekly",
+      current: Math.min(weekMinutesTotal, 150),
+      target: 150,
+      unit: "mnt",
+      rewardXp: 180,
+      isDone: weekMinutesTotal >= 150,
+    },
+    {
+      id: "weekly-questions-50",
+      title: "Catat 50 soal minggu ini",
+      description:
+        "Rekam latihan minimal 50 soal di seluruh subtes dalam 7 hari terakhir.",
+      category: "Weekly",
+      current: Math.min(weekQuestionsTotal, 50),
+      target: 50,
+      unit: "soal",
+      rewardXp: 160,
+      isDone: weekQuestionsTotal >= 50,
+    },
+    {
+      id: "weekly-3-subtes",
+      title: "Sentuh 3 subtes berbeda",
+      description:
+        "Jalankan sesi fokus di minimal 3 subtes berbeda selama 7 hari terakhir.",
+      category: "Weekly",
+      current: Math.min(weekActiveSubtesCount, 3),
+      target: 3,
+      unit: "subtes",
+      rewardXp: 170,
+      isDone: weekActiveSubtesCount >= 3,
+    },
+    // --- Rare (5 misi) ---
     {
       id: "tryout-sync",
       title: "Evaluasi tryout lintas sesi",
       description:
         "Input skor TO terbaru beserta rincian 7 subtes untuk memperbarui prioritas.",
-      category: "Target",
+      category: "Rare",
       current: latestSubtes >= 7 ? 1 : 0,
       target: 1,
       unit: "tryout",
       rewardXp: 250,
       isDone: latestSubtes >= 7,
+    },
+    {
+      id: "rare-streak-7",
+      title: "Streak 7 hari",
+      description:
+        "Jaga konsistensi minimal 1 sesi fokus setiap hari selama 7 hari beruntun.",
+      category: "Rare",
+      current: Math.min(streak, 7),
+      target: 7,
+      unit: "hari",
+      rewardXp: 300,
+      isDone: streak >= 7,
+    },
+    {
+      id: "rare-1000-minutes",
+      title: "Total 1.000 menit fokus",
+      description:
+        "Akumulasi 1.000 menit waktu fokus dari seluruh sesi timer yang selesai.",
+      category: "Rare",
+      current: Math.min(focusMinutesTotal, 1000),
+      target: 1000,
+      unit: "mnt",
+      rewardXp: 400,
+      isDone: focusMinutesTotal >= 1000,
+    },
+    {
+      id: "rare-25-paham",
+      title: "Kuasai 25 materi",
+      description:
+        "Tandai minimal 25 topik materi dengan status Paham di checklist.",
+      category: "Rare",
+      current: Math.min(totalPaham, 25),
+      target: 25,
+      unit: "materi",
+      rewardXp: 350,
+      isDone: totalPaham >= 25,
+    },
+    {
+      id: "rare-3-tryouts",
+      title: "Catat 3 paket tryout",
+      description:
+        "Rekam 3 paket tryout lengkap (7 subtes) untuk melihat tren skor.",
+      category: "Rare",
+      current: Math.min(fullTryoutDaysCount, 3),
+      target: 3,
+      unit: "tryout",
+      rewardXp: 400,
+      isDone: fullTryoutDaysCount >= 3,
     },
   ]
   const completedMissions = missions.filter((m) => m.isDone).length
