@@ -15,9 +15,11 @@ import {
   Timer,
   Trophy,
   Upload,
+  User,
 } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { ProgressBar } from "@/components/ui/progress-bar"
+import { ProgressRing } from "@/components/ui/progress-ring"
 import { cn } from "@/core/usecases/utils"
 import { LencanaPanel } from "@/features/gamification/presentation/components/lencana-panel"
 import { PencapaianPanel } from "@/features/gamification/presentation/components/pencapaian-panel"
@@ -119,6 +121,7 @@ export function TrekinProfile() {
   const [storageError, setStorageError] = useState<string | null>(null)
   const [stats, setStats] = useState<ProfileStats | null>(null)
   const [missionsExpanded, setMissionsExpanded] = useState(false)
+  const [backupOpen, setBackupOpen] = useState(false)
   const [backupStatus, setBackupStatus] = useState<{
     type: "success" | "error"
     message: string
@@ -391,12 +394,21 @@ export function TrekinProfile() {
         <div className="p-3 sm:p-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <div
-                aria-hidden="true"
-                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-base font-bold text-primary"
+              <ProgressRing
+                value={xpPercent}
+                size={58}
+                strokeWidth={4}
+                trackClassName="text-primary/15"
+                indicatorClassName="text-emerald-500 dark:text-emerald-400"
+                label={`Progres XP level ${level}: ${xpPercent} persen`}
               >
-                {profileInitials || "-"}
-              </div>
+                <div
+                  aria-hidden="true"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-sm font-bold text-primary"
+                >
+                  {profileInitials || <User className="size-5" />}
+                </div>
+              </ProgressRing>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h2
@@ -410,14 +422,22 @@ export function TrekinProfile() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                  Target{" "}
-                  <span className="font-medium text-foreground">
-                    {profileTarget.university} · {profileTarget.major}
-                  </span>
-                  {" "}
-                  <span aria-hidden="true">·</span>
-                  {" "}
-                  Skor {profileTarget.score ?? "-"}
+                  {profileTarget.university || profileTarget.major || profileTarget.score !== null ? (
+                    <>
+                      Target{" "}
+                      {[profileTarget.university, profileTarget.major].filter(Boolean).length > 0 ? (
+                        <span className="font-medium text-foreground">
+                          {[profileTarget.university, profileTarget.major].filter(Boolean).join(" · ")}
+                        </span>
+                      ) : null}
+                      {[profileTarget.university, profileTarget.major].filter(Boolean).length > 0 && profileTarget.score !== null ? (
+                        <span aria-hidden="true"> · </span>
+                      ) : null}
+                      {profileTarget.score !== null ? `Skor ${profileTarget.score}` : null}
+                    </>
+                  ) : (
+                    "Target belum diatur"
+                  )}
                 </p>
               </div>
             </div>
@@ -451,7 +471,11 @@ export function TrekinProfile() {
           </div>
 
           {/* Slot showcase lencana (3 slot) di header profil */}
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 space-y-1.5">
+            <p className="text-[11px] font-medium text-muted-foreground">
+              Pinned Badges (maks. 3)
+            </p>
+            <div className="flex flex-wrap gap-2">
             {[0, 1, 2].map((slotIndex) => {
               const pinnedBadge = pinnedBadges[slotIndex]
               return (
@@ -499,28 +523,32 @@ export function TrekinProfile() {
                 </button>
               )
             })}
+            </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border border-t border-border pt-4">
+          <div className="mt-5 grid grid-cols-2 gap-y-4 divide-x divide-border border-t border-border pt-4 sm:grid-cols-3 sm:gap-y-0">
             <button
               type="button"
               onClick={() => setPanel("pencapaian")}
               aria-haspopup="dialog"
               aria-expanded={panel === "pencapaian"}
-              className="min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+              className="group min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
             >
-              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <Trophy
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-primary"
-                />
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-400">
+                  <Trophy
+                    aria-hidden="true"
+                    className="size-3.5"
+                    strokeWidth={2.2}
+                  />
+                </span>
                 Pencapaian
                 <ChevronRight
                   aria-hidden="true"
-                  className="size-3.5 shrink-0"
+                  className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
                 />
               </span>
-              <span className="mt-1 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+              <span className="mt-1.5 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
                 {unlockedMilestones}
                 <span className="text-sm font-medium text-muted-foreground">
                   {" "}
@@ -534,20 +562,23 @@ export function TrekinProfile() {
               onClick={() => setPanel("lencana")}
               aria-haspopup="dialog"
               aria-expanded={panel === "lencana"}
-              className="min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+              className="group min-h-12 min-w-0 rounded-md px-2 text-left transition-colors hover:bg-background active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
             >
-              <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <Award
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-success-strong"
-                />
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <Award
+                    aria-hidden="true"
+                    className="size-3.5"
+                    strokeWidth={2.2}
+                  />
+                </span>
                 Lencana
                 <ChevronRight
                   aria-hidden="true"
-                  className="size-3.5 shrink-0"
+                  className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
                 />
               </span>
-              <span className="mt-1 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
+              <span className="mt-1.5 block font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
                 {unlockedSubtests}
                 <span className="text-sm font-medium text-muted-foreground">
                   {" "}
@@ -556,18 +587,24 @@ export function TrekinProfile() {
               </span>
             </button>
 
-            <div className="min-w-0 border-b border-border pb-4 px-2 sm:border-b-0 sm:pb-0 sm:px-4">
+            <div className="col-span-2 min-w-0 border-t border-border pt-4 px-2 sm:col-span-1 sm:border-t-0 sm:pt-0 sm:px-4">
               <button
                 type="button"
                 onClick={() => {}}
                 aria-label={`Total fokus ${focusMinutesTotal} menit, streak ${streak} hari`}
-                className="flex flex-col items-center justify-center gap-1 w-full sm:w-auto transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(
+                  "flex w-full flex-col items-center justify-center gap-1 rounded-lg py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:py-0",
+                  streak >= 1 ? "bg-amber-500/5 sm:bg-transparent" : ""
+                )}
               >
                 <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <Timer
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-primary"
-                  />
+                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400">
+                    <Timer
+                      aria-hidden="true"
+                      className="size-3.5"
+                      strokeWidth={2.2}
+                    />
+                  </span>
                   <span>Fokus</span>
                 </div>
                 <p className="mt-1 font-mono text-xl font-black tabular-nums text-foreground sm:text-2xl">
@@ -575,16 +612,16 @@ export function TrekinProfile() {
                   <span className="text-xs font-medium">mnt</span>
                 </p>
                 {streak >= 1 && (
-                  <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                  <p className="mt-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium">
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "size-3.5 shrink-0",
+                        "inline-flex size-3.5 shrink-0 items-center justify-center",
                         "trekin-flame-active"
                       )}
                       style={{ color: "#F59E0B" }}
                     >
-                      <Flame />
+                      <Flame className="size-3.5" />
                     </span>
                     <span className="font-mono tabular-nums text-foreground">
                       {streak} hari
@@ -653,33 +690,31 @@ export function TrekinProfile() {
         aria-labelledby="misi-heading"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
       >
-        <div className="flex flex-col gap-1 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-          <div>
-            <h2 id="misi-heading" className="text-balance text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/60">
-              <button
-                type="button"
-                aria-label={
-                  missionsExpanded
-                    ? "Sembunyikan misi belajar"
-                    : "Tampilkan misi belajar"
-                }
-                aria-expanded={missionsExpanded}
-                aria-controls="missions-list"
-                onClick={() => setMissionsExpanded((expanded) => !expanded)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Misi belajar
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`size-4 transition-transform ${
-                    missionsExpanded ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-            </h2>
-          </div>
-          <span className="text-xs font-medium tabular-nums text-muted-foreground">
-            {completedMissions} / {missions.length} misi selesai
+        <div className={cn("flex items-center justify-between gap-2 p-3 sm:p-4", missionsExpanded && "border-b border-border")}>
+          <h2 id="misi-heading" className="min-w-0 text-balance text-base font-bold text-foreground sm:text-lg">
+            <button
+              type="button"
+              aria-label={
+                missionsExpanded
+                  ? "Sembunyikan misi belajar"
+                  : "Tampilkan misi belajar"
+              }
+              aria-expanded={missionsExpanded}
+              aria-controls="missions-list"
+              onClick={() => setMissionsExpanded((expanded) => !expanded)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Misi belajar
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-4 text-muted-foreground transition-transform ${
+                  missionsExpanded ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </h2>
+          <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+            {completedMissions} / {missions.length} selesai
           </span>
         </div>
 
@@ -775,64 +810,108 @@ export function TrekinProfile() {
         </ul>
       </section>
 
-      {/* Backup Data - Preventive maintenance */}
-      <section
-        aria-labelledby="backup-data-heading"
-        className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
-      >
-        <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-          <div>
+      {/* Backup Data - Baris ringkas dengan modal popup */}
+      <section aria-labelledby="backup-data-heading">
+        <button
+          type="button"
+          onClick={() => setBackupOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={backupOpen}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="min-w-0">
             <h2
               id="backup-data-heading"
-              className="text-balance text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/60"
+              className="text-sm font-bold text-foreground sm:text-base"
             >
               Cadangan Data
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Cadangkan atau pulihkan seluruh data belajar disimpan di
-              browser ini.
+            <p className="truncate text-xs text-muted-foreground">
+              Export atau import data lokal
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={handleExportData}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <Download aria-hidden="true" className="size-4" />
-              Export Data
-            </button>
-            <label className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer">
-              <Upload aria-hidden="true" className="size-4" />
-              Import Data
-              <input
-                type="file"
-                accept=".json"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  if (file) {
-                    importAllData(file)
-                  }
-                }}
-              />
-            </label>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        </button>
+      </section>
+
+      {backupOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="backup-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBackupOpen(false)
+          }}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="backup-dialog-title"
+                  className="text-base font-bold text-foreground"
+                >
+                  Cadangan Data
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Cadangkan atau pulihkan seluruh progres belajar yang tersimpan di browser ini.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBackupOpen(false)}
+                aria-label="Tutup dialog cadangan data"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span aria-hidden="true" className="text-lg leading-none">×</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={handleExportData}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Download aria-hidden="true" className="size-4" />
+                Export Data
+              </button>
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Upload aria-hidden="true" className="size-4" />
+                Import Data
+                <input
+                  type="file"
+                  accept=".json"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) {
+                      importAllData(file)
+                    }
+                  }}
+                />
+              </label>
+            </div>
+
+            {backupStatus && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`rounded-md px-3 py-2 text-xs font-medium ${
+                  backupStatus.type === "success"
+                    ? "border border-success-soft/30 bg-success-soft text-success-strong"
+                    : "border border-destructive-soft/30 bg-destructive-soft text-destructive-strong"
+                }`}
+              >
+                {backupStatus.message}
+              </p>
+            )}
           </div>
         </div>
-        {backupStatus && (
-          <p
-            role="status"
-            aria-live="polite"
-            className={`mt-2 text-xs font-medium px-3 py-2 rounded-md ${
-              backupStatus.type === "success"
-                ? "bg-success-soft text-success-strong border border-success-soft/30"
-                : "bg-destructive-soft text-destructive-strong border border-destructive-soft/30"
-            }`}
-          >
-            {backupStatus.message}
-          </p>
-        )}
-      </section>
+      )}
 
       {lastEvicted && (
         <UndoToast

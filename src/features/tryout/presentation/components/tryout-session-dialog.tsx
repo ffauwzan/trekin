@@ -594,7 +594,7 @@ export function TryoutSessionDialog({
                         </span>
                       </div>
 
-                      <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+                      <dl className="mt-4 grid grid-cols-3 gap-1.5 text-center sm:gap-2">
                         <div>
                           <dt className="text-[11px] text-muted-foreground">
                             Terakhir

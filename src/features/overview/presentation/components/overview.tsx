@@ -266,7 +266,7 @@ export function Overview() {
 
   const headline = useMemo(() => {
     if (!studiedToday) {
-      return "Start altough its hard."
+      return "Start although it's hard."
     }
     if (totalPaham === 0) {
       return "Buka halaman Progres materi, tandai materi pertamamu, lalu lanjutkan dengan sesi fokus."

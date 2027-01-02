@@ -12,7 +12,7 @@ import {
   type TryoutSession,
   type TryoutState,
 } from "@/core/types"
-import { formatDateId, cn } from "@/core/usecases/utils"
+import { formatDateId, cn, parseDateKey } from "@/core/usecases/utils"
 import { useLocalStorageState } from "@/core/database/use-local-storage"
 import { round1 } from "@/features/tryout/domain/usecases/tryout-evaluation"
 import { Button } from "@/components/ui/button"
@@ -263,15 +263,15 @@ export function TryoutTracker() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-foreground">
-              
+              Ringkasan Tryout
             </h2>
             <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
               Histori dari {sessions.length} sesi TO yang tercatat.
             </p>
           </div>
           <p className="rounded-sm bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
-            {sessions.length} sesi · {sessions.filter((s) => s.filledCount > 0).length}/{SUBTES.length}
-            subtes terisi
+            {sessions.length} sesi ·{" "}
+            {sessions.filter((s) => s.filledCount > 0).length} dengan skor subtes
           </p>
         </div>
 
@@ -303,7 +303,7 @@ export function TryoutTracker() {
           />
         </div>
 
-        <div className="mt-5 border-t border-border pt-4">
+        <div className="mt-5 border-t border-border pt-4 space-y-3">
           <TryoutTargetBar
             score={latestSessionScore}
             targetScore={targetScore}
@@ -313,6 +313,40 @@ export function TryoutTracker() {
                 : "Skor tryout terakhir dibanding target"
             }
           />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <p className="tabular-nums">
+              {(() => {
+                if (latestSessionScore === null || targetScore === null) {
+                  return "Catat skor TO dan atur target untuk melihat gap poin."
+                }
+                const gap = Math.round(targetScore - latestSessionScore)
+                if (gap <= 0) {
+                  return `Skor sudah melampaui target (+${Math.abs(gap)} poin). Pertahankan konsistensi.`
+                }
+                const targetDate = parseDateKey(target.targetDate)
+                const today = new Date()
+                today.setHours(0, 0, 0, 0)
+                if (targetDate) {
+                  targetDate.setHours(0, 0, 0, 0)
+                  const daysLeft = Math.ceil(
+                    (targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                  )
+                  if (daysLeft > 0) {
+                    const monthsLeft = Math.max(1, daysLeft / 30)
+                    const perMonth = Math.ceil(gap / monthsLeft)
+                    return `Kurang ${gap} poin · sisa ${daysLeft} hari (~+${perMonth} poin/bulan)`
+                  }
+                }
+                return `Kurang ${gap} poin menuju target ${targetScore}.`
+              })()}
+            </p>
+            <a
+              href="#catatan"
+              className="inline-flex min-h-9 shrink-0 items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Catat soal salah →
+            </a>
+          </div>
         </div>
       </Card>
 

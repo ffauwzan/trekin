@@ -892,9 +892,6 @@ export function ChecklistMateri({
             <h1 className="text-2xl font-bold tracking-tight text-balance text-foreground sm:text-[34px] sm:leading-tight">
               Checklist Materi
             </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-              
-            </p>
           </div>
 
           <div className="flex items-baseline gap-2 sm:flex-col sm:items-end sm:gap-0">
@@ -912,25 +909,21 @@ export function ChecklistMateri({
           label="Progres keseluruhan checklist materi"
         />
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground sm:text-sm">
           <span className="font-mono font-medium tabular-nums text-foreground">
             {SUBTES.length} subtes
           </span>
-          <span aria-hidden="true">·</span>
           <span className="tabular-nums">
             <strong className="font-mono font-semibold text-success-strong">
               {counts.paham}
-            </strong>{" "}
-            dari {TOTAL_MATERI} materi dikuasai
+            </strong>/{TOTAL_MATERI} yakin
           </span>
-          <span aria-hidden="true">·</span>
           <span className="tabular-nums">
             <strong className="font-mono font-semibold text-foreground">
               {counts.dipelajari}
             </strong>{" "}
-            sedang pendalaman
+            review
           </span>
-          <span aria-hidden="true">·</span>
           <span className="tabular-nums">
             <strong
               className={cn(
@@ -940,7 +933,7 @@ export function ChecklistMateri({
             >
               {counts.due}
             </strong>{" "}
-            jatuh tempo hari ini
+            jatuh tempo
           </span>
         </div>
       </header>
@@ -993,7 +986,7 @@ export function ChecklistMateri({
             <div
               role="group"
               aria-label="Filter materi"
-              className="flex flex-wrap gap-1.5"
+              className="editorial-scroll-x flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               {filterOptions.map((option) => {
                 const active = filter === option.value

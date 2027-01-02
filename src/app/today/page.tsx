@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   ArrowRight,
   BookOpen,
+  CalendarClock,
   Clock,
   Flame,
   CheckCircle2,
+  Target,
+  X,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/core/usecases/utils"
@@ -15,7 +18,9 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { ProgressRing } from "@/components/ui/progress-ring"
 import { EmptyState } from "@/components/ui/empty-state"
+import { EmptyTryout } from "@/components/illustrations/empty-tryout"
 import {
   RoadmapStageCard,
   type RoadmapItemTone,
@@ -35,7 +40,12 @@ import {
 
 import { buildRecommendations } from "@/features/checklist/domain/usecases/recommendation"
 import { useLocalStorageState } from "@/core/database/use-local-storage"
-import { localDateKey, getChecklistItemStatus } from "@/core/usecases/utils"
+import {
+  localDateKey,
+  getChecklistItemStatus,
+  parseDateKey,
+  parseTargetScore,
+} from "@/core/usecases/utils"
 
 const DEFAULT_CHECKLIST: ChecklistState = {}
 import {
@@ -128,6 +138,22 @@ function statusIcon(status: string): LucideIcon {
 
 export function TodayPage() {
   const [tasks, setTasks] = useState<PlanItem[]>(readTodayPlan)
+  const [promoDismissed, setPromoDismissed] = useState(false)
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("trekin_promo_dismissed") === "true") {
+        setPromoDismissed(true)
+      }
+    } catch {}
+  }, [])
+
+  const dismissPromo = () => {
+    setPromoDismissed(true)
+    try {
+      window.localStorage.setItem("trekin_promo_dismissed", "true")
+    } catch {}
+  }
 
   const [checklist] = useLocalStorageState<ChecklistState>(
     STORAGE_KEYS.checklist,
@@ -210,22 +236,69 @@ export function TodayPage() {
     })
 
   const hasTryoutData = tryout.entries.length > 0
+  const targetScoreValue = parseTargetScore(target.skorAman)
+  const latestTryoutScore = useMemo(() => {
+    const withScores = [...tryout.sessions]
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) || b.platform.localeCompare(a.platform)
+      )
+      .find((s) => s.overallScore !== null && s.overallScore !== undefined)
+    if (withScores?.overallScore !== undefined && withScores.overallScore !== null) {
+      return withScores.overallScore
+    }
+    if (tryout.entries.length === 0) return null
+    const sum = tryout.entries.reduce((acc, e) => acc + e.score, 0)
+    return Math.round(sum / tryout.entries.length)
+  }, [tryout.sessions, tryout.entries])
+
+  const utbkDaysLeft = useMemo(() => {
+    const targetDate = parseDateKey(target.targetDate)
+    const today = parseDateKey(todayKey)
+    if (!targetDate || !today) return null
+    return Math.ceil(
+      (targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    )
+  }, [target.targetDate, todayKey])
+
+  const masteryOverview = useMemo(() => {
+    let total = 0
+    let mastered = 0
+    SUBTES.forEach((subtes) => {
+      total += subtes.items.length
+      const statuses = checklist[subtes.id] ?? {}
+      subtes.items.forEach((_, idx) => {
+        if (getChecklistItemStatus(statuses[idx]) === "paham") {
+          mastered += 1
+        }
+      })
+    })
+    return {
+      pct: total > 0 ? Math.round((mastered / total) * 100) : 0,
+      mastered,
+      total,
+    }
+  }, [checklist])
+
   const topRec = recommendations[0]
   const conditionBadge = (() => {
     switch (topRec?.priority) {
       case "tinggi":
         return {
-          label: "Prioritas Tinggi",
+          label: "Perlu Dikejar",
+          sentence: "perlu dikejar",
           className: "border-destructive/30 bg-destructive-soft text-destructive-strong",
         }
       case "sedang":
         return {
           label: "Perlu Perhatian",
+          sentence: "perlu perhatian",
           className: "border-warning/30 bg-warning-soft text-warning-strong",
         }
       default:
         return {
-          label: "Kondisi Baik",
+          label: "Jalur Aman",
+          sentence: "di jalur aman",
           className: "border-success/30 bg-success-soft text-success-strong",
         }
     }
@@ -255,24 +328,83 @@ export function TodayPage() {
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <div className="mb-4 rounded-lg border border-primary/30 bg-primary-soft px-4 py-3 text-sm leading-6 text-foreground sm:p-4">
-        <p className="font-semibold">Today&apos;s Focus gratis untuk semua.</p>
-        <p className="mt-0.5 text-muted-foreground">
-          Buka materi, tryout, deep learning, rencana, jurnal, dan konsultasi
-          dengan{" "}
-          <AppLink
-            href="/ajukan-akses"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
+      {!promoDismissed ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-1.5 text-xs text-foreground sm:text-sm">
+          <p className="min-w-0 truncate">
+            <span className="font-medium">Free: Today&apos;s Focus</span>
+            <span aria-hidden="true" className="mx-1.5 text-muted-foreground">
+              ·
+            </span>
+            <AppLink
+              href="/ajukan-akses"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Akses Penuh
+            </AppLink>
+          </p>
+          <button
+            type="button"
+            onClick={dismissPromo}
+            aria-label="Tutup banner Akses Penuh"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Akses Penuh
-          </AppLink>
-          .
-        </p>
-      </div>
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
       <PageHeader
         title="Today's Focus"
         description="Kondisi belajarmu hari ini dan misi yang perlu kamu kerjakan."
       />
+
+      {/* Strip ringkas Snapshot Kesiapan UTBK-SNBT */}
+      <section
+        aria-label="Snapshot kesiapan UTBK-SNBT"
+        className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-xl border border-border bg-gradient-to-br from-primary/10 via-surface to-surface"
+      >
+        <div className="flex flex-col items-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <CalendarClock className="size-4" strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Sisa hari</p>
+          <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground sm:text-base">
+            {utbkDaysLeft === null
+              ? "—"
+              : utbkDaysLeft > 0
+                ? `H-${utbkDaysLeft}`
+                : utbkDaysLeft === 0
+                  ? "Hari H"
+                  : "Selesai"}
+          </p>
+        </div>
+        <div className="flex flex-col items-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <Target className="size-4" strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Skor / Target</p>
+          <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground sm:text-base">
+            {latestTryoutScore !== null ? latestTryoutScore : "—"}
+            <span className="text-xs font-medium text-muted-foreground">
+              /{targetScoreValue ?? "—"}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center px-2.5 py-2.5 text-center sm:px-4 sm:py-3">
+          <ProgressRing
+            value={masteryOverview.pct}
+            size={44}
+            strokeWidth={3.5}
+            trackClassName="text-sky-500/20"
+            indicatorClassName="text-sky-500 dark:text-sky-400"
+            label={`Penguasaan materi ${masteryOverview.pct} persen`}
+          >
+            <span className="font-mono text-[11px] font-bold tabular-nums text-sky-600 dark:text-sky-400">
+              {masteryOverview.pct}%
+            </span>
+          </ProgressRing>
+          <p className="mt-1 text-[11px] font-medium text-muted-foreground">Materi</p>
+        </div>
+      </section>
 
       {/* ================================================================
          SECTION A – LEARNING CONDITION
@@ -286,7 +418,7 @@ export function TodayPage() {
                   Halo, {userName ?? "Siswa Trekin"}!
                 </p>
                 <p className="mt-1 text-lg font-bold text-foreground">
-                  Persiapan SNBT-mu {conditionBadge.label}.
+                  Persiapan SNBT-mu {conditionBadge.sentence}.
                 </p>
                 {topRec && (topRec.priority === "tinggi" || topRec.priority === "sedang") ? (
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -319,6 +451,7 @@ export function TodayPage() {
           </Card>
         ) : (
           <EmptyState
+            illustration={<EmptyTryout className="h-24 w-auto text-muted-foreground" />}
             title="Belum ada data evaluasi."
             description={
               "Masukkan hasil tryout pertamamu agar Trekin dapat membantu menentukan prioritas belajar."
@@ -370,7 +503,11 @@ export function TodayPage() {
                 headingId="fokus-hari-ini-heading"
                 stageLabel="Fokus Hari Ini"
                 title="Prioritas Belajar"
-                description="Kerjakan berurutan dari prioritas tertinggi berdasarkan hasil evaluasi terakhir."
+                description={
+                  hasTryoutData
+                    ? "Kerjakan berurutan dari prioritas tertinggi berdasarkan hasil evaluasi terakhir."
+                    : "Mulai dari progres terendah dulu. Log tryout pertamamu untuk prioritas yang lebih tajam."
+                }
                 headerAction={
                   <a
                     href="#rencana"

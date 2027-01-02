@@ -49,7 +49,7 @@ export function SubtesProgressSummary({
           Ringkasan 7 Subtes
         </h2>
         <p className="text-xs text-muted-foreground">
-          <span className="sm:hidden">Ketuk untuk geser ke subtes</span>
+          <span className="sm:hidden">Ketuk untuk lompat</span>
           <span className="hidden sm:inline">
             Klik subtes untuk langsung geser ke panel materinya
           </span>

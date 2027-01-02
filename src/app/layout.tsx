@@ -5,7 +5,6 @@ import "./globals.css"
 
 // IMPORT KOMPONEN SWIPE & INDIKATOR
 import { SwipeNavigator } from "@/components/layout/swipe-navigator"
-import { PageIndicator } from "@/components/layout/page-indicator"
 import { ServiceWorkerRegistrar } from "@/components/layout/service-worker-registrar"
 
 export const viewport: Viewport = {
@@ -99,9 +98,6 @@ export default function RootLayout({
         <SwipeNavigator>
           {children}
         </SwipeNavigator>
-
-        {/* TITIK INDIKATOR HALAMAN */}
-        <PageIndicator />
 
         <ServiceWorkerRegistrar />
       </body>

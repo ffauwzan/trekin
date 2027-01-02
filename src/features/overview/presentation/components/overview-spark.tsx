@@ -257,7 +257,7 @@ export function OverviewSparkSection({
           <div
             role="group"
             aria-label="Pilih subtes SNBT"
-            className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap"
+            className="editorial-scroll-x flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           >
             {SUBTES.map((item) => {
               const isSelected = item.id === currentSubtes.id
@@ -270,7 +270,7 @@ export function OverviewSparkSection({
                   onClick={() => setSelectedId(item.id)}
                   title={`${item.nama}${isRecommended ? " (direkomendasikan)" : ""}`}
                   className={cn(
-                    "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    "relative flex min-h-11 min-w-[54px] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     isSelected
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"

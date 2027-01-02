@@ -34,6 +34,9 @@ type NavItem = {
   label: string
   shortLabel: string
   icon: LucideIcon
+  badgeClass: string
+  activeIconClass: string
+  activePillClass: string
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -45,30 +48,45 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Today's Focus",
         shortLabel: "Focus",
         icon: Sun,
+        badgeClass: "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400",
+        activeIconClass: "text-emerald-600 dark:text-emerald-400",
+        activePillClass: "bg-emerald-500/15",
       },
       {
         route: "ringkasan",
         label: "Ringkasan",
         shortLabel: "Ringkasan",
         icon: LayoutDashboard,
+        badgeClass: "bg-teal-500/15 text-teal-600 dark:text-teal-400",
+        activeIconClass: "text-teal-600 dark:text-teal-400",
+        activePillClass: "bg-teal-500/15",
       },
       {
         route: "rencana",
         label: "Rencana Belajar",
         shortLabel: "Rencana",
         icon: CalendarDays,
+        badgeClass: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
+        activeIconClass: "text-indigo-600 dark:text-indigo-400",
+        activePillClass: "bg-indigo-500/15",
       },
       {
         route: "materi",
         label: "Checklist Materi",
         shortLabel: "Materi",
         icon: ListChecks,
+        badgeClass: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+        activeIconClass: "text-sky-600 dark:text-sky-400",
+        activePillClass: "bg-sky-500/15",
       },
       {
         route: "tryout",
         label: "Skor Tryout",
         shortLabel: "Tryout",
         icon: ChartLine,
+        badgeClass: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+        activeIconClass: "text-rose-600 dark:text-rose-400",
+        activePillClass: "bg-rose-500/15",
       },
     ],
   },
@@ -80,18 +98,27 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Profil Belajar",
         shortLabel: "Profil",
         icon: User,
+        badgeClass: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+        activeIconClass: "text-violet-600 dark:text-violet-400",
+        activePillClass: "bg-violet-500/15",
       },
       {
         route: "catatan",
         label: "Jurnal Pribadi",
         shortLabel: "Jurnal",
         icon: NotebookPen,
+        badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+        activeIconClass: "text-amber-600 dark:text-amber-400",
+        activePillClass: "bg-amber-500/15",
       },
       {
         route: "konsultasi",
         label: "Konsultasi",
         shortLabel: "Konsultasi",
         icon: MessageCircleQuestion,
+        badgeClass: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400",
+        activeIconClass: "text-cyan-600 dark:text-cyan-400",
+        activePillClass: "bg-cyan-500/15",
       },
     ],
   },
@@ -99,10 +126,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items)
 const MOBILE_ROUTES: Route[] = [
-  "today",
-  "ringkasan",
   "rencana",
   "materi",
+  "today",
   "tryout",
   "profil",
 ]
@@ -401,7 +427,7 @@ export function AppShell({
 
       <div
         className={cn(
-          "pb-[calc(4rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-300 ease-in-out lg:pb-0",
+          "pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-300 ease-in-out lg:pb-0",
           sidebarOpen ? "lg:pl-64" : "lg:pl-16"
         )}
       >
@@ -420,7 +446,7 @@ export function AppShell({
         aria-label="Navigasi bawah"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="grid grid-cols-6">
+        <ul className="grid grid-cols-5">
           {MOBILE_ITEMS.map((item) => {
             const active = activeRoute === item.route
             const isCenter = item.route === "today"
@@ -433,32 +459,40 @@ export function AppShell({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs leading-tight font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    active || isCenter
-                      ? "text-primary"
-                      : "text-muted-foreground"
+                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-1 pb-2 text-[11px] leading-tight font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    active ? item.activeIconClass : "text-muted-foreground"
                   )}
                 >
                   {isCenter ? (
                     <span
                       className={cn(
-                        "-mt-4 flex size-11 items-center justify-center rounded-full bg-primary-strong text-primary-foreground ring-4 ring-surface transition-transform duration-150 active:scale-95",
-                        active && "ring-primary-soft"
+                        "-mt-5 flex size-12 items-center justify-center rounded-full ring-4 ring-surface transition-all duration-150 active:scale-95",
+                        active
+                          ? "bg-primary-strong text-primary-foreground ring-primary-soft"
+                          : "border-2 border-emerald-500/50 bg-surface text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-5" />
+                      <Icon
+                        aria-hidden="true"
+                        className="size-5"
+                        strokeWidth={active ? 2.4 : 1.9}
+                      />
                     </span>
                   ) : (
                     <span
                       className={cn(
-                        "flex h-7 w-10 items-center justify-center rounded-full",
-                        active ? "bg-primary-soft" : null
+                        "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
+                        active ? item.activePillClass : null
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-5" />
+                      <Icon
+                        aria-hidden="true"
+                        className="size-5"
+                        strokeWidth={active ? 2.4 : 1.75}
+                      />
                     </span>
                   )}
-                  {item.shortLabel}
+                  <span className="truncate">{item.shortLabel}</span>
                 </a>
               </li>
             )
@@ -521,13 +555,15 @@ export function AppShell({
                         >
                           <span
                             className={cn(
-                              "flex size-9 shrink-0 items-center justify-center rounded-full",
-                              active
-                                ? "bg-surface text-primary"
-                                : "bg-background text-muted-foreground"
+                              "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                              active ? item.badgeClass : item.badgeClass
                             )}
                           >
-                            <Icon aria-hidden="true" className="size-4" />
+                            <Icon
+                              aria-hidden="true"
+                              className="size-4"
+                              strokeWidth={active ? 2.4 : 2}
+                            />
                           </span>
                           <span className="min-w-0 text-sm font-bold">
                             {item.label}

@@ -21,7 +21,7 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary-strong text-primary-foreground shadow-press hover:bg-primary-hover active:translate-y-[2px] active:bg-primary-active active:shadow-press-sm",
+    "border-b-2 border-black/25 bg-primary-strong text-primary-foreground shadow-press hover:bg-primary-hover active:translate-y-[2px] active:scale-[0.985] active:border-b-0 active:bg-primary-active active:shadow-press-sm",
   secondary:
     "border border-input bg-surface text-foreground hover:bg-background active:bg-primary-soft",
   soft: "bg-primary-soft text-primary hover:bg-primary-soft-hover active:bg-primary-soft-hover",

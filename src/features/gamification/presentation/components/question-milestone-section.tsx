@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Award, Check, Plus, RotateCcw, X } from "lucide-react"
+import { Award, Check, ChevronDown, Plus, RotateCcw, X } from "lucide-react"
 import { SUBTES } from "@/core/config/constants"
 import { formatIdNumber, SUBTEST_BADGE_THEME } from "@/features/gamification/data/models/milestone-theme"
 import {
@@ -39,6 +39,7 @@ export function QuestionMilestoneSection({
   major?: string
   onToast: (title: string, description: string) => void
 }) {
+  const [expanded, setExpanded] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
   const [selectedSubtes, setSelectedSubtes] = useState<string>(SUBTES[0].id)
   const [countInput, setCountInput] = useState("10")
@@ -154,18 +155,33 @@ export function QuestionMilestoneSection({
       aria-labelledby="milestone-soal-heading"
       className="overflow-hidden rounded-xl border border-border bg-surface"
     >
-      <div className="flex flex-col gap-3 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div>
-          <h2
-            id="milestone-soal-heading"
-            className="text-balance text-lg font-bold text-foreground"
-          >
-            Milestone soal
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            Total {formatIdNumber(totalQuestions)} soal tercatat · Tahap 100 membuka jalur menuju 500
-          </p>
-        </div>
+      <div className={cn("flex items-center justify-between gap-2 p-3 sm:p-4", (expanded || logOpen) && "border-b border-border")}>
+        <button
+          type="button"
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          aria-controls="milestone-soal-list"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="min-w-0">
+            <h2
+              id="milestone-soal-heading"
+              className="flex items-center gap-1.5 text-balance text-base font-bold text-foreground sm:text-lg"
+            >
+              <span>Milestone soal</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                  expanded && "rotate-180"
+                )}
+              />
+            </h2>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+              {formatIdNumber(totalQuestions)} soal tercatat
+            </p>
+          </div>
+        </button>
 
         <button
           type="button"
@@ -173,7 +189,7 @@ export function QuestionMilestoneSection({
             setError(null)
             setLogOpen((open) => !open)
           }}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-primary-strong px-4 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary-strong px-3.5 text-xs font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4 sm:text-sm"
         >
           {logOpen ? (
             <>
@@ -288,7 +304,12 @@ export function QuestionMilestoneSection({
       )}
 
       {/* 7 baris progresif (1 per subtes) */}
-      <ul className="divide-y divide-border" aria-label="Progres milestone soal per subtes">
+      <ul
+        id="milestone-soal-list"
+        hidden={!expanded}
+        className="divide-y divide-border"
+        aria-label="Progres milestone soal per subtes"
+      >
         {questionProgress.map((item) => {
           const theme = SUBTEST_BADGE_THEME[item.code] ?? {
             label: item.name,
@@ -371,7 +392,7 @@ export function QuestionMilestoneSection({
                       >
                         <span
                           className={cn(
-                            "flex size-5 items-center justify-center rounded-full border text-[10px] font-bold transition-transform duration-200 motion-reduce:transition-none",
+                            "flex size-5 items-center justify-center rounded-full border text-[11px] font-bold transition-transform duration-200 motion-reduce:transition-none",
                             node.reached
                               ? "border-transparent text-white"
                               : "border-border bg-surface text-muted-foreground",

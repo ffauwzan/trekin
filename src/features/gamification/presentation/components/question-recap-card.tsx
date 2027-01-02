@@ -312,7 +312,7 @@ export function QuestionRecapCard({
 
               {showTarget && hasTarget && (
                 <div className="rounded-md bg-[#F0EBD9] px-3 py-2">
-                  <p className="text-[10px] text-[#6B7280]">Target</p>
+                  <p className="text-[11px] text-[#6B7280]">Target</p>
                   <p className="truncate text-xs font-semibold">
                     {[data.major, data.campus].filter(Boolean).join(" · ")}
                   </p>
