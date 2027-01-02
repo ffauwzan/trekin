@@ -1,4 +1,4 @@
-﻿-- Rate limit percobaan kunci akses per IP
+-- Rate limit percobaan kunci akses per IP
 CREATE TABLE IF NOT EXISTS access_key_attempts (
   ip TEXT PRIMARY KEY,
   failed_count INTEGER NOT NULL DEFAULT 0,

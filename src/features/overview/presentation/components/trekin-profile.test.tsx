@@ -159,6 +159,9 @@ describe("TrekinProfile", () => {
     // Tutup dialog pencapaian, buka lencana
     fireEvent.click(screen.getByRole("button", { name: "Tutup pencapaian" }))
     screen.getByRole("button", { name: /^Lencana/i }).click()
-    expect(await screen.findByText(/7\/6/)).toBeDefined()
+    expect(await screen.findByRole("tab", { name: "Terbuka (1)" })).toBeDefined()
+    expect(
+      screen.getByRole("button", { name: "Pasang Penalaran Umum ke profil" })
+    ).toBeDefined()
   })
 })
