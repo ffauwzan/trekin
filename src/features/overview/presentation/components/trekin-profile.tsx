@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Download,
   Flame,
-  Pin,
   Plus,
   Timer,
   Trophy,
@@ -34,7 +33,6 @@ import {
   STORAGE_ERROR_EVENT,
   STORAGE_KEYS,
   SUBTES,
-  type SubtestCode,
 } from "@/core/config/constants"
 import { DEFAULT_TIMER, type TimerStats } from "@/core/types"
 import { loadFromStorage, localDateKey } from "@/core/usecases/utils"

@@ -445,6 +445,7 @@ export function StudyTimer({ subtesId }: { subtesId?: string | null }) {
       exitFullscreenSafely,
       logWorkSession,
       recordMaterialProgress,
+      setAnnouncement,
       workMin,
     ]
   )

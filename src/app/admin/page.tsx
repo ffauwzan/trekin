@@ -168,7 +168,6 @@ export default function AdminPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat data awal dari API setelah mount
     void load(controller.signal)
     return () => controller.abort()
   }, [load])

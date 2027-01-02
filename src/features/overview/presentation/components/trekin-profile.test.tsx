@@ -71,9 +71,9 @@ describe("TrekinProfile", () => {
     const lencanaBtn = screen.getByRole("button", { name: /Lencana/i })
     expect(lencanaBtn.textContent).toContain("0 / 7")
 
-    expect(screen.getByText("Fokus").closest("button")?.textContent).toContain(
-      "0 mnt"
-    )
+    expect(
+      screen.getByLabelText("Total fokus 0 menit, streak 0 hari").textContent
+    ).toContain("0 mnt")
 
     expect(screen.queryByText("Streak")).toBeNull()
 
